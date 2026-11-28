@@ -17,7 +17,7 @@ import { descargarRespaldo, leerRespaldo, useStore } from './store';
 import { actualizarUsuario, claveDatos, salir, usuarioActual, type Usuario } from './cuentas';
 import { Perfil } from './Perfil';
 import { Entrar } from './Entrar';
-import { AppCtx, Desplegable, Field, Icono, Pagina, Seg, useApp } from './ui';
+import { AppCtx, Desplegable, Field, Ico, Icono, Pagina, Seg, useApp } from './ui';
 import { cambioDesdeEmision } from './versiones';
 
 type Vista = 'inicio' | 'roster' | 'ministerio' | 'perfil';
@@ -248,7 +248,7 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
 
   // El evento abierto y sus secciones (D-105): en la barra izquierda, y en celular plegado arriba.
   const estados = ev ? estadosEvento(min, ev, data.idioma) : undefined;
-  const marcaEstado = (e: Estado) => (e === 'ok' ? '✓' : e === 'opc' ? '' : '!');
+  const marcaEstado = (e: Estado) => (e === 'ok' ? <Ico n="check" /> : e === 'opc' ? '' : '!');
   const menuEvento = ev && estados && (
     <div className="side-evento">
       <label className="side-evento-cab">
@@ -272,7 +272,7 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
         </button>
       ))}
       <button type="button" className="side-sec side-rider" aria-current={ruta.tab === 'rider' ? 'page' : undefined} onClick={() => irSeccion('rider')}>
-        → {t('verYEmitir')}
+        <Ico n="flechaDer" /> {t('verYEmitir')}
       </button>
     </div>
   );
@@ -449,7 +449,7 @@ function PrimerUso({ empezar }: { empezar: (tipo: TipoGrupo, nombre: string) => 
           <input id="pu-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={t('nombreGrupoEj')} />
         </Field>
         <button type="button" className="btn grande" onClick={() => empezar(tipo, nombre)}>
-          {tipo === 'cero' ? t('empezarCero') : t('empezarEjemplo')} →
+          {tipo === 'cero' ? t('empezarCero') : t('empezarEjemplo')} <Ico n="flechaDer" />
         </button>
         <p className="muted small">{t('primerNota')}</p>
       </div>
@@ -648,7 +648,9 @@ function ProximoEvento({ min, ev, esProximo, abrir }: { min: Ministerio; ev: Eve
           <strong className="titulo-card">{ev.nombre || t('eventoSinNombre')}</strong>
           <span className="muted small">{[fechasEvento(ev, lang), ev.lugar].filter(Boolean).join(' · ') || t('faltaDia')}</span>
         </span>
-        <span className="btn">{t('abrirEvento')} →</span>
+        <span className="btn">
+          {t('abrirEvento')} <Ico n="flechaDer" />
+        </span>
       </span>
       <span className="tablero-estado">
         <span className={van ? 'ok' : 'falta'}>{van ? t('vanN', { n: String(van) }) : t('nadieVa')}</span>

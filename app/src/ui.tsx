@@ -95,7 +95,7 @@ export function Pagina({
           <div className="band-arriba">
             {volver && (
               <button type="button" className="band-volver" onClick={volver.onClick}>
-                ← {volver.texto}
+                <Ico n="flechaIzq" /> {volver.texto}
               </button>
             )}
             <span className="area-tag">{tag}</span>
@@ -215,7 +215,7 @@ export function FichasOtro({ grupos, valor, onChange, label }: { grupos: { titul
         <div className="chips">
           {propias.map((o) => (
             <button type="button" key={o} className="chip on" aria-pressed onClick={() => alternar(o)} title={t('quitar')}>
-              {o} ✕
+              {o} <Ico n="x" />
             </button>
           ))}
         </div>
@@ -554,5 +554,66 @@ export function ConSugerencias({
           destino,
         )}
     </>
+  );
+}
+
+/*
+ * Íconos de línea (prueba unslop): un solo juego, 16 px, trazo 1.5, del color del texto.
+ * Trazos del juego lucide (licencia ISC), copiados aquí para no agregar dependencias.
+ */
+const ICONOS = {
+  x: <path d="M18 6 6 18M6 6l12 12" />,
+  check: <path d="M20 6 9 17l-5-5" />,
+  agregar: <path d="M5 12h14M12 5v14" />,
+  copiar: (
+    <>
+      <rect width="14" height="14" x="8" y="8" rx="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </>
+  ),
+  girarIzq: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />,
+  girarDer: <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5" />,
+  voltear: <path d="m3 7 5 5-5 5V7M21 7l-5 5 5 5V7M12 20v2M12 14v2M12 8v2M12 2v2" />,
+  arriba: <path d="m5 12 7-7 7 7M12 19V5" />,
+  abajo: <path d="M12 5v14M19 12l-7 7-7-7" />,
+  mas: (
+    <>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </>
+  ),
+  deshacer: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
+  rehacer: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
+  rearmar: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />,
+  maximizar: <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />,
+  panel: (
+    <>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M9 3v18" />
+    </>
+  ),
+  estrella: <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />,
+  flechaDer: <path d="M5 12h14M12 5l7 7-7 7" />,
+  flechaIzq: <path d="M19 12H5M12 19l-7-7 7-7" />,
+  asistente: <path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />,
+} as const;
+
+export function Ico({ n, lleno }: { n: keyof typeof ICONOS; lleno?: boolean }) {
+  return (
+    <svg
+      className="ico"
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill={lleno ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICONOS[n]}
+    </svg>
   );
 }

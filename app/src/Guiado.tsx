@@ -30,7 +30,7 @@ import type { Evento as Ev, Integrante, Ministerio, Parte } from './model';
 import { PlotView } from './Plot';
 import { dimsPlot, escenarioPlot } from './plotAuto';
 import { BacklineEditor } from './Roster';
-import { useApp } from './ui';
+import { Ico, useApp } from './ui';
 
 interface PasoG {
   id: string;
@@ -409,14 +409,14 @@ export function Guiado({
         <div className="row-between flexwrap">
           <span className="label">{t('gResumen')}</span>
           <button type="button" className="btn sm" onClick={seguir}>
-            {faltan.length ? t('gSeguir') : t('gRevisar')} →
+            {faltan.length ? t('gSeguir') : t('gRevisar')} <Ico n="flechaDer" />
           </button>
         </div>
         <ol className="g-resumen">
           {pasos.map((p) => (
             <li key={p.id} className={p.hecho ? 'ok' : p.indispensable ? 'falta' : ''}>
               <span className="g-marca" aria-hidden="true">
-                {p.hecho ? '✓' : p.indispensable ? '!' : '·'}
+                {p.hecho ? <Ico n="check" /> : p.indispensable ? '!' : '·'}
               </span>
               <span className="g-linea">
                 <strong>{p.titulo}</strong>
@@ -451,7 +451,7 @@ export function Guiado({
       <div className="g-nav">
         {i > 0 ? (
           <button type="button" className="btn ghost" onClick={() => mover(i - 1)}>
-            ← {t('atras')}
+            <Ico n="flechaIzq" /> {t('atras')}
           </button>
         ) : (
           <span />
@@ -459,7 +459,13 @@ export function Guiado({
         <span className="grow" />
         {i < todos.length - 1 && (
           <button type="button" className="btn" onClick={() => mover(i + 1)} disabled={bloqueado}>
-            {!paso.indispensable && !paso.hecho ? t('gDespues') : `${t('siguiente')} →`}
+            {!paso.indispensable && !paso.hecho ? (
+              t('gDespues')
+            ) : (
+              <>
+                {t('siguiente')} <Ico n="flechaDer" />
+              </>
+            )}
           </button>
         )}
       </div>

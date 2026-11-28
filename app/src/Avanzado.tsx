@@ -5,7 +5,7 @@ import { clausulasDelEvento, renglonesCondicion } from './calc';
 import type { Clausula, CondicionClausula, Evento, Ministerio, PedidoExtra } from './model';
 import { uid } from './model';
 import type { Clave } from './i18n';
-import { Desplegable, Field, useApp } from './ui';
+import { Desplegable, Field, Ico, useApp } from './ui';
 
 export function Avanzado({ titulo, children }: { titulo?: string; children: ReactNode }) {
   const { t } = useApp();
@@ -68,7 +68,7 @@ export function PedidosEditor({
               )
             }
           >
-            ✕
+            <Ico n="x" />
           </button>
         </div>
       ))}
@@ -295,7 +295,7 @@ export function SalidasEvento({ ev, edit }: { ev: Evento; edit: (fn: (e: Evento)
               })
             }
           >
-            {a[o.k] ? '✓ ' : '+ '}
+            <Ico n={a[o.k] ? 'check' : 'agregar'} />
             {o.texto}
           </button>
         ))}

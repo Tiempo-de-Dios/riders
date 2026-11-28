@@ -29,7 +29,7 @@ import { opciones as opcionesEquipo } from './equipo';
 import type { Ancho, BacklineParte, Canal, Integrante, MiembroEquipo, Ministerio, Parte, TipoNecesidad, TipoParte, Variante } from './model';
 import { uid } from './model';
 import { acomodoDe, formasDe } from './plotAuto';
-import { ConSugerencias, Desplegable, enSuLugar, FichasOtro, Icono, Nota, Pagina, Seg, SelectOtro, useApp } from './ui';
+import { ConSugerencias, Desplegable, enSuLugar, FichasOtro, Ico, Icono, Nota, Pagina, Seg, SelectOtro, useApp } from './ui';
 import { alternarTalkback, FichaTecnica, PasoEscenario, PedirFicha, QuienLoPone, useEditar } from './Ficha';
 import { useOrdenar } from './ordenar';
 
@@ -191,7 +191,7 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
                     {t('editar')}
                   </button>
                   <a className="btn ghost sm" href={`#/ficha/${i.id}`}>
-                    ✦ {t('aAbrir')}
+                    <Ico n="asistente" /> {t('aAbrir')}
                   </a>
                 </span>
               </div>
@@ -527,7 +527,7 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
                 {v.nombre}
                 {parte.variantes.length > 1 && (
                   <button type="button" aria-label={`${t('quitar')} ${v.nombre}`} onClick={() => editParte(parte.id, (p) => void (p.variantes = p.variantes.filter((x) => x.id !== v.id)))}>
-                    ✕
+                    <Ico n="x" />
                   </button>
                 )}
               </span>
@@ -733,10 +733,10 @@ function VarianteEditor({ parte, v, edit }: { parte: Parte; v: Variante; edit: (
               title={t('masDelCanal')}
               onClick={() => setAbiertos(abiertos.includes(c.id) ? abiertos.filter((x) => x !== c.id) : [...abiertos, c.id])}
             >
-              ⋯
+              <Ico n="mas" />
             </button>
             <button type="button" className="btn ghost sm" aria-label={`${t('quitar')} ${c.nombre}`} onClick={() => edit((x) => void (x.canales = x.canales.filter((y) => y.id !== c.id)))}>
-              ✕
+              <Ico n="x" />
             </button>
           </div>
           {abiertos.includes(c.id) && (
@@ -785,7 +785,7 @@ function Alternativas({ canal, set }: { canal: Canal; set: (fn: (c: Canal) => vo
         <span key={i} className="tag">
           {a}
           <button type="button" aria-label={`${t('quitar')} ${a}`} onClick={() => set((c) => void (c.alternativas = (c.alternativas ?? []).filter((_, j) => j !== i)))}>
-            ✕
+            <Ico n="x" />
           </button>
         </span>
       ))}
@@ -933,7 +933,7 @@ export function BacklineEditor({ parte, abierta, onToggle, edit, fijo }: { parte
                 onChange={(v) => setPieza(p.id, (x) => void (x.detalle = v || undefined))}
               />
               <button type="button" className="btn ghost sm" aria-label={`${t('quitar')} ${p.nombre}`} onClick={() => setBl((b) => void (b.piezas = b.piezas.filter((x) => x.id !== p.id)))}>
-                ✕
+                <Ico n="x" />
               </button>
             </div>
           ))}

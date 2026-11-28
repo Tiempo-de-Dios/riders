@@ -5,7 +5,7 @@ import type { ElementoPlot, Evento, Ministerio } from './model';
 import { uid } from './model';
 import { dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, plotAutomatico, sincronizarPlot } from './plotAuto';
 import { BIB, CATEGORIAS_BIB, ESENCIALES, IconoPlot, nombreDe, specDe, specEl, subcategoriaDe, subcategorias, TIPOS_ESENCIALES, urlImagen } from './plotIconos';
-import { Desplegable, Field, useApp } from './ui';
+import { Desplegable, Field, Ico, useApp } from './ui';
 
 const num = (x: number, lang: string) => x.toLocaleString(lang === 'es' ? 'es-MX' : 'en-US');
 
@@ -165,7 +165,7 @@ function Paleta({ agregar }: { agregar: (tipo: string, imagen?: string) => void 
   // Solo colores del manual de Tiempo de Dios.
   const colores = ['var(--sea)', 'var(--baby-ink)', 'var(--lav)', 'var(--rosa)', 'var(--sol)', 'var(--flame)', 'var(--sea-text)'];
   const categorias: { id: string; nombre: string; color: string }[] = [
-    { id: 'favoritos', nombre: `★ ${t('favoritos')}`, color: 'var(--sol)' },
+    { id: 'favoritos', nombre: t('favoritos'), color: 'var(--sol)' },
     { id: 'esenciales', nombre: t('esenciales'), color: 'var(--flame)' },
     { id: 'texto', nombre: `+ ${t('texto')}`, color: 'var(--muted)' },
     ...CATEGORIAS_BIB.map((c, k) => ({ id: c.id, nombre: c.nombre[lang], color: colores[k % colores.length] })),
@@ -239,7 +239,7 @@ function Paleta({ agregar }: { agregar: (tipo: string, imagen?: string) => void 
                         aria-label={t(fav ? 'quitarFavorito' : 'favorito')}
                         title={t(fav ? 'quitarFavorito' : 'favorito')}
                       >
-                        {fav ? '★' : '☆'}
+                        <Ico n="estrella" lleno={fav} />
                       </button>
                     </div>
                   );
@@ -679,14 +679,14 @@ export function PlotEditor({
       <div className="plot-centro stack-sm min0">
         <div className="plot-barra" role="toolbar" aria-label="Stage plot">
           <button type="button" className="btn ghost sm" onClick={() => setPaleta(!paleta)} aria-pressed={paleta}>
-            {paleta ? '◧' : '▤'} {t(paleta ? 'esconderPaleta' : 'mostrarPaleta')}
+            <Ico n="panel" /> {t(paleta ? 'esconderPaleta' : 'mostrarPaleta')}
           </button>
           <span className="sep" />
           <button type="button" className="btn ghost sm" onClick={deshacer} disabled={!pasado.current.length} title={`${t('deshacer')} (⌘Z)`}>
-            ↶ {t('deshacer')}
+            <Ico n="deshacer" /> {t('deshacer')}
           </button>
           <button type="button" className="btn ghost sm" onClick={rehacer} disabled={!futuro.current.length} title={`${t('rehacer')} (⇧⌘Z)`}>
-            ↷ {t('rehacer')}
+            <Ico n="rehacer" /> {t('rehacer')}
           </button>
           <button
             type="button"
@@ -723,12 +723,12 @@ export function PlotEditor({
             </span>
           ) : (
             <button type="button" className="btn ghost sm" onClick={() => setRearmando(true)} disabled={!van.length}>
-              ⟲ {textoRearmar ?? t('rearmar')}
+              <Ico n="rearmar" /> {textoRearmar ?? t('rearmar')}
             </button>
           )}
           <span className="grow" />
           <button type="button" className="btn ghost sm" onClick={pantallaCompleta}>
-            ⛶ {t(completa ? 'salirCompleta' : 'pantallaCompleta')}
+            <Ico n="maximizar" /> {t(completa ? 'salirCompleta' : 'pantallaCompleta')}
           </button>
         </div>
 
@@ -852,10 +852,10 @@ export function PlotEditor({
             >
               {grupo && <span className="ctl-cuenta">{t('plotVarias', { n: String(elegidos.length) })}</span>}
               <button type="button" className="ctl peligro" onClick={quitar} title={t('quitar')} aria-label={t('quitar')}>
-                ✕
+                <Ico n="x" />
               </button>
               <button type="button" className="ctl" onClick={duplicar} title={t('duplicar')} aria-label={t('duplicar')}>
-                ⧉
+                <Ico n="copiar" />
               </button>
               {elegido && (
                 <button type="button" className="ctl" onClick={() => setEditando(elegido.id)} title={t('escribirNombre')} aria-label={t('escribirNombre')}>
@@ -865,13 +865,13 @@ export function PlotEditor({
               {!soloTexto && (
                 <>
                   <button type="button" className="ctl" onClick={(e) => girar(e.metaKey || e.ctrlKey ? -1 : -15)} title={t('girarIzq')} aria-label={t('girarIzq')}>
-                    ↺
+                    <Ico n="girarIzq" />
                   </button>
                   <button type="button" className="ctl" onClick={(e) => girar(e.metaKey || e.ctrlKey ? 1 : 15)} title={t('girarDer')} aria-label={t('girarDer')}>
-                    ↻
+                    <Ico n="girarDer" />
                   </button>
                   <button type="button" className="ctl" onClick={voltear} title={t('voltear')} aria-label={t('voltear')}>
-                    ⇋
+                    <Ico n="voltear" />
                   </button>
                   {elegido ? (
                     <>
@@ -902,13 +902,13 @@ export function PlotEditor({
               {elegido && sEl && (
                 <>
                   <button type="button" className="ctl" onClick={() => capa(1)} title={t('capaArriba')} aria-label={t('capaArriba')}>
-                    ▲
+                    <Ico n="arriba" />
                   </button>
                   <button type="button" className="ctl" onClick={() => capa(-1)} title={t('capaAbajo')} aria-label={t('capaAbajo')}>
-                    ▼
+                    <Ico n="abajo" />
                   </button>
                   <button type="button" className={'ctl' + (mas ? ' on' : '')} onClick={() => setMas(!mas)} title={t('masOpciones')} aria-label={t('masOpciones')} aria-expanded={mas}>
-                    ⋯
+                    <Ico n="mas" />
                   </button>
                   {mas && (
                     <div className="plot-mas stack-sm">

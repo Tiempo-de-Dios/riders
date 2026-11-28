@@ -12,7 +12,7 @@ import { detalleLugar, MAPS_KEY, nuevoToken, sugerencias, type Sugerencia } from
 import { ClausulasEvento, EventoAvanzado, SalidasEvento } from './Avanzado';
 import { nuevaPersona, PersonaBasica } from './Roster';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
-import { ConSugerencias, Desplegable, Field, Pagina, Seg, useApp } from './ui';
+import { ConSugerencias, Desplegable, Field, Ico, Pagina, Seg, useApp } from './ui';
 import type { Clave } from './i18n';
 
 /**
@@ -154,7 +154,7 @@ export function EventoView({
       {tab !== 'rider' ? (
         <>
           <button type="button" className="btn asistente" onClick={() => setAsistente(true)} title={t('aAbrirTxt')}>
-            <span aria-hidden="true">✦</span> {t('aAbrir')}
+            <Ico n="asistente" /> {t('aAbrir')}
           </button>
           <button type="button" className="btn ghost en-banda" onClick={() => setTab('rider')}>
             {t('vistaRider')}
@@ -176,7 +176,7 @@ export function EventoView({
       )}
       <div className="menu-evento">
         <button type="button" className="btn ghost en-banda" aria-haspopup="menu" aria-expanded={menu} aria-label={t('masOpciones')} title={t('masOpciones')} onClick={() => setMenu(!menu)}>
-          ⋯
+          <Ico n="mas" />
         </button>
         {menu && (
           <div className="menu-evento-lista" role="menu">
@@ -311,7 +311,7 @@ export function EventoView({
       {nuevo && invitacion && (
         <div className="invita-asistente no-print">
           <span className="invita-ic" aria-hidden="true">
-            ✦
+            <Ico n="asistente" />
           </span>
           <span className="grow">
             <strong>{t('aInvita')}</strong> <span className="muted">{t('aInvitaTxt')}</span>
@@ -344,7 +344,9 @@ export function EventoView({
             ))}
           </>
         ) : (
-          <span>✓ {t('nadaFalta')}</span>
+          <span>
+            <Ico n="check" /> {t('nadaFalta')}
+          </span>
         )}
       </div>
 
@@ -363,14 +365,14 @@ export function EventoView({
       <nav className="seccion-pie no-print" aria-label={t('secciones')}>
         {k > 0 ? (
           <button type="button" className="link-fuerte" onClick={() => setTab(orden[k - 1])}>
-            ← {nombreTab(orden[k - 1])}
+            <Ico n="flechaIzq" /> {nombreTab(orden[k - 1])}
           </button>
         ) : (
           <span />
         )}
         {k < orden.length - 1 && (
           <button type="button" className="link-fuerte siguiente" onClick={() => setTab(orden[k + 1])}>
-            {t('siguienteSeccion', { x: nombreTab(orden[k + 1]) })} →
+            {t('siguienteSeccion', { x: nombreTab(orden[k + 1]) })} <Ico n="flechaDer" />
           </button>
         )}
       </nav>
@@ -379,7 +381,7 @@ export function EventoView({
         <div className="modal-fondo asistente-fondo no-print" onClick={() => setAsistente(false)}>
           <div className="modal asistente-modal" role="dialog" aria-modal="true" aria-label={t('aAbrir')} onClick={(e) => e.stopPropagation()}>
             <div className="row-between asistente-cabeza">
-              <span className="area-tag">✦ {t('aAbrir')}</span>
+              <span className="area-tag">{t('aAbrir')}</span>
               <button type="button" className="btn ghost sm" onClick={() => setAsistente(false)}>
                 {t('cerrar')}
               </button>
@@ -404,7 +406,7 @@ export function EventoView({
       )}
 
       <button type="button" className="btn asistente asistente-flotante no-print" onClick={() => setAsistente(true)}>
-        ✦ {t('aAbrir')}
+        <Ico n="asistente" /> {t('aAbrir')}
       </button>
     </div>,
   );
@@ -641,7 +643,7 @@ export function LoQuePedimos({ min, ev, edit }: { min: Ministerio; ev: Ev; edit:
       title={it.pide ? t('pedimosQuitar') : t('pedimosPoner')}
       onClick={() => edit((e) => it.cambiar(e, !it.pide))}
     >
-      {it.pide ? '✓ ' : ''}
+      {it.pide && <Ico n="check" />}
       {it.texto}
       {!it.pide && <span className="chip-nota"> · {t('loLlevamos')}</span>}
     </button>
@@ -1339,7 +1341,7 @@ function ImprimirBoton() {
         ]}
         onChange={setQue}
       />
-      <button type="button" className="btn" onClick={imprimir}>
+      <button type="button" className="btn ghost" onClick={imprimir}>
         {t('imprimir')}
       </button>
     </span>

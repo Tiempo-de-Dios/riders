@@ -8,7 +8,7 @@ import { PlotEditor, PlotView } from './Plot';
 import { acomodoDe, claveForma, dimsPlot, escenarioMinimo, formasDe, plotAutomatico, sincronizarPlot } from './plotAuto';
 import { BacklineEditor, NecesidadesPersona, PersonaBasica } from './Roster';
 import { eventoListo } from './seed';
-import { Nota, useApp } from './ui';
+import { Ico, Nota, useApp } from './ui';
 
 /** Pone o quita el micrófono de comunicación interna de una persona (D-086). */
 export function alternarTalkback(i: Integrante, lang: Lang) {
@@ -171,7 +171,9 @@ export function LlenaTuFicha({ min, integrante, onSalir }: { min: Ministerio; in
     return (
       <div className="fx">
         <div className="empty">
-          <span className="eic">✓</span>
+          <span className="eic">
+            <Ico n="check" />
+          </span>
           <strong>{t('fxEnviado')}</strong>
           <p>{t('fxEnviadoTxt', { m: min.nombre })}</p>
           <div className="row flexwrap">
@@ -198,7 +200,7 @@ export function LlenaTuFicha({ min, integrante, onSalir }: { min: Ministerio; in
       <div className="fx-nav">
         {k > 0 ? (
           <button type="button" className="btn ghost" onClick={() => ir(k - 1)}>
-            ← {t('atras')}
+            <Ico n="flechaIzq" /> {t('atras')}
           </button>
         ) : (
           <span />
@@ -211,7 +213,13 @@ export function LlenaTuFicha({ min, integrante, onSalir }: { min: Ministerio; in
         )}
         {k < pasos.length - 1 ? (
           <button type="button" className="btn" onClick={() => ir(k + 1)} disabled={paso.id === 'quien' && (!nombre || !integrante.partes.length)}>
-            {k === 0 ? t('fxEmpezar') : `${t('siguiente')} →`}
+            {k === 0 ? (
+              t('fxEmpezar')
+            ) : (
+              <>
+                {t('siguiente')} <Ico n="flechaDer" />
+              </>
+            )}
           </button>
         ) : (
           <button type="button" className="btn" onClick={() => setEnviado(true)}>
@@ -351,7 +359,7 @@ export function PasoEscenario({ min, integrante, editar }: { min: Ministerio; in
               return (
                 <button type="button" key={f.clave} className={'chip' + (f.clave === clave ? ' on' : '')} aria-pressed={f.clave === clave} onClick={() => setClave(f.clave)}>
                   {f.nombre}
-                  <span className="chip-nota">{tiene ? ' ✓' : ` · ${t('acomodoSinGuardar')}`}</span>
+                  <span className="chip-nota">{tiene ? <Ico n="check" /> : ` · ${t('acomodoSinGuardar')}`}</span>
                 </button>
               );
             })}

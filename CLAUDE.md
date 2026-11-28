@@ -21,7 +21,7 @@ App web de riders técnicos de Tiempo de Dios. Plan en `PLAN.md`, **lo decidido 
 1. En `app/`: `npx tsc --noEmit -p .` y `npx vitest run`. Lógica nueva lleva su prueba en `src/calc.test.ts`.
 2. Si se ve en pantalla, probarlo con `/probar-riders`: una copia del respaldo en `prueba.localhost:5178`, **nunca** en `localhost:5178`, donde están los datos de Memo.
 3. Si cambió cálculos o lo que se pide al lugar, pasarlo por el subagente `revisor-decisiones`.
-4. Registrarlo con `/decision`: la D-NNN en `DECISIONES.md`, la memoria y un commit.
+4. Registrarlo con `/decision`: la D-NNN en `DECISIONES.md`, la memoria, un commit y subirlo a GitHub (repo privado `memovargasreyes1/riders`).
 
 ## No tocar
 

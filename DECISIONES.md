@@ -406,6 +406,30 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-128 · 2026-11-28 · Arrastre suave para ordenar Integrantes
+- **Pedido (Memo):** "la función de arrastrar está muy glitchy, no me encantó. Quiero que sea muchísimo más suave y que se vea verdaderamente bien diseñada y programada".
+- **Qué fallaba (D-127):** mientras se arrastraba, la lista se reacomodaba de golpe, y la tarjeta no seguía al dedo; brincaba de lugar en lugar.
+- **Decisión:**
+  - la tarjeta que se arrastra **sigue al dedo o al mouse en todo momento**: va levantada, con sombra y un poco más grande;
+  - las demás **se hacen a un lado con una animación suave** para abrirle espacio; la lista no se reacomoda hasta soltar;
+  - **al soltar**, la tarjeta se desliza a su lugar y el orden se guarda una sola vez;
+  - **con las flechas ↑ ↓** también se desliza, sin saltar, y el asa no pierde el foco;
+  - **cerca de la orilla** la página se desplaza sola, de forma continua y más rápido entre más cerca, aunque el dedo esté quieto;
+  - **Esc** cancela: todo regresa deslizándose y no cambia nada;
+  - mientras se arrastra no se selecciona texto, la mano se queda "agarrando" y las otras tarjetas no reaccionan al mouse;
+  - el lector de pantalla anuncia el nuevo lugar ("Gabo: 10 / 13");
+  - con "reducir movimiento" activado en el sistema, se mueve sin animación;
+  - código: `app/src/ordenar.ts` (`useOrdenar`), usado por `Roster`.
+- **Cambia:** D-127 en cuanto a cómo se arrastra.
+- Probado en `prueba.localhost` con una copia del respaldo (Kayros):
+  - a medio arrastre, Gabo sigue al puntero y Karla, luego Caro, se mueven para abrirle espacio, hacia arriba y hacia abajo;
+  - al soltar se anima y no quedan estilos sueltos;
+  - Esc regresa todo sin cambiar el orden;
+  - las flechas animan y guardan;
+  - con el puntero quieto en la orilla, la página bajó 210 px en menos de un segundo;
+  - pasan las 105 pruebas.
+  - Los arrastres fueron simulados en el navegador de prueba; falta probarlo con el dedo en un celular real.
+
 ### D-127 · 2026-11-28 · Ordenar a las personas en Integrantes
 - **Pedido (Memo):** "en la parte de integrantes poder reordenar el orden para que así, relativamente a su posición como músico, yo pueda elegir cuáles son los que quiero que vayan primero y cuáles después".
 - **Decisión:**

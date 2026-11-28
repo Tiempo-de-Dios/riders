@@ -31,6 +31,7 @@ import { uid } from './model';
 import { acomodoDe, formasDe } from './plotAuto';
 import { ConSugerencias, Desplegable, enSuLugar, FichasOtro, Icono, Nota, Pagina, Seg, SelectOtro, useApp } from './ui';
 import { alternarTalkback, FichaTecnica, PasoEscenario, PedirFicha, QuienLoPone, useEditar } from './Ficha';
+import { useOrdenar } from './ordenar';
 
 /** Lo que casi todos hacen va a la vista; lo demás, tras "Más". */
 const PARTES_COMUNES: TipoParte[] = ['voz', 'guitarra_acustica', 'guitarra_electrica', 'bajo', 'teclado', 'bateria', 'percusion', 'pistas', 'click', 'otro'];
@@ -110,11 +111,8 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
   const [abierta, setAbierta] = useState<string | undefined>();
   const add = () => setAbierta(nuevaPersona(update, min.id, lang));
 
-  // Ordenar a las personas (D-127): este orden manda en las mezclas, el input list y el escenario (D-125).
+  // Ordenar a las personas (D-127, D-128): este orden manda en las mezclas, el input list y el escenario (D-125).
   const lista = useRef<HTMLDivElement>(null);
-  /** Mientras se arrastra, el orden se ve aquí y se guarda una sola vez al soltar. */
-  const [vista, setVista] = useState<string[] | null>(null);
-  const [arrastrando, setArrastrando] = useState<string>();
   const guardarOrden = (ids: string[]) =>
     update((d) => {
       const m = d.ministerios.find((x) => x.id === min.id)!;
@@ -122,38 +120,12 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
       const ordenados = ids.flatMap((id) => (porId.has(id) ? [porId.get(id)!] : []));
       m.integrantes = [...ordenados, ...m.integrantes.filter((i) => !ids.includes(i.id))];
     });
-  const ids = vista ?? min.integrantes.map((i) => i.id);
-  const integrantes = ids.flatMap((id) => min.integrantes.filter((i) => i.id === id));
-  const moverCon = (e: React.PointerEvent, id: string) => {
-    // Cerca de la orilla de la pantalla, la página se desplaza para alcanzar a los de arriba o abajo.
-    if (e.clientY < 90) window.scrollBy(0, -14);
-    else if (e.clientY > innerHeight - 110) window.scrollBy(0, 14);
-    const tarjetas = [...(lista.current?.children ?? [])] as HTMLElement[];
-    const otras = tarjetas.filter((x) => x.dataset.tarjeta !== id);
-    const lugar = otras.filter((x) => {
-      const r = x.getBoundingClientRect();
-      return r.top + r.height / 2 < e.clientY;
-    }).length;
-    const sin = otras.map((x) => x.dataset.tarjeta!);
-    const nuevo = [...sin.slice(0, lugar), id, ...sin.slice(lugar)];
-    if (nuevo.join() !== ids.join()) setVista(nuevo);
-  };
-  const soltar = () => {
-    if (vista && vista.join() !== min.integrantes.map((i) => i.id).join()) guardarOrden(vista);
-    setVista(null);
-    setArrastrando(undefined);
-  };
-  const conTeclado = (e: React.KeyboardEvent, id: string) => {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    e.preventDefault();
-    const actual = min.integrantes.map((i) => i.id);
-    const k = actual.indexOf(id);
-    const j = k + (e.key === 'ArrowUp' ? -1 : 1);
-    if (j < 0 || j >= actual.length) return;
-    [actual[k], actual[j]] = [actual[j], actual[k]];
-    guardarOrden(actual);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-asa="${id}"]`)?.focus());
-  };
+  const { arrastrando, asa, aviso } = useOrdenar(
+    lista,
+    min.integrantes.map((i) => i.id),
+    guardarOrden,
+    (id) => min.integrantes.find((i) => i.id === id)?.nombre || t('sinNombre'),
+  );
   return (
     <Pagina
       area="sea"
@@ -181,8 +153,11 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
           </div>
         )}
         {min.integrantes.length > 1 && <p className="hint">{t('ordenarTxt')}</p>}
+        <span className="sr-only" aria-live="polite">
+          {aviso}
+        </span>
         <div className="lista-personas" ref={lista}>
-          {integrantes.map((i) =>
+          {min.integrantes.map((i) =>
             abierta === i.id ? (
               <PersonaCard key={i.id} min={min} integrante={i} onClose={() => enSuLugar(i.id, () => setAbierta(undefined))} onDuplicada={setAbierta} />
             ) : (
@@ -195,16 +170,7 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
                       data-asa={i.id}
                       aria-label={t('moverPersona', { n: i.nombre || t('sinNombre') })}
                       title={t('moverPersona', { n: i.nombre || t('sinNombre') })}
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        e.currentTarget.setPointerCapture?.(e.pointerId);
-                        setArrastrando(i.id);
-                        setVista(min.integrantes.map((x) => x.id));
-                      }}
-                      onPointerMove={(e) => arrastrando === i.id && moverCon(e, i.id)}
-                      onPointerUp={soltar}
-                      onPointerCancel={soltar}
-                      onKeyDown={(e) => conTeclado(e, i.id)}
+                      {...asa(i.id)}
                     >
                       <svg viewBox="0 0 10 16" aria-hidden="true">
                         {[3, 8, 13].flatMap((y) => [<circle key={`a${y}`} cx="2.5" cy={y} r="1.4" />, <circle key={`b${y}`} cx="7.5" cy={y} r="1.4" />])}

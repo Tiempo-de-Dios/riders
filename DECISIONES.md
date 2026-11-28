@@ -406,6 +406,26 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-122 · 2026-11-28 · Herramientas de Claude para trabajar en Riders
+- **Pedido (Memo):** revisar con Claude Code Setup qué nos sirve, y luego "Ármalas todas".
+- **Decisión:**
+  - **Historial con git** en `proyectos/app-riders` (rama `main`). Quedan fuera la llave de Maps, los respaldos, `node_modules`, `dist` y las copias de prueba. Primer commit: el estado hasta D-121.
+  - **Formato parejo:** `app/.prettierrc` (comillas simples, 200 columnas) y Prettier fijo en `devDependencies`. Todo el código se formateó una vez, en un commit aparte.
+  - **Hooks** (`Sol/.claude/settings.json`, scripts en `Sol/.claude/hooks/`):
+    - uno impide abrir, copiar, mover o borrar la llave de Maps, y escribir o borrar en `respaldos/`. Copiar desde `respaldos/` sí se puede, y mencionarlos en un texto no se bloquea;
+    - el otro formatea solo cada `.ts`/`.tsx` que se edite.
+  - **Skills:**
+    - `/probar-riders`: probar con una copia del respaldo en `prueba.localhost`, sin tocar los datos de Memo, y limpiar al final;
+    - `/decision`: registrar la D-NNN, poner al día la memoria y hacer commit.
+  - **Subagente `revisor-decisiones`:** revisa un cambio contra `DECISIONES.md` y las reglas de Memo ("no suponer reglas", una regla en un solo lugar).
+  - **`CLAUDE.md` propio de Riders** con la forma de trabajar, y **README al día** (sin modo Pro, drum fill ni niveles Básico/Técnico).
+- Probado:
+  - el hook de formato arregló solo un error de formato puesto a propósito;
+  - el de protección pasa 17 casos (bloquea leer la llave y escribir en respaldos; deja copiar desde ahí y mencionarlos en textos);
+  - pasan las 101 pruebas;
+  - las skills ya aparecen en la sesión.
+  - La primera versión del hook bloqueaba cualquier comando que solo mencionara la llave; se afinó.
+
 ### D-121 · 2026-11-28 · La reserva de in-ears se pide solo si se marca
 - **Pedido (Memo):** sobre si la reserva de in-ears se pide como sistema: "debería ser algo más como que checo en el caso de que lo necesite, pero no veo por qué implementarlo de manera absolutista".
 - **Decisión:**

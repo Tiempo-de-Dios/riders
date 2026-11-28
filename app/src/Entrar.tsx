@@ -4,7 +4,7 @@ import { buscarPorCorreo, entrar, hayDatosSinDueno, usuarios, type Usuario } fro
 import { makeT } from './i18n';
 import type { Lang } from './model';
 
-export function Entrar({ onEntrar }: { onEntrar: (u: Usuario) => void }) {
+export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => void; alUsarCuenta?: () => void }) {
   const [lang, setLang] = useState<Lang>('es');
   const t = useMemo(() => makeT(lang), [lang]);
   const [correo, setCorreo] = useState('');
@@ -78,6 +78,11 @@ export function Entrar({ onEntrar }: { onEntrar: (u: Usuario) => void }) {
           <button type="submit" className="btn grande">
             {conocido ? t('entrarComo', { n: conocido.nombre }) : nuevo ? t('entrarCrear') : t('entrarBoton')}
           </button>
+          {alUsarCuenta && (
+            <button type="button" className="link alinear-izq" onClick={alUsarCuenta}>
+              {t('nubeConCuenta')}
+            </button>
+          )}
           {existentes.length > 0 && (
             <div className="stack-xs">
               <span className="label">{t('entrarEnEsta')}</span>

@@ -1,6 +1,7 @@
+import type { AvisoRider } from './nube';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nombreParte } from './catalog';
-import { avisos, clausulasDelEvento, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida } from './calc';
+import { avisos, clausulasDelEvento, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida, visiblesEn } from './calc';
 import { Guiado } from './Guiado';
 import { Documento } from './Documento';
 import type { Categoria, Cubre, Evento as Ev, Integrante, Logistica, Ministerio, Monitoreo, Participacion, QuienPone } from './model';
@@ -325,6 +326,7 @@ export function EventoView({
         </div>
       )}
 
+      <AvisosNube min={min} ev={ev} editP={editP} />
       {ev.archivado && (
         <div className="aviso-archivado no-print" role="status">
           <span>{t('eventoArchivado')}</span>
@@ -430,11 +432,13 @@ export function Quien({ min, ev, editP, irRoster }: { min: Ministerio; ev: Ev; e
   const todos = (van: boolean) =>
     editP((e) => {
       if (!van) e.participaciones = [];
-      else for (const i of min.integrantes) if (!e.participaciones.some((p) => p.integranteId === i.id)) e.participaciones.push(nueva(i.id, e));
+      else for (const i of integrantes) if (!e.participaciones.some((p) => p.integranteId === i.id)) e.participaciones.push(nueva(i.id, e));
       e.logistica = { ...e.logistica, equipo: van && equipo.length ? equipo.map((m) => m.id) : undefined };
     });
   // El equipo que no toca (D-103): se elige aquí, como los músicos, viajen o no.
-  const equipo = min.equipo ?? [];
+  // Los invitados de un solo evento (Management) solo salen en su evento.
+  const integrantes = visiblesEn(min.integrantes, ev.id);
+  const equipo = visiblesEn(min.equipo ?? [], ev.id);
   const vaEq = (id: string) => (ev.logistica?.equipo ?? []).includes(id);
   const toggleEq = (id: string) =>
     editP((e) => {
@@ -452,7 +456,7 @@ export function Quien({ min, ev, editP, irRoster }: { min: Ministerio; ev: Ev; e
     <div className="stack-sm">
       <div className="row-between flexwrap">
         <span className="muted small">{t('quienTxt')}</span>
-        {min.integrantes.length + equipo.length > 1 && (
+        {integrantes.length + equipo.length > 1 && (
           <span className="row">
             <button type="button" className="btn ghost sm" onClick={() => todos(true)}>
               {t('todos')}
@@ -464,7 +468,7 @@ export function Quien({ min, ev, editP, irRoster }: { min: Ministerio; ev: Ev; e
         )}
       </div>
       <div className="quien-lista">
-        {min.integrantes.map((i) => {
+        {integrantes.map((i) => {
           const p = part(i.id);
           const abierto = editando === i.id;
           return (
@@ -1345,5 +1349,50 @@ function ImprimirBoton() {
         {t('imprimir')}
       </button>
     </span>
+  );
+}
+
+/**
+ * Avisos del rider (modo servidor, Management): cuando "¿Quiénes van?" no coincide con lo que contestó la gente.
+ * El rider nunca cambia solo; el botón hace lo mismo que la casilla. Sin servidor, no se muestra nada.
+ */
+function AvisosNube({ min, ev, editP }: { min: Ministerio; ev: Ev; editP: EditFn }) {
+  const { t, nube, guardado } = useApp();
+  const [lista, setLista] = useState<AvisoRider[]>([]);
+  useEffect(() => {
+    if (!nube || !guardado) return;
+    let vivo = true;
+    nube.avisos(min.id, ev.id).then(
+      (a) => vivo && setLista(a),
+      () => vivo && setLista([]),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [nube, guardado, min.id, ev.id]);
+  if (!lista.length) return null;
+  const corregir = (a: AvisoRider) =>
+    editP((e) => {
+      const agregar = a.aviso === 'confirmo_y_no_esta';
+      if (a.tipo === 'equipo') {
+        const l = (e.logistica ??= {});
+        const ids = (l.equipo ?? []).filter((x) => x !== a.ref_riders_persona);
+        l.equipo = agregar ? [...ids, a.ref_riders_persona] : ids.length ? ids : undefined;
+      } else if (agregar) {
+        if (!e.participaciones.some((p) => p.integranteId === a.ref_riders_persona))
+          e.participaciones.push({ integranteId: a.ref_riders_persona, variantes: {}, monitoreo: monitoreoInicial(min, e) });
+      } else e.participaciones = e.participaciones.filter((p) => p.integranteId !== a.ref_riders_persona);
+    });
+  return (
+    <div className="aviso-version stack-xs no-print" role="status" style={{ alignItems: 'flex-start', flexDirection: 'column' }}>
+      {lista.map((a) => (
+        <span key={a.ref_riders_persona} className="row flexwrap">
+          <span>{t(a.aviso === 'declino_y_sigue' ? 'nubeDeclino' : a.aviso === 'retirada_y_sigue' ? 'nubeRetirada' : 'nubeConfirmo', { n: a.nombre })}</span>
+          <button type="button" className="btn xs" onClick={() => corregir(a)}>
+            {a.aviso === 'confirmo_y_no_esta' ? t('nubeAgregar') : t('nubeQuitar')}
+          </button>
+        </span>
+      ))}
+    </div>
   );
 }

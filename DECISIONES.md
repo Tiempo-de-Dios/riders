@@ -406,6 +406,37 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-133 · 2026-11-28 · Riders se puede conectar al servidor de Management, sin cambiar el modo de siempre
+- **Pedido (Memo):** en la etapa 4 del diseño de Management eligió que Riders guarde en piezas, "siendo muy cuidadosos de no romper nada que ya me funciona en Riders".
+- **Decisión:**
+  - **Sin servidor configurado, Riders es el de siempre:** cuentas de mentira y datos en este navegador. Nada cambia.
+  - **Con servidor (Supabase de Management), cada quien elige** al entrar: su cuenta en línea (link al correo o Google) o "Usar sin cuenta (en este navegador)", que es el modo de siempre.
+  - **Con cuenta, los datos viven en el servidor** y se ven igual en cualquier computadora o teléfono.
+    - Se guarda solo lo que cambió.
+    - Si otra persona cambió lo mismo, se pregunta con cuál quedarse.
+    - Sin red, no dice "Guardado" y lo vuelve a intentar.
+  - **Si el servidor está vacío y este navegador tiene datos,** Riders lo dice y ofrece subirlos; nunca parece que se perdieron.
+  - **"Subir mis datos al servidor"** en Mi perfil: se agregan como ministerios nuevos; nada se reemplaza ni se borra del navegador. Restaurar un respaldo con cuenta también agrega, no reemplaza.
+  - **Avisos del rider** arriba del evento, solo con cuenta: "Juan declinó y sigue en el rider" → [Quitar del rider]; "Ana confirmó y no está en el rider" → [Agregar]. **El rider nunca cambia solo**: el botón hace lo mismo que la casilla de "¿Quiénes van?".
+  - **Cambiar fecha, lugar u hora de llegada** de un evento con confirmados pregunta "Se pedirá reconfirmar a N personas". El lugar pregunta al salir del campo, no con cada tecla. Si no se acepta, regresa a como estaba.
+  - **Invitados de un solo evento** (los que se agregan en Management): solo salen en su evento, no cuentan en Integrantes ni en los conteos, y no pasan a eventos nuevos ni a "Igual que la última vez".
+  - **"Eliminar ministerio"** con cuenta solo lo ve el líder.
+  - En el código: `servidor.ts`, `nube.ts`, `sesion.ts`, `EntrarNube.tsx`, `useStoreServidor` en `store.ts` (el `useStore` de siempre no cambió) y `dePlanta`, `visiblesEn` y `rolDe` en `calc.ts`.
+- **Cambia:** D-093 en cuanto a que, con servidor, también hay cuentas reales (las de mentira se quedan para "Usar sin cuenta"); D-097 en cuanto a que, con cuenta, los datos ya no viven en cada navegador.
+- **Revisión:** el revisor de decisiones encontró 8 fallas en el modo servidor y todas se corrigieron con su prueba.
+  - Invitados que se colaban en eventos nuevos.
+  - Un reintento o un choque que podía borrar lo que otra persona creó.
+  - Recargar encima de lo no guardado.
+  - Subir sin decir qué pasó.
+  - Avisos pedidos en cada redibujo.
+  - Reconfirmar sin red.
+  - Reordenar mandaba guardar a los invitados.
+  - Faltaban pruebas.
+- **Probado:**
+  - **Pruebas automáticas:** 118 de Riders pasan (12 nuevas). En `app-ministerio/supabase`, tu respaldo real sube al servidor de prueba y regresa idéntico: mismos canales, plot y versiones de cada evento.
+  - **En `prueba.localhost`** con la copia del respaldo, modo local: Kayros · Live Planner, Hermosillo 2026, marcar y desmarcar en "¿Quiénes van?", que guarde, que no salga la banda de avisos, Mi perfil con su texto de siempre e Integrantes con su conteo.
+  - **Sin probar:** el modo con cuenta contra un Supabase real, porque todavía no hay uno desplegado. Está en la lista de revisión de quien despliega.
+
 ### D-132 · 2026-11-28 · Claro u oscuro con un botón siempre a la mano
 - **Pedido (Memo):** "No me encanta que esté en mi perfil, me gustaría que fuera simplemente un botoncito que le puedo picar siempre, sin importar en qué parte de la página esté."
 - **Decisión:**

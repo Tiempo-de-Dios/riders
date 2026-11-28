@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { AyudaPersona } from './Ayuda';
 import { ClausulasMinisterio } from './Avanzado';
 import { MarcaEditor } from './MarcaEditor';
-import { avisos } from './calc';
+import { avisos, dePlanta } from './calc';
 import { Documento } from './Documento';
 import { estadosEvento, EventoView, SECCIONES, TABS, TITULO, type Estado, type Tab } from './Evento';
 import { fechasEvento } from './fecha';
@@ -13,7 +13,11 @@ import { uid } from './model';
 import { sincronizarPlot } from './plotAuto';
 import { Roster } from './Roster';
 import { ejemplos, eventoListo, ministerioDeEjemplo, type TipoGrupo } from './seed';
-import { descargarRespaldo, leerRespaldo, useStore } from './store';
+import { descargarRespaldo, leerRespaldo, useStore, useStoreServidor } from './store';
+import { avisosDelEvento, hayServidor, subirAlServidor } from './nube';
+import { buscarDatosLocales, cambiarNombreNube, elegirModo, modoElegido, salirNube, useSesionNube, type CuentaNube } from './sesion';
+import { EntrarNube } from './EntrarNube';
+import type { Indice } from './servidor';
 import { actualizarUsuario, claveDatos, salir, usuarioActual, type Usuario } from './cuentas';
 import { Perfil } from './Perfil';
 import { Entrar } from './Entrar';
@@ -55,12 +59,41 @@ function hashDe(r: Ruta): string {
   return r.eventoId ? `#/evento/${encodeURIComponent(r.eventoId)}/${r.tab}` : `#/${r.vista}`;
 }
 
-/** Sin sesión, se entra; con sesión, la app con los datos de ese usuario (D-093). */
+/**
+ * Sin Supabase configurado, Riders es el de siempre (modo local). Con Supabase, cada quien elige: su cuenta en línea
+ * (modo servidor, Management) o "Usar sin cuenta (en este navegador)", que es el modo local de siempre.
+ */
 export default function App() {
-  const [usuario, setUsuario] = useState<Usuario | null>(usuarioActual);
-  if (!usuario) return <Entrar onEntrar={setUsuario} />;
+  const [modo, setModo] = useState(modoElegido);
+  if (modo === 'local')
+    return (
+      <AppLocal
+        alUsarCuenta={
+          hayServidor
+            ? () => {
+                elegirModo('servidor');
+                setModo('servidor');
+              }
+            : undefined
+        }
+      />
+    );
   return (
-    <AppUsuario
+    <AppNube
+      alSinCuenta={() => {
+        elegirModo('local');
+        setModo('local');
+      }}
+    />
+  );
+}
+
+/** Sin sesión, se entra; con sesión, la app con los datos de ese usuario (D-093). */
+function AppLocal({ alUsarCuenta }: { alUsarCuenta?: () => void }) {
+  const [usuario, setUsuario] = useState<Usuario | null>(usuarioActual);
+  if (!usuario) return <Entrar onEntrar={setUsuario} alUsarCuenta={alUsarCuenta} />;
+  return (
+    <AppUsuarioLocal
       key={usuario.id}
       usuario={usuario}
       onSalir={() => {
@@ -71,9 +104,127 @@ export default function App() {
   );
 }
 
-function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: () => void }) {
+function AppUsuarioLocal({ usuario, onSalir }: { usuario: Usuario; onSalir: () => void }) {
+  const store = useStore(claveDatos(usuario.id));
+  return <AppUsuario usuario={usuario} onSalir={onSalir} store={store} />;
+}
+
+// ───────────── Modo servidor (Management) ─────────────
+
+function AppNube({ alSinCuenta }: { alSinCuenta: () => void }) {
+  const { cargando, cuenta } = useSesionNube(true);
+  if (cargando) return <p className="wrap contenido muted">…</p>;
+  if (!cuenta) return <EntrarNube alSinCuenta={alSinCuenta} />;
+  return <AppServidor key={cuenta.id} cuenta={cuenta} alSinCuenta={alSinCuenta} />;
+}
+
+function AppServidor({ cuenta, alSinCuenta }: { cuenta: CuentaNube; alSinCuenta: () => void }) {
+  const prefs = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(`riders-prefs:${cuenta.id}`) ?? 'null') as { idioma?: 'es' | 'en' } | null;
+    } catch {
+      return null;
+    }
+  })();
+  const t = makeT(prefs?.idioma ?? 'es');
+  const st = useStoreServidor(cuenta.id, (n) => window.confirm(t('nubeReconfirmar', { n: String(n) })));
+  const [subiendo, setSubiendo] = useState(false);
+  const [msgSubida, setMsgSubida] = useState('');
+  const salirDeLaCuenta = async () => {
+    await salirNube();
+    location.reload();
+  };
+  if (st.cargando) return <p className="wrap contenido muted">{t('nubeCargando')}</p>;
+  if (!st.data)
+    return (
+      <div className="wrap contenido stack-sm">
+        <p className="aviso">{t('nubeErrorCarga', { m: st.errorCarga })}</p>
+        <button type="button" className="btn alinear-izq" onClick={st.reintentar}>
+          {t('nubeReintentar')}
+        </button>
+      </div>
+    );
+  // Nunca parece que se perdieron los datos: si el servidor está vacío y este navegador tiene datos, se dice.
+  const locales = st.data.ministerios.length ? [] : buscarDatosLocales();
+  if (locales.length)
+    return (
+      <div className="wrap contenido stack angosto">
+        <h1>{t('nubeDatosAqui')}</h1>
+        <p className="muted">{t('nubeDatosAquiTxt')}</p>
+        {locales.map((l) => (
+          <div key={l.clave} className="card row-between flexwrap">
+            <span>
+              <strong>{l.etiqueta}</strong>
+              <span className="muted small"> · {l.data.ministerios.map((m) => m.nombre).join(', ')}</span>
+            </span>
+            <button
+              type="button"
+              className="btn sm"
+              disabled={subiendo}
+              onClick={async () => {
+                setSubiendo(true);
+                try {
+                  setMsgSubida(textoSubida(t, await subirAlServidor(l.data)));
+                  st.reintentar();
+                } catch (e) {
+                  setMsgSubida(t('nubeErrorCarga', { m: (e as Error).message }));
+                } finally {
+                  setSubiendo(false);
+                }
+              }}
+            >
+              {t('nubeSubir')}
+            </button>
+          </div>
+        ))}
+        {msgSubida && <p className="aviso-version">{msgSubida}</p>}
+        <button type="button" className="btn ghost alinear-izq" onClick={alSinCuenta}>
+          {t('nubeSinCuenta')}
+        </button>
+      </div>
+    );
+  return (
+    <AppUsuario
+      usuario={{ id: cuenta.id, nombre: cuenta.nombre, correo: cuenta.correo, creado: cuenta.creado }}
+      onSalir={salirDeLaCuenta}
+      store={{ ...st, data: st.data }}
+      nube={{
+        indice: st.indice,
+        choqueDe: st.choqueDe,
+        aviso: st.aviso,
+        quitarAviso: st.quitarAviso,
+        cambiarNombre: cambiarNombreNube,
+        subir: async (d) => {
+          const r = await subirAlServidor(d);
+          st.reintentar();
+          return r;
+        },
+      }}
+    />
+  );
+}
+
+/** Lo que solo existe en modo servidor. Sin esto, AppUsuario es el de siempre. */
+interface Nube {
+  indice: Indice;
+  choqueDe: string;
+  aviso: string;
+  quitarAviso: () => void;
+  cambiarNombre: (n: string) => Promise<void>;
+  subir: (d: AppData) => Promise<ResultadoSubida>;
+}
+type ResultadoSubida = { subidos: string[]; ya_estaban: string[] };
+/** "Se subieron: X. Ya estaban en el servidor: Y." */
+const textoSubida = (t: ReturnType<typeof makeT>, r: ResultadoSubida) =>
+  [r.subidos.length ? t('nubeSubidos', { s: r.subidos.join(', ') }) : '', r.ya_estaban.length ? t('nubeYaEstaban', { s: r.ya_estaban.join(', ') }) : '']
+    .filter(Boolean)
+    .join(' ');
+
+function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuario; onSalir: () => void; store: ReturnType<typeof useStore>; nube?: Nube }) {
   const [usuario, setUsuario] = useState(inicial);
-  const { data, setData, update, choque, resolverChoque, guardado, fallo } = useStore(claveDatos(usuario.id));
+  const { data, setData, update, choque, resolverChoque, guardado, fallo } = store;
+  /** En modo servidor, solo el líder puede eliminar un ministerio (las reglas del servidor lo impiden de todos modos). */
+  const puedeEliminar = (refMin: string) => !nube || nube.indice.ministerios[refMin]?.rol === 'lider';
   const t = useMemo(() => makeT(data.idioma), [data.idioma]);
   const [ruta, setRuta] = useState<Ruta>(leerRuta);
   useEffect(() => {
@@ -97,7 +248,17 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
   const min = data.ministerios.find((m) => m.id === data.actualId) ?? data.ministerios[0];
   const ev = min?.eventos.find((e) => e.id === eventoId);
 
-  const ctx = { t, lang: data.idioma, modo: data.modo, favoritos: data.favoritos ?? [], guardado, update };
+  const indiceNube = nube?.indice;
+  const ctxNube = useMemo(() => (indiceNube ? { avisos: (refMin: string, refEv: string) => avisosDelEvento(refMin, refEv, indiceNube) } : undefined), [indiceNube]);
+  const ctx = {
+    t,
+    lang: data.idioma,
+    modo: data.modo,
+    favoritos: data.favoritos ?? [],
+    guardado,
+    update,
+    nube: ctxNube,
+  };
   const ir = (v: Vista) => navegar({ vista: v, tab: 'quien' });
   const abrir = (id: string) => navegar({ vista: 'inicio', eventoId: id, tab: 'quien' });
   const [menuSec, setMenuSec] = useState(false);
@@ -193,7 +354,7 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
             <PrimerUso empezar={empezar} />
             {!min && (
               <div className="primer-pie">
-                <Respaldo data={data} setData={setData} onRestaurado={() => ir('inicio')} soloRestaurar cargarEjemplos={demo ? cargarEjemplos : undefined} />
+                <Respaldo data={data} setData={setData} subir={nube?.subir} onRestaurado={() => ir('inicio')} soloRestaurar cargarEjemplos={demo ? cargarEjemplos : undefined} />
               </div>
             )}
           </main>
@@ -228,7 +389,7 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
   // Navegación (manual TdD 4.2 y 4.15): cada sección con su color de área.
   const secciones: { v: Vista; texto: string; icono: 'eventos' | 'integrantes' | 'ministerio'; color: string; cnt?: number }[] = [
     { v: 'inicio', texto: t('eventos'), icono: 'eventos', color: 'var(--flame)', cnt: min.eventos.filter((e) => !e.archivado).length },
-    { v: 'roster', texto: t('roster'), icono: 'integrantes', color: 'var(--sea)', cnt: min.integrantes.length },
+    { v: 'roster', texto: t('roster'), icono: 'integrantes', color: 'var(--sea)', cnt: dePlanta(min).length },
     { v: 'ministerio', texto: t('ministerio'), icono: 'ministerio', color: 'var(--rosa)' },
   ];
   const actual = (v: Vista) => (!ev && vista === v) || (!!ev && v === 'inicio');
@@ -352,10 +513,20 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
               {menuSec && <div className="movil-ctx-lista">{menuEvento}</div>}
             </div>
           )}
+          {nube?.aviso && (
+            <div className="wrap no-print">
+              <div className="choque" role="alert">
+                <span>{t('nubeSinPermiso', { m: nube.aviso })}</span>
+                <button type="button" className="btn ghost sm" onClick={nube.quitarAviso}>
+                  OK
+                </button>
+              </div>
+            </div>
+          )}
           {choque && (
             <div className="wrap no-print">
               <div className="choque" role="alert">
-                <span>{t('choqueTxt')}</span>
+                <span>{nube?.choqueDe ? t('nubeChoque', { c: t(nube.choqueDe === 'evento' ? 'nubeChoqueEvento' : nube.choqueDe === 'integrante' ? 'nubeChoqueIntegrante' : 'nubeChoqueMinisterio') }) : t('choqueTxt')}</span>
                 <span className="row flexwrap">
                   <button type="button" className="btn sm" onClick={() => resolverChoque(true)}>
                     {t('choqueOtra')}
@@ -376,9 +547,13 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
               usuario={usuario}
               data={data}
               cambiarNombre={(n) => {
-                const u = actualizarUsuario(usuario.id, { nombre: n });
-                if (u) setUsuario({ ...u });
+                if (nube) void nube.cambiarNombre(n).then(() => setUsuario({ ...usuario, nombre: n }));
+                else {
+                  const u = actualizarUsuario(usuario.id, { nombre: n });
+                  if (u) setUsuario({ ...u });
+                }
               }}
+              enLinea={!!nube}
               abrirMinisterio={(id) => {
                 update((d) => void (d.actualId = id));
                 ir('inicio');
@@ -386,7 +561,12 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
               desarchivar={(id) => archivarMinisterio(id, false)}
               nuevoMinisterio={() => setOtro(true)}
               idioma={idioma}
-              respaldo={<Respaldo data={data} setData={setData} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />}
+              respaldo={
+                <>
+                  <Respaldo data={data} setData={setData} subir={nube?.subir} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />
+                  {nube && <SubirLocales subir={nube.subir} />}
+                </>
+              }
               onSalir={onSalir}
             />
           ) : vista === 'ministerio' ? (
@@ -394,8 +574,8 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
               min={min}
               unicoActivo={!data.ministerios.some((m) => m.id !== min.id && !m.archivado)}
               archivar={(si) => archivarMinisterio(min.id, si)}
-              eliminar={() => eliminarMinisterio(min.id)}
-              respaldo={<Respaldo data={data} setData={setData} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />}
+              eliminar={puedeEliminar(min.id) ? () => eliminarMinisterio(min.id) : undefined}
+              respaldo={<Respaldo data={data} setData={setData} subir={nube?.subir} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />}
             />
           ) : (
             <Inicio min={min} abrir={abrir} />
@@ -516,6 +696,11 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
         };
         ev.horarios = { llegada: '', montaje: '', prueba: '', participacion: '' };
         ev.escenarioReal = undefined;
+        // Los invitados de un solo evento (Management) se quedan en ese evento: no pasan al nuevo.
+        const invitados = new Set([...m.integrantes, ...(m.equipo ?? [])].filter((x) => x.soloEventoId).map((x) => x.id));
+        ev.participaciones = ev.participaciones.filter((p) => !invitados.has(p.integranteId));
+        if (ev.logistica?.equipo) ev.logistica = { ...ev.logistica, equipo: ev.logistica.equipo.filter((x) => !invitados.has(x)) };
+        ev.plot = ev.plot.filter((p) => !p.integranteId || !invitados.has(p.integranteId));
         ev.plot = ev.plot.map((p) => ({ ...p, id: uid('el') }));
       } else {
         ev = { ...eventoListo(m, nom), id, fecha };
@@ -541,7 +726,7 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
       sub={[
         t('eventosCorto', { n: String(activos.length) }),
         archivados.length ? t('archivadosCorto', { n: String(archivados.length) }) : '',
-        t('personasCorto', { n: String(min.integrantes.length) }),
+        t('personasCorto', { n: String(dePlanta(min).length) }),
       ]
         .filter(Boolean)
         .join(' · ')}
@@ -691,7 +876,7 @@ function EventoItem({ min, e, abrir, accion }: { min: Ministerio; e: Evento; abr
   );
 }
 
-function DatosMinisterio({ min, respaldo, unicoActivo, archivar, eliminar }: { min: Ministerio; respaldo: ReactNode; unicoActivo: boolean; archivar: (si: boolean) => void; eliminar: () => void }) {
+function DatosMinisterio({ min, respaldo, unicoActivo, archivar, eliminar }: { min: Ministerio; respaldo: ReactNode; unicoActivo: boolean; archivar: (si: boolean) => void; eliminar?: () => void }) {
   const { t, update } = useApp();
   const edit = (fn: (m: Ministerio) => void) => update((d) => fn(d.ministerios.find((x) => x.id === min.id)!));
   return (
@@ -748,9 +933,11 @@ function DatosMinisterio({ min, respaldo, unicoActivo, archivar, eliminar }: { m
                 {t('archivarMinisterio')}
               </button>
             )}
-            <button type="button" className="btn ghost sm peligro" onClick={eliminar}>
-              {t('eliminarMinisterio')}
-            </button>
+            {eliminar && (
+              <button type="button" className="btn ghost sm peligro" onClick={eliminar}>
+                {t('eliminarMinisterio')}
+              </button>
+            )}
           </div>
           {unicoActivo && !min.archivado && <span className="hint">{t('unicoActivoTxt')}</span>}
         </section>
@@ -763,6 +950,7 @@ function DatosMinisterio({ min, respaldo, unicoActivo, archivar, eliminar }: { m
 function Respaldo({
   data,
   setData,
+  subir,
   onRestaurado,
   nuevoMinisterio,
   cargarEjemplos,
@@ -770,6 +958,8 @@ function Respaldo({
 }: {
   data: AppData;
   setData: (d: AppData) => void;
+  /** Modo servidor: restaurar un respaldo lo sube como ministerios nuevos (nunca reemplaza). */
+  subir?: (d: AppData) => Promise<ResultadoSubida>;
   onRestaurado: () => void;
   nuevoMinisterio?: () => void;
   cargarEjemplos?: () => void;
@@ -789,7 +979,16 @@ function Respaldo({
         if (!f) return;
         const d = await leerRespaldo(f);
         e.target.value = '';
-        if (d) {
+        if (d && subir) {
+          if (!window.confirm(t('nubeRestaurarSeguro', { n: f.name }))) return;
+          try {
+            window.alert(textoSubida(t, await subir(d)));
+            onRestaurado();
+            setError(false);
+          } catch (err) {
+            window.alert(t('nubeErrorCarga', { m: (err as Error).message }));
+          }
+        } else if (d) {
           // Restaurar reemplaza todo (D-119): se pregunta y antes se descarga un respaldo de lo de ahora.
           if (data.ministerios.length) {
             if (!window.confirm(t('restaurarSeguro', { n: f.name }))) return;
@@ -846,6 +1045,44 @@ function Respaldo({
       </div>
       {archivo}
       {error && <span className="muted small">{t('respaldoMalo')}</span>}
+    </section>
+  );
+}
+
+/** Modo servidor: subir lo que hay en este navegador (cuentas de mentira y datos de antes). Nunca reemplaza ni borra. */
+function SubirLocales({ subir }: { subir: (d: AppData) => Promise<ResultadoSubida> }) {
+  const { t } = useApp();
+  const locales = useMemo(buscarDatosLocales, []);
+  const [hecho, setHecho] = useState<string[]>([]);
+  const [msg, setMsg] = useState('');
+  if (!locales.length) return null;
+  return (
+    <section className="card stack-sm no-print">
+      <h2>{t('nubeSubirT')}</h2>
+      <p className="muted small">{t('nubeSubirTxt')}</p>
+      {locales.map((l) => (
+        <div key={l.clave} className="row-between flexwrap">
+          <span className="small">
+            <strong>{l.etiqueta}</strong> · {l.data.ministerios.map((m) => m.nombre).join(', ')}
+          </span>
+          <button
+            type="button"
+            className="btn ghost sm"
+            disabled={hecho.includes(l.clave)}
+            onClick={async () => {
+              try {
+                setMsg(textoSubida(t, await subir(l.data)));
+                setHecho((h) => [...h, l.clave]);
+              } catch (e) {
+                setMsg(t('nubeErrorCarga', { m: (e as Error).message }));
+              }
+            }}
+          >
+            {hecho.includes(l.clave) ? '✓' : t('nubeSubir')}
+          </button>
+        </div>
+      ))}
+      {msg && <p className="aviso-version">{msg}</p>}
     </section>
   );
 }

@@ -141,6 +141,8 @@ export interface Integrante {
   id: string;
   nombre: string;
   partes: Parte[];
+  /** Invitado de un solo evento, creado en Management: solo aparece en ese evento (id del evento). */
+  soloEventoId?: string;
   invitado?: boolean;
   /**
    * Si canta y además toca (D-125): ¿es cantante (va con las voces en las mezclas) o músico que también canta
@@ -317,6 +319,8 @@ export interface MiembroEquipo {
   id: string;
   nombre: string;
   funcion: string;
+  /** Invitado de un solo evento, creado en Management: solo aparece en ese evento (id del evento). */
+  soloEventoId?: string;
   telefono?: string;
   /** Lo que necesita en su puesto (D-115): mesa de sala, de letras, contactos, silla, luz… */
   necesidades?: Necesidad[];

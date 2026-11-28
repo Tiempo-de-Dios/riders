@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Usuario } from './cuentas';
 import type { AppData } from './model';
+import { dePlanta } from './calc';
 import { Pagina, useApp } from './ui';
 
 export function Perfil({
@@ -14,6 +15,7 @@ export function Perfil({
   idioma,
   respaldo,
   onSalir,
+  enLinea,
 }: {
   usuario: Usuario;
   data: AppData;
@@ -24,6 +26,8 @@ export function Perfil({
   idioma: ReactNode;
   respaldo: ReactNode;
   onSalir: () => void;
+  /** Modo servidor: la cuenta es real y los datos viven en el servidor. */
+  enLinea?: boolean;
 }) {
   const { t, lang } = useApp();
   const [nombre, setNombre] = useState(usuario.nombre);
@@ -55,7 +59,7 @@ export function Perfil({
             </div>
           </div>
           <span className="hint">{t('perfilDesde', { f: desde })}</span>
-          <p className="aviso small">{t('perfilMaqueta')}</p>
+          <p className="aviso small">{enLinea ? t('nubeCuenta') : t('perfilMaqueta')}</p>
         </section>
 
         <section className="card stack-sm">
@@ -72,7 +76,7 @@ export function Perfil({
                 <span className="grow stack-xs">
                   <strong>{m.nombre || t('sinNombre')}</strong>
                   <span className="muted small">
-                    {t('perfilMinResumen', { i: String(m.integrantes.length), e: String(m.eventos.length) })}
+                    {t('perfilMinResumen', { i: String(dePlanta(m).length), e: String(m.eventos.length) })}
                     {m.archivado ? ` · ${t('archivadoCorto')}` : ''}
                   </span>
                 </span>

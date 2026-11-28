@@ -731,14 +731,24 @@ export function equipoDelEvento(min: Ministerio, ev: Evento): MiembroEquipo[] {
   return (ev.logistica?.equipo ?? []).map((id) => min.equipo?.find((x) => x.id === id)).filter((m): m is MiembroEquipo => !!m);
 }
 
+/** Los integrantes del ministerio, sin los invitados de un solo evento (los que nacen en Management). */
+export const dePlanta = (min: Ministerio): Integrante[] => min.integrantes.filter((i) => !i.soloEventoId);
+/** Quiénes se ven en un evento: los de planta y los invitados de ese evento. */
+export const visiblesEn = <T extends { soloEventoId?: string }>(lista: T[], eventoId: string): T[] => lista.filter((i) => !i.soloEventoId || i.soloEventoId === eventoId);
+
+/** Lo que toca un integrante, en palabras ("Bajo, Voz"): sin click ni comunicación. */
+export function rolDe(integrante: Integrante, lang: Lang): string {
+  return integrante.partes
+    .filter((p) => !['click', 'comunicacion'].includes(p.tipo))
+    .map((p) => nombreParte(p, lang))
+    .join(', ');
+}
+
 /** Quiénes viajan (D-088): los integrantes que van y el equipo que no toca marcado en el evento. */
 export function comitiva(min: Ministerio, ev: Evento, lang: Lang): PersonaComitiva[] {
   const out: PersonaComitiva[] = quienesVan(min, ev).map(({ integrante }) => ({
     nombre: integrante.nombre || '—',
-    rol: integrante.partes
-      .filter((p) => !['click', 'comunicacion'].includes(p.tipo))
-      .map((p) => nombreParte(p, lang))
-      .join(', '),
+    rol: rolDe(integrante, lang),
     equipo: false,
   }));
   for (const m of equipoDelEvento(min, ev)) out.push({ nombre: m.nombre || '—', rol: m.funcion, equipo: true });

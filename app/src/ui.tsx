@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, u
 import { alCambiarTema, guardarTema, temaActual } from './tema';
 import { createPortal } from 'react-dom';
 import type { AppData, Lang, Modo } from './model';
+import type { AvisoRider } from './nube';
 import { makeT } from './i18n';
 
 export interface Ctx {
@@ -12,6 +13,8 @@ export interface Ctx {
   /** Lo que se ve ya está guardado en el navegador. */
   guardado: boolean;
   update: (fn: (d: AppData) => void) => void;
+  /** Solo en modo servidor (Management): avisos del rider de un evento. Sin esto, Riders es el de siempre. */
+  nube?: { avisos: (refMin: string, refEv: string) => Promise<AvisoRider[]> };
 }
 
 export const AppCtx = createContext<Ctx>(null as unknown as Ctx);

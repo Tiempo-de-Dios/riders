@@ -2,6 +2,8 @@
 // D-074: se guarda con un pequeño retraso (no en cada tecla ni en cada movimiento) y las pestañas
 // abiertas de la app se mantienen al día entre sí; si chocan, se pregunta cuál conservar.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { cargarDelServidor, guardarEnServidor, reconfirmarian } from './nube';
+import { agregarNuevos, baseEvento, cambiosParaGuardar, type Indice, type Preferencias } from './servidor';
 import type { AppData } from './model';
 import { BACKLINE } from './catalog';
 import { claveForma } from './plotAuto';
@@ -9,7 +11,7 @@ import { condicionesResumidasLP, cuandoAplicaLP, limpiarNotasLP, tieneClausulasL
 
 const RETRASO_MS = 400;
 
-function valido(d: unknown): d is AppData {
+export function valido(d: unknown): d is AppData {
   const x = d as AppData | null;
   return !!x && x.version === 1 && Array.isArray(x.ministerios);
 }
@@ -130,7 +132,7 @@ export function migrar(d: AppData): AppData {
   return d;
 }
 
-function leer(raw: string | null): AppData | null {
+export function leer(raw: string | null): AppData | null {
   if (!raw) return null;
   try {
     const d = JSON.parse(raw);
@@ -260,6 +262,235 @@ export function useStore(KEY: string) {
   );
 
   return { data, setData, update, choque: !!otra, resolverChoque, guardado, fallo };
+}
+
+// ───────────── Modo servidor (Management, "Riders con el servidor") ─────────────
+// El modo local de arriba no cambia. Este solo se usa con un Supabase configurado y la sesión de una cuenta real.
+
+const clavePrefs = (uid: string) => `riders-prefs:${uid}`;
+function leerPrefs(uid: string): Preferencias {
+  try {
+    const p = JSON.parse(localStorage.getItem(clavePrefs(uid)) ?? 'null');
+    if (p) return p;
+  } catch {
+    /* sin preferencias */
+  }
+  return { idioma: 'es', modo: 'sencillo' };
+}
+const prefsDe = (d: AppData): Preferencias => ({ idioma: d.idioma, modo: d.modo, favoritos: d.favoritos, migraciones: d.migraciones, actualId: d.actualId });
+
+/**
+ * Los datos de una cuenta real, en el servidor. Misma forma de salida que `useStore` (la de siempre),
+ * más `cargando`, `errorCarga`, `reintentar`, `choqueDe` (qué chocó), `aviso` (un cambio sin permiso que se regresó) e `indice`.
+ * Guarda un momento después del último cambio, mandando solo lo que cambió contra lo último que el servidor confirmó.
+ */
+const CAMPOS_RECONFIRMAR = ['fecha', 'fecha_fin', 'lugar', 'hora_llegada'] as const;
+
+/** `preguntar(n)`: si cambiar fecha, lugar u hora de llegada pediría reconfirmar a n personas, ¿se guarda? */
+export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean) {
+  const [data, setDataState] = useState<AppData | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
+  const [guardado, setGuardado] = useState(true);
+  const [fallo, setFallo] = useState(false);
+  const [choqueDe, setChoqueDe] = useState('');
+  const [aviso, setAviso] = useState('');
+  const base = useRef<AppData | null>(null); // lo último que el servidor confirmó
+  const indice = useRef<Indice>({ ministerios: {}, membresias: {}, eventos: {} });
+  const actual = useRef<AppData | null>(null);
+  const pendiente = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enVuelo = useRef(false);
+  const deFuera = useRef(false);
+  /** Hubo un fallo de red y hay cambios sin guardar: no se recarga encima de ellos. */
+  const falloRef = useRef(false);
+  actual.current = data;
+
+  /** Trae lo del servidor. Con `conservarPantalla`, solo renueva lo confirmado (base e índice) y deja lo que se ve. */
+  const cargar = useCallback(
+    async (conservarPantalla = false) => {
+      setErrorCarga('');
+      try {
+        const r = await cargarDelServidor(uid, actual.current ? prefsDe(actual.current) : leerPrefs(uid));
+        const vieja = base.current;
+        base.current = structuredClone(r.data);
+        indice.current = r.indice;
+        if (!conservarPantalla) {
+          deFuera.current = true;
+          setDataState(r.data);
+        } else if (vieja && actual.current) {
+          // Lo que otra persona creó mientras tanto se agrega a la pantalla: así no sale como "borrado" al comparar.
+          const conNuevos = agregarNuevos(vieja, r.data, actual.current);
+          if (JSON.stringify(conNuevos) !== JSON.stringify(actual.current)) {
+            deFuera.current = true;
+            actual.current = conNuevos;
+            setDataState(conNuevos);
+          }
+        }
+      } catch (e) {
+        setErrorCarga((e as Error).message);
+      }
+      setCargando(false);
+    },
+    [uid],
+  );
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  const guardarYa = useCallback(async () => {
+    if (pendiente.current) clearTimeout(pendiente.current);
+    pendiente.current = null;
+    const ahora = actual.current;
+    if (!ahora || !base.current) return;
+    if (enVuelo.current) {
+      pendiente.current = setTimeout(() => void guardarYa(), RETRASO_MS);
+      return;
+    }
+    // Mientras se escribe el lugar no se guarda: se pregunta al salir del campo, no con cada tecla.
+    if (document.activeElement?.id === 'ev-lugar') {
+      pendiente.current = setTimeout(() => void guardarYa(), RETRASO_MS);
+      return;
+    }
+    const llamadas = cambiosParaGuardar(base.current, ahora);
+    if (!llamadas.length) {
+      setGuardado(true);
+      return;
+    }
+    enVuelo.current = true;
+    // Cambiar fecha, lugar u hora de llegada de un evento con confirmados pide reconfirmar: se pregunta antes de guardar.
+    // Si no se acepta, esos campos regresan a como estaban y no se guarda nada de ellos.
+    for (const l of llamadas) {
+      if (l.op !== 'guardar_evento' || l.nuevo || !l.base || !preguntar) continue;
+      const viejo = base.current.ministerios.find((m) => m.id === l.refMin)?.eventos.find((e) => e.id === l.ref);
+      if (!viejo) continue;
+      const antes = baseEvento(viejo, 0) as Record<string, unknown>;
+      const cambios = Object.fromEntries(CAMPOS_RECONFIRMAR.filter((k) => antes[k] !== l.base![k]).map((k) => [k, l.base![k]]));
+      if (!Object.keys(cambios).length) continue;
+      const n = await reconfirmarian(l.refMin, l.ref, indice.current, cambios).catch(() => null);
+      if (n === null) {
+        // Sin poder preguntar (sin red), ese cambio no se guarda todavía: se reintenta como cualquier fallo de red.
+        enVuelo.current = false;
+        falloRef.current = true;
+        setFallo(true);
+        setTimeout(() => void guardarYa(), 10_000);
+        return;
+      }
+      if (n > 0 && !preguntar(n)) {
+        enVuelo.current = false;
+        setDataState((prev) => {
+          if (!prev) return prev;
+          const d = structuredClone(prev);
+          const ev = d.ministerios.find((m) => m.id === l.refMin)?.eventos.find((e) => e.id === l.ref);
+          if (ev) {
+            ev.fecha = viejo.fecha;
+            ev.fin = viejo.fin;
+            ev.lugar = viejo.lugar;
+            ev.lugarMapsUrl = viejo.lugarMapsUrl;
+            ev.horarios = { ...ev.horarios, llegada: viejo.horarios.llegada };
+          }
+          return d;
+        });
+        return;
+      }
+    }
+    const r = await guardarEnServidor(llamadas, indice.current);
+    enVuelo.current = false;
+    if ('ok' in r) {
+      base.current = structuredClone(ahora);
+      falloRef.current = false;
+      setFallo(false);
+      setGuardado(actual.current === ahora);
+      if (actual.current !== ahora) void guardarYa();
+    } else if ('choque' in r) {
+      setChoqueDe(r.choque);
+      await cargar(true);
+    } else if (r.permiso) {
+      // Un cambio que esta cuenta no puede hacer (por ejemplo, borrar el ministerio siendo coordinador): se regresa.
+      setAviso(r.error);
+      await cargar();
+      setGuardado(true);
+    } else {
+      // Sin red: no dice "Guardado", y reintenta contra lo que el servidor tenga.
+      falloRef.current = true;
+      setFallo(true);
+      setTimeout(async () => {
+        await cargar(true);
+        void guardarYa();
+      }, 10_000);
+    }
+  }, [cargar]);
+
+  // Guarda un momento después del último cambio, y recuerda las preferencias en este navegador.
+  useEffect(() => {
+    if (!data) return;
+    try {
+      localStorage.setItem(clavePrefs(uid), JSON.stringify(prefsDe(data)));
+    } catch {
+      /* sin almacenamiento: las preferencias no se recuerdan */
+    }
+    if (deFuera.current) {
+      deFuera.current = false;
+      return;
+    }
+    setGuardado(false);
+    if (pendiente.current) clearTimeout(pendiente.current);
+    pendiente.current = setTimeout(() => void guardarYa(), RETRASO_MS);
+  }, [data, uid, guardarYa]);
+
+  // Al esconder la pestaña se intenta guardar; si queda algo pendiente al cerrar, el navegador pregunta.
+  // Al volver a la pestaña sin nada pendiente, se recarga (reemplaza al aviso de "otra pestaña" del modo local).
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') void guardarYa();
+      else if (!pendiente.current && !enVuelo.current && !falloRef.current && !choqueDe) void cargar();
+    };
+    const antesDeSalir = (e: BeforeUnloadEvent) => {
+      if (pendiente.current || enVuelo.current) e.preventDefault();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('beforeunload', antesDeSalir);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('beforeunload', antesDeSalir);
+    };
+  }, [guardarYa, cargar, choqueDe]);
+
+  const update = useCallback((fn: (d: AppData) => void) => {
+    setDataState((prev) => {
+      if (!prev) return prev;
+      const next = structuredClone(prev);
+      fn(next);
+      return next;
+    });
+  }, []);
+  const setData = useCallback((d: AppData) => setDataState(d), []);
+
+  /** El mismo contrato que el modo local: `true` toma lo de la otra persona; `false` guarda lo propio encima. */
+  const resolverChoque = useCallback(
+    async (usarLaOtra: boolean) => {
+      setChoqueDe('');
+      if (usarLaOtra) await cargar();
+      else void guardarYa();
+    },
+    [cargar, guardarYa],
+  );
+
+  return {
+    data,
+    setData,
+    update,
+    choque: !!choqueDe,
+    choqueDe,
+    resolverChoque,
+    guardado,
+    fallo,
+    cargando,
+    errorCarga,
+    reintentar: () => void cargar(),
+    aviso,
+    quitarAviso: () => setAviso(''),
+    indice: indice.current,
+  };
 }
 
 export function descargarRespaldo(data: AppData) {

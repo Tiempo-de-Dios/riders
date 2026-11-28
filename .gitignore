@@ -4,6 +4,8 @@ app/dist/
 # La llave de Google Maps (D-066): nunca al historial
 app/.env.local
 .env*
+# El ejemplo no trae valores: sí va al historial.
+!app/.env.example
 # Tus datos reales: respaldos y copias de prueba
 respaldos/
 app/public/__prueba-*.json

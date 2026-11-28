@@ -19,6 +19,8 @@ import {
   porPersona,
   requerimientosTecnicos,
   salidasExtra,
+  dePlanta,
+  visiblesEn,
 } from './calc';
 import { cambiarGenerico, canalNuevo, canalesDePreset, crearParte, nombreParte, PARTES, piezasTipicas, presetsDe } from './catalog';
 import { ejemplos, eventoListo, ministerioDeEjemplo } from './seed';
@@ -1462,5 +1464,29 @@ describe('Detalles de pantalla (D-129)', () => {
     const cruza = (a: typeof nombre) => a.x < toma.x + st.w && toma.x < a.x + a.w && a.y < toma.y + st.h && toma.y < a.y + a.h;
     expect(cruza(nombre)).toBe(false);
     expect(cruza(instrumento)).toBe(false);
+  });
+});
+
+describe('invitados de un solo evento (Management)', () => {
+  const min = () => {
+    const m = ejemplos('es')[0];
+    m.integrantes.push({ id: 'int_invitada', nombre: 'Invitada', partes: [], soloEventoId: 'ev_otro' });
+    return m;
+  };
+  it('no cuentan como del ministerio y solo se ven en su evento', () => {
+    const m = min();
+    expect(dePlanta(m).some((i) => i.id === 'int_invitada')).toBe(false);
+    expect(dePlanta(m).length).toBe(m.integrantes.length - 1);
+    expect(visiblesEn(m.integrantes, 'ev_otro').some((i) => i.id === 'int_invitada')).toBe(true);
+    expect(visiblesEn(m.integrantes, 'ev_este').some((i) => i.id === 'int_invitada')).toBe(false);
+  });
+  it('un evento nuevo no los marca', () => {
+    const ev = eventoListo(min(), 'Nuevo');
+    expect(ev.participaciones.some((p) => p.integranteId === 'int_invitada')).toBe(false);
+  });
+  it('sin invitados, todo queda igual que antes', () => {
+    const m = ejemplos('es')[0];
+    expect(dePlanta(m)).toEqual(m.integrantes);
+    expect(visiblesEn(m.integrantes, 'x')).toEqual(m.integrantes);
   });
 });

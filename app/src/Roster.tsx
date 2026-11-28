@@ -24,7 +24,7 @@ import {
   tx,
   variantePersonalizada,
 } from './catalog';
-import { cantaYToca, esCantante, recordatorio } from './calc';
+import { cantaYToca, esCantante, recordatorio, dePlanta } from './calc';
 import { opciones as opcionesEquipo } from './equipo';
 import type { Ancho, BacklineParte, Canal, Integrante, MiembroEquipo, Ministerio, Parte, TipoNecesidad, TipoParte, Variante } from './model';
 import { uid } from './model';
@@ -120,18 +120,21 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
       const ordenados = ids.flatMap((id) => (porId.has(id) ? [porId.get(id)!] : []));
       m.integrantes = [...ordenados, ...m.integrantes.filter((i) => !ids.includes(i.id))];
     });
+  // Los invitados de un solo evento (Management) no son del ministerio: no salen en esta lista.
+  const planta = dePlanta(min);
+  const equipoPlanta = (min.equipo ?? []).filter((e) => !e.soloEventoId);
   const { arrastrando, asa, aviso } = useOrdenar(
     lista,
-    min.integrantes.map((i) => i.id),
+    planta.map((i) => i.id),
     guardarOrden,
-    (id) => min.integrantes.find((i) => i.id === id)?.nombre || t('sinNombre'),
+    (id) => planta.find((i) => i.id === id)?.nombre || t('sinNombre'),
   );
   return (
     <Pagina
       area="sea"
       tag={t('roster')}
       titulo={t('roster')}
-      sub={[t('personasCorto', { n: String(min.integrantes.length) }), (min.equipo ?? []).length ? t('equipoCorto', { n: String(min.equipo!.length) }) : ''].filter(Boolean).join(' · ')}
+      sub={[t('personasCorto', { n: String(planta.length) }), equipoPlanta.length ? t('equipoCorto', { n: String(equipoPlanta.length) }) : ''].filter(Boolean).join(' · ')}
       acciones={
         <button type="button" className="btn" onClick={add}>
           + {t('agregarPersona')}
@@ -141,7 +144,7 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
       <section className="stack angosto">
         <p className="muted">{t('rosterTxt')}</p>
         <h2 className="seccion-titulo">{t('musicos')}</h2>
-        {min.integrantes.length === 0 && (
+        {planta.length === 0 && (
           <div className="empty">
             <span className="eic">
               <Icono nombre="integrantes" />
@@ -152,18 +155,18 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
             </button>
           </div>
         )}
-        {min.integrantes.length > 1 && <p className="hint">{t('ordenarTxt')}</p>}
+        {planta.length > 1 && <p className="hint">{t('ordenarTxt')}</p>}
         <span className="sr-only" aria-live="polite">
           {aviso}
         </span>
         <div className="lista-personas" ref={lista}>
-          {min.integrantes.map((i) =>
+          {planta.map((i) =>
             abierta === i.id ? (
               <PersonaCard key={i.id} min={min} integrante={i} onClose={() => enSuLugar(i.id, () => setAbierta(undefined))} onDuplicada={setAbierta} />
             ) : (
               <div key={i.id} className={'card persona-resumen' + (arrastrando === i.id ? ' arrastrando' : '')} data-tarjeta={i.id}>
                 <span className="persona-resumen-cabeza">
-                  {min.integrantes.length > 1 && (
+                  {planta.length > 1 && (
                     <button
                       type="button"
                       className="asa"
@@ -278,7 +281,7 @@ function PuestoEquipo({ m, edit }: { m: MiembroEquipo; edit: (fn: (m: MiembroEqu
  */
 export function EquipoMinisterio({ min }: { min: Ministerio }) {
   const { t, update, lang } = useApp();
-  const equipo = min.equipo ?? [];
+  const equipo = (min.equipo ?? []).filter((e) => !e.soloEventoId);
   const [abierto, setAbierto] = useState<string | undefined>();
   const edit = (fn: (eq: NonNullable<Ministerio['equipo']>) => void) =>
     update((d) => {

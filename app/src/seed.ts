@@ -1,5 +1,6 @@
 // Los tres casos de prueba fijos (F3-modelo/casos-de-prueba.md, D-052), como datos de ejemplo.
 import { ALCANCE_DEFAULT, crearParte } from './catalog';
+import { dePlanta } from './calc';
 import type { Evento, Integrante, Lang, Ministerio, Monitoreo, Participacion, QuienPone, TipoParte } from './model';
 import { uid } from './model';
 
@@ -242,7 +243,8 @@ export function eventoListo(min: Ministerio, nombre: string): Evento {
   // Cómo se escuchan no se da por hecho (D-081): queda por elegir en el evento. Con "igual que la última vez" se copia lo que ya eligió el ministerio.
   ev.monitoreoTodos = undefined;
   ev.monitoreoSinElegir = true;
-  ev.participaciones = min.integrantes.map((i) => ({ integranteId: i.id, variantes: {}, monitoreo: 'ninguno' as Monitoreo }));
+  // Los invitados de un solo evento (Management) no entran a los eventos nuevos.
+  ev.participaciones = dePlanta(min).map((i) => ({ integranteId: i.id, variantes: {}, monitoreo: 'ninguno' as Monitoreo }));
   ev.quienPone = { pa: 'lugar', consola: 'lugar', microfonos: 'lugar', cajas: 'lugar', backline: 'ministerio' };
   return ev;
 }

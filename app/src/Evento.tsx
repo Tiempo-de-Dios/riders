@@ -477,19 +477,30 @@ export function Quien({ min, ev, editP, irRoster }: { min: Ministerio; ev: Ev; e
               </label>
               <div className="quien-formas">
                 {p && i.partes.some((x) => x.variantes.length > 1) ? (
-                  i.partes
-                    .filter((parte) => parte.variantes.length > 1)
-                    .map((parte) => (
-                      <label key={parte.id} className="quien-forma">
-                        <span className="muted small">{nombreParte(parte, lang)}</span>
-                        <Desplegable
-                          label={nombreParte(parte, lang)}
-                          value={varianteElegida(parte, p)?.id ?? ''}
-                          opciones={parte.variantes.map((v) => ({ v: v.id, label: v.nombre }))}
-                          onChange={(v) => setP(i.id, (x) => void (x.variantes[parte.id] = v))}
-                        />
-                      </label>
-                    ))
+                  <>
+                    {i.partes
+                      .filter((parte) => parte.variantes.length > 1)
+                      .map((parte) => (
+                        <label key={parte.id} className="quien-forma">
+                          <span className="muted small">{nombreParte(parte, lang)}</span>
+                          <Desplegable
+                            label={nombreParte(parte, lang)}
+                            value={varianteElegida(parte, p)?.id ?? ''}
+                            opciones={parte.variantes.map((v) => ({ v: v.id, label: v.nombre }))}
+                            onChange={(v) => setP(i.id, (x) => void (x.variantes[parte.id] = v))}
+                          />
+                        </label>
+                      ))}
+                    {/* Lo que no tiene formas para elegir también se ve (D-129): Gabo es voz y guitarra acústica. */}
+                    {i.partes.some((parte) => parte.variantes.length <= 1) && (
+                      <span className="muted small quien-sin-forma">
+                        {i.partes
+                          .filter((parte) => parte.variantes.length <= 1)
+                          .map((parte) => nombreParte(parte, lang))
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <span className="muted small">{i.partes.map((parte) => nombreParte(parte, lang)).join(' · ') || t('sinPartes')}</span>
                 )}

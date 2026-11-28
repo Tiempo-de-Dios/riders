@@ -380,9 +380,10 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   /**
    * Lo que ya está fijo en el escenario cuenta como ocupado desde el principio (D-113):
    * lo que se movió a mano y lo que se agregó a mano. Así, si cambia el acomodo de alguien,
-   * su grupo busca lugar alrededor de eso en vez de quedar encima. `dueno`: de quién es (su grupo no se esquiva a sí mismo).
+   * su grupo busca lugar alrededor de eso en vez de quedar encima. `clave`: qué pieza es; una pieza no se esquiva a sí misma,
+   * pero sí a las demás cosas fijas de la misma persona (D-129: su toma movida a mano ya no le tapa el nombre).
    */
-  const ocupado: (Caja & { dueno?: string; fijo?: boolean })[] = ev.plot
+  const ocupado: (Caja & { clave?: string; fijo?: boolean })[] = ev.plot
     .filter((e) => e.tipo !== 'texto' && (e.movido || !e.clave))
     .map((e) => {
       const s = specEl(e, W, H);
@@ -390,11 +391,13 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
       const nombre = e.etiqueta.trim() ? 0.05 * H : 0;
       const w = (s.w * W) / 100;
       const wNombre = e.etiqueta.trim() ? Math.max(w, ((e.etiqueta.length * 0.75 + 2) * W) / 100) : w;
-      return { fijo: true, dueno: e.clave?.split(':')[0] ?? e.integranteId, x: ((e.x - L) / 100) * W - (wNombre - w) / 2, y: ((e.y - T) / 100) * H, w: wNombre, h: (s.h * H) / 100 + nombre };
+      return { fijo: true, clave: e.clave, x: ((e.x - L) / 100) * W - (wNombre - w) / 2, y: ((e.y - T) / 100) * H, w: wNombre, h: (s.h * H) / 100 + nombre };
     });
-  const cajasDe = (partes: Parte[], x: number, y: number): Caja[] => partes.map((p) => ({ x: x + p.x, y: y + p.y, w: p.w, h: p.h }));
-  const cabe = (cajas: Caja[], dueno?: string) =>
-    cajas.every((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= ancho + 0.001 && c.y + c.h <= fondo + 0.001 && !ocupado.some((o) => !(o.fijo && dueno && o.dueno === dueno) && seEnciman(c, o)));
+  const cajasDe = (partes: Parte[], x: number, y: number): (Caja & { k: string })[] => partes.map((p) => ({ x: x + p.x, y: y + p.y, w: p.w, h: p.h, k: p.k }));
+  /** ¿Esa caja fija es la misma pieza que se está colocando? (la misma clave "persona:pieza"). */
+  const esLaMisma = (o: { clave?: string; fijo?: boolean }, c: { k: string }, dueno?: string) => !!o.fijo && !!dueno && o.clave === `${dueno}:${c.k}`;
+  const cabe = (cajas: (Caja & { k: string })[], dueno?: string) =>
+    cajas.every((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= ancho + 0.001 && c.y + c.h <= fondo + 0.001 && !ocupado.some((o) => !esLaMisma(o, c, dueno) && seEnciman(c, o)));
 
   /**
    * Pone un conjunto de imágenes lo más cerca posible de (x, y): prueba ese lugar y luego se va
@@ -433,7 +436,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
             (t, c) =>
               t +
               ocupado
-                .filter((o) => !(o.fijo && o.dueno === integrante.id))
+                .filter((o) => !esLaMisma(o, c, integrante.id))
                 .reduce((u, o) => u + Math.max(0, Math.min(c.x + c.w, o.x + o.w) - Math.max(c.x, o.x)) * Math.max(0, Math.min(c.y + c.h, o.y + o.h) - Math.max(c.y, o.y)), 0),
             0,
           );

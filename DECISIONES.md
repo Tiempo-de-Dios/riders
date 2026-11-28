@@ -406,6 +406,19 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-129 · 2026-11-28 · Dos detalles de pantalla: partes en "Quién va" y nombres tapados en el escenario
+- **Pedido (Memo):** "Sí, arréglalos", después de la revisión de las páginas.
+- **Decisión:**
+  - **"¿Quiénes van?":** si alguien tiene una parte con varias formas (la voz de Gabo: alámbrica o inalámbrica), la fila mostraba solo esa lista y escondía lo demás. Ahora sus otras partes se ven abajo, como texto ("Guitarra acústica").
+  - **Escenario:** al acomodar a una persona, la app no esquivaba lo que esa misma persona tenía fijo (movido a mano). Por eso la toma de Manu, movida a mano, le tapaba el nombre ("Ma").
+    - Ahora una pieza solo no se esquiva a sí misma (la misma clave "persona:pieza");
+    - el instrumento y el nombre sí esquivan la toma, el amplificador o lo agregado a mano de la misma persona.
+- **Cambia:** D-113 en cuanto a qué cuenta como "su grupo no se esquiva a sí mismo".
+- Probado:
+  - 1 prueba nueva (106 en total), que falla con la regla anterior;
+  - el revisor de encimados da 0 en los 12 eventos del respaldo;
+  - en `prueba.localhost`, en Retiro Ameca, el Octapad de Manu se fue a un lugar libre y ningún nombre queda tapado; Gabo se ve como "Voz [Alámbrica]" y "Guitarra acústica".
+
 ### D-128 · 2026-11-28 · Arrastre suave para ordenar Integrantes
 - **Pedido (Memo):** "la función de arrastrar está muy glitchy, no me encantó. Quiero que sea muchísimo más suave y que se vea verdaderamente bien diseñada y programada".
 - **Qué fallaba (D-127):** mientras se arrastraba, la lista se reacomodaba de golpe, y la tarjeta no seguía al dedo; brincaba de lugar en lugar.

@@ -1436,3 +1436,31 @@ describe('Cantantes antes que su instrumento, y el orden de la lista (D-125)', (
     expect(voces).toEqual(['Willy', 'Gabo', 'Invitada', 'Alfredo']);
   });
 });
+
+describe('Detalles de pantalla (D-129)', () => {
+  it('la toma movida a mano no le tapa el nombre ni el instrumento a su dueño', () => {
+    const [k] = ejemplos('es');
+    const e = k.eventos.find((x) => {
+      sincronizarPlot(k, x, true);
+      return x.plot.some((p) => p.clave?.endsWith(':toma'));
+    })!;
+    expect(e).toBeTruthy();
+    const { W, H } = dimsPlot(k, e);
+    const toma = e.plot.find((p) => p.clave?.endsWith(':toma'))!;
+    const dueno = toma.clave!.split(':')[0];
+    const main = () => e.plot.find((p) => p.clave === `${dueno}:main`)!;
+    // Se pone la toma justo donde va el nombre, como si se hubiera arrastrado ahí.
+    const m0 = main();
+    const s0 = specEl(m0, W, H);
+    Object.assign(toma, { x: m0.x + s0.w / 2 - 1, y: m0.y + s0.h, movido: true });
+    sincronizarPlot(k, e);
+    const m1 = main();
+    const s1 = specEl(m1, W, H);
+    const st = specEl(toma, W, H);
+    const nombre = { x: m1.x - 2, y: m1.y + s1.h, w: s1.w + 4, h: 5 };
+    const instrumento = { x: m1.x, y: m1.y, w: s1.w, h: s1.h };
+    const cruza = (a: typeof nombre) => a.x < toma.x + st.w && toma.x < a.x + a.w && a.y < toma.y + st.h && toma.y < a.y + a.h;
+    expect(cruza(nombre)).toBe(false);
+    expect(cruza(instrumento)).toBe(false);
+  });
+});

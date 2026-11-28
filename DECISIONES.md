@@ -406,6 +406,38 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-130 · 2026-11-28 · Pulido de diseño con unslop
+- **Pedido (Memo):** un borrador de lo que haría unslop "para darle un mejor diseño", luego "verlo localmente como en una prueba" y al final "Sí, quédatelo".
+- **Diagnóstico de unslop** (`revision-unslop/borrador.md`): poca basura de IA y una marca real (TdD), así que el modo fue **pulido**, no rediseño. Se conservaron la paleta, la letra Archivo, la flama y el orden de las pantallas.
+- **Decisión:**
+  - **Color:** el naranja va solo en la acción principal y en lo elegido de verdad.
+    - Las opciones elegidas ("Nosotros / El lugar") pasan a gris suave.
+    - La línea bajo el encabezado baja de 8 px a 2 px.
+    - La etiqueta del evento es un contorno discreto.
+    - En El rider queda un solo botón naranja ("Emitir"); "Imprimir o guardar PDF" pasa a secundario.
+    - Se quitó el degradado de las tarjetas vacías.
+  - **Letra:**
+    - etiquetas en mayúsculas y minúsculas normales, sin letras separadas;
+    - de 21 tamaños a 10;
+    - nombres, botones y etiquetas un poco menos gruesos; los títulos grandes conservan la Archivo gruesa.
+  - **Espaciado y esquinas:** todo en la cuadrícula de 4 px (antes 222 medidas fuera) y esquinas de 4, 8, 12 y 16 px (antes 12 medidas).
+  - **Íconos:** un solo juego de íconos de línea (trazos de lucide, sin dependencia nueva) en lugar de signos de texto: barra del stage plot, deshacer y rehacer, Asistente, flechas, ✓ y ✕.
+  - **Acomodo:**
+    - las secciones del evento son más anchas en computadora (960 px);
+    - en celular, el Asistente va en la barra de arriba en vez de flotar sobre los campos;
+    - en celular, el encabezado ya no repite fecha ni lugar, y conserva el estado ("Sin emitir · Guardado").
+  - **Texto:** "¡Listo, gracias!" → "Listo, gracias".
+  - **Código:** casi todo en `app/src/styles.css`; los íconos son `Ico` en `app/src/ui.tsx`.
+- **Cambia:**
+  - D-083, en cuanto a cuánto naranja y qué tan gruesa la letra en elementos secundarios;
+  - D-090, en cuanto al botón flotante del Asistente en celular.
+- Probado:
+  - primero en una rama de prueba (`prueba-unslop`), que Memo revisó en su navegador antes de aprobarla;
+  - en `prueba.localhost` con una copia del respaldo (Kayros), las 11 páginas en computadora y celular: sin desbordes y sin errores;
+  - pasan las 106 pruebas.
+- **Pendiente del borrador:** Inicio con poco contenido se ve vacío, y la ilustración para pantallas vacías.
+- **También entran al historial** los reportes de Elephant Goldfish sobre PLAN.md (`revision-egm/`) y el borrador de unslop (`revision-unslop/`).
+
 ### D-129 · 2026-11-28 · Dos detalles de pantalla: partes en "Quién va" y nombres tapados en el escenario
 - **Pedido (Memo):** "Sí, arréglalos", después de la revisión de las páginas.
 - **Decisión:**

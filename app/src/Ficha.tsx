@@ -153,12 +153,7 @@ export function LlenaTuFicha({ min, integrante, onSalir }: { min: Ministerio; in
         <div className="opciones-grid n2">
           <Toggle on={!!integrante.rol?.md} titulo={t('fxRolSi')} desc={t('fxRolSiTxt')} onClick={() => editar((i) => void (i.rol = { ...i.rol, md: true }))} />
           <Toggle on={!integrante.rol?.md} titulo={t('fxRolNo')} onClick={() => editar((i) => void (i.rol = { ...i.rol, md: undefined }))} />
-          <Toggle
-            on={integrante.partes.some((p) => p.tipo === 'comunicacion')}
-            titulo={t('fichaTalkback')}
-            desc={t('fichaTalkbackTxt')}
-            onClick={() => editar((i) => alternarTalkback(i, lang))}
-          />
+          <Toggle on={integrante.partes.some((p) => p.tipo === 'comunicacion')} titulo={t('fichaTalkback')} desc={t('fichaTalkbackTxt')} onClick={() => editar((i) => alternarTalkback(i, lang))} />
         </div>
       ),
     },
@@ -233,7 +228,14 @@ function Equipaje({ integrante, editar }: { integrante: Integrante; editar: (fn:
   const num = (k: 'documentadas' | 'mano', label: string) => (
     <div className="field">
       <label htmlFor={`eq-${k}`}>{label}</label>
-      <input id={`eq-${k}`} type="number" min={0} inputMode="numeric" value={integrante.equipaje?.[k] ?? ''} onChange={(e) => editar((i) => void (i.equipaje = { ...i.equipaje, [k]: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))} />
+      <input
+        id={`eq-${k}`}
+        type="number"
+        min={0}
+        inputMode="numeric"
+        value={integrante.equipaje?.[k] ?? ''}
+        onChange={(e) => editar((i) => void (i.equipaje = { ...i.equipaje, [k]: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
+      />
     </div>
   );
   return (
@@ -244,7 +246,12 @@ function Equipaje({ integrante, editar }: { integrante: Integrante; editar: (fn:
       </div>
       <div className="field">
         <label htmlFor="eq-inst">{t('instrumentosDoc')}</label>
-        <input id="eq-inst" placeholder={t('instrumentosPh')} value={integrante.equipaje?.instrumentos ?? ''} onChange={(e) => editar((i) => void (i.equipaje = { ...i.equipaje, instrumentos: e.target.value || undefined }))} />
+        <input
+          id="eq-inst"
+          placeholder={t('instrumentosPh')}
+          value={integrante.equipaje?.instrumentos ?? ''}
+          onChange={(e) => editar((i) => void (i.equipaje = { ...i.equipaje, instrumentos: e.target.value || undefined }))}
+        />
       </div>
     </div>
   );

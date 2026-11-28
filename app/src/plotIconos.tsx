@@ -97,10 +97,16 @@ interface Esencial {
 
 /** Las imágenes que usa el armado automático (D-067). Varias opciones para elegir. */
 export const ESENCIALES: Record<string, Esencial> = {
-  mic: { nombre: { es: 'Micrófono con base', en: 'Mic on stand' }, opciones: ['microphone_straight_tripod_stand_58', 'microphone_straight_tripod_stand_wireless', 'microphone_jiraffe_large_stand_58', 'microphone_straight_stand_58'] },
+  mic: {
+    nombre: { es: 'Micrófono con base', en: 'Mic on stand' },
+    opciones: ['microphone_straight_tripod_stand_58', 'microphone_straight_tripod_stand_wireless', 'microphone_jiraffe_large_stand_58', 'microphone_straight_stand_58'],
+  },
   monitor: { nombre: { es: 'Monitor de piso', en: 'Floor wedge' }, opciones: ['stage_monitor_1', 'stage_monitor_2', 'stage_monitor_6', 'stage_monitor_4'] },
   guitarra_acustica: { nombre: { es: 'Guitarra acústica', en: 'Acoustic guitar' }, opciones: ['acoustic_guitar_1', 'classic_guitar_1', '12_strings_guitar_1'] },
-  guitarra_electrica: { nombre: { es: 'Guitarra eléctrica', en: 'Electric guitar' }, opciones: ['electric_guitar_1', 'electric_guitar_2', 'electric_guitar_3', 'electric_guitar_4', 'electric_guitar_5'] },
+  guitarra_electrica: {
+    nombre: { es: 'Guitarra eléctrica', en: 'Electric guitar' },
+    opciones: ['electric_guitar_1', 'electric_guitar_2', 'electric_guitar_3', 'electric_guitar_4', 'electric_guitar_5'],
+  },
   bajo: { nombre: { es: 'Bajo', en: 'Bass' }, opciones: ['electric_bass_1', 'electric_bass_2', 'electric_bass_3', 'electric_bass_4'] },
   amplificador: { nombre: { es: 'Amplificador', en: 'Amplifier' }, opciones: ['guitar_amp_1', 'guitar_amp_2', 'guitar_amp_3', 'guitar_amp_4', 'guitar_amp_5'] },
   bateria: { nombre: { es: 'Batería', en: 'Drum kit' }, opciones: ['drumset_2', 'drumset_10', 'drumset_1', 'drumset_4', 'drumset_5', 'drumset_11', 'drumset_12'] },
@@ -182,14 +188,7 @@ export function IconoPlot({ spec }: { spec: Spec }) {
   return (
     <span className={'plot-capas ' + spec.modo}>
       {spec.capas.map((c, k) => (
-        <img
-          key={c.id}
-          className={spec.modo === 'encima' && k > 0 ? 'arriba' : undefined}
-          style={{ width: `${c.w}%`, height: `${c.h}%` }}
-          src={urlImagen(c.id)}
-          alt=""
-          draggable={false}
-        />
+        <img key={c.id} className={spec.modo === 'encima' && k > 0 ? 'arriba' : undefined} style={{ width: `${c.w}%`, height: `${c.h}%` }} src={urlImagen(c.id)} alt="" draggable={false} />
       ))}
     </span>
   );

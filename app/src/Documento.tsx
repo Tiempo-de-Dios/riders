@@ -1,6 +1,24 @@
 import { NECESIDADES, tx } from './catalog';
 import { estiloMarca } from './marca';
-import { backlineDelEvento, calcularMezclas, clausulasDelEvento, necesidadesPuesto, renglonesCondicion, comitiva, equipajeDelEvento, equipoDelEvento, inputList, loQueTraeElMinisterio, notasDelEvento, pedidosAlLugar, pedidosExtra, outputList, porPersona, quienesVan, requerimientosTecnicos } from './calc';
+import {
+  backlineDelEvento,
+  calcularMezclas,
+  clausulasDelEvento,
+  necesidadesPuesto,
+  renglonesCondicion,
+  comitiva,
+  equipajeDelEvento,
+  equipoDelEvento,
+  inputList,
+  loQueTraeElMinisterio,
+  notasDelEvento,
+  pedidosAlLugar,
+  pedidosExtra,
+  outputList,
+  porPersona,
+  quienesVan,
+  requerimientosTecnicos,
+} from './calc';
 import type { Evento, Ministerio } from './model';
 import { PlotView } from './Plot';
 import { dimsPlot, escenarioPlot, escenarioMinimo } from './plotAuto';
@@ -94,15 +112,15 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         {/* El logo del ministerio (D-116). */}
         {min.marca?.logo && <img className="doc-logo" src={min.marca.logo} alt={min.nombre} />}
         <div className="stack-xs">
-        <span className="doc-para">{para}</span>
-        <h1>{min.nombre}</h1>
-        <span className="doc-evento">{ev.nombre || t('eventoSinNombre')}</span>
-        {cuando && <span>{cuando}</span>}
-        {ev.lugar.trim() && (
-          <a className="small no-print" href={urlSegura(ev.lugarMapsUrl) ?? linkMaps(ev.lugar)} target="_blank" rel="noreferrer">
-            {t('verMaps')}
-          </a>
-        )}
+          <span className="doc-para">{para}</span>
+          <h1>{min.nombre}</h1>
+          <span className="doc-evento">{ev.nombre || t('eventoSinNombre')}</span>
+          {cuando && <span>{cuando}</span>}
+          {ev.lugar.trim() && (
+            <a className="small no-print" href={urlSegura(ev.lugarMapsUrl) ?? linkMaps(ev.lugar)} target="_blank" rel="noreferrer">
+              {t('verMaps')}
+            </a>
+          )}
         </div>
       </div>
       <div className="doc-sello">
@@ -226,7 +244,11 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
               {log.viaja && log.hospedaje?.cubre && (
                 <li>
                   <strong>{t('hospedajeT')}:</strong>{' '}
-                  {[t(log.hospedaje.cubre === 'organizador' ? 'cubreOrganizador' : 'cubreNosotros'), log.hospedaje.cubre === 'organizador' && log.hospedaje.cuartos ? t('docCuartos', { n: String(log.hospedaje.cuartos) }) : '', log.hospedaje.cubre === 'organizador' ? log.hospedaje.acomodo : '']
+                  {[
+                    t(log.hospedaje.cubre === 'organizador' ? 'cubreOrganizador' : 'cubreNosotros'),
+                    log.hospedaje.cubre === 'organizador' && log.hospedaje.cuartos ? t('docCuartos', { n: String(log.hospedaje.cuartos) }) : '',
+                    log.hospedaje.cubre === 'organizador' ? log.hospedaje.acomodo : '',
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </li>
@@ -234,7 +256,11 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
               {log.viaja && log.aereo?.cubre && (
                 <li>
                   <strong>{t('aereoT')}:</strong>{' '}
-                  {[t(log.aereo.cubre === 'organizador' ? 'cubreOrganizador' : 'cubreNosotros'), log.aereo.cubre === 'organizador' ? t('docBoletos', { n: String(log.aereo.boletos ?? comi.length) }) : '', log.aereo.notas]
+                  {[
+                    t(log.aereo.cubre === 'organizador' ? 'cubreOrganizador' : 'cubreNosotros'),
+                    log.aereo.cubre === 'organizador' ? t('docBoletos', { n: String(log.aereo.boletos ?? comi.length) }) : '',
+                    log.aereo.notas,
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </li>
@@ -350,9 +376,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         )}
 
         <p className="doc-alcance">
-          {[min.descripcion, min.alcance, ev.palabra?.cantidad && ev.quienPone.consola === 'ministerio' ? t('palabraDoc', { n: String(ev.palabra.cantidad) }) : '']
-            .filter(Boolean)
-            .join(' ')}
+          {[min.descripcion, min.alcance, ev.palabra?.cantidad && ev.quienPone.consola === 'ministerio' ? t('palabraDoc', { n: String(ev.palabra.cantidad) }) : ''].filter(Boolean).join(' ')}
         </p>
         <footer className="doc-foot">
           <span>{[min.nombre, ev.nombre].filter(Boolean).join(' · ')}</span>

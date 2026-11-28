@@ -52,9 +52,7 @@ export async function sugerencias(input: string, token: any, lang: string): Prom
     language: lang,
     region: 'mx',
   });
-  return (suggestions ?? [])
-    .filter((s: any) => s.placePrediction)
-    .map((s: any) => ({ texto: s.placePrediction.text.toString(), prediccion: s.placePrediction }));
+  return (suggestions ?? []).filter((s: any) => s.placePrediction).map((s: any) => ({ texto: s.placePrediction.text.toString(), prediccion: s.placePrediction }));
 }
 
 export async function nuevoToken(): Promise<any> {

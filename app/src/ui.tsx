@@ -15,17 +15,7 @@ export interface Ctx {
 export const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
 
-export function Seg<V extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: V | undefined;
-  options: { v: V; label: string }[];
-  onChange: (v: V) => void;
-  label: string;
-}) {
+export function Seg<V extends string>({ value, options, onChange, label }: { value: V | undefined; options: { v: V; label: string }[]; onChange: (v: V) => void; label: string }) {
   return (
     <div className="seg" role="group" aria-label={label}>
       {options.map((o) => (
@@ -237,7 +227,13 @@ export function FichasOtro({ grupos, valor, onChange, label }: { grupos: { titul
         </div>
       )}
       <div className="row">
-        <input aria-label={`${label}: ${t('otra')}`} placeholder={`+ ${t('otra')}`} value={nueva} onChange={(e) => setNueva(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), agregar())} />
+        <input
+          aria-label={`${label}: ${t('otra')}`}
+          placeholder={`+ ${t('otra')}`}
+          value={nueva}
+          onChange={(e) => setNueva(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), agregar())}
+        />
         <button type="button" className="btn ghost sm" onClick={agregar} disabled={!nueva.trim()}>
           {t('agregar')}
         </button>

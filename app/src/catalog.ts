@@ -118,8 +118,25 @@ export const NECESIDADES_PUESTO: TipoNecesidad[] = ['mesa_foh', 'mesa_letras', '
 
 /** Lo típico de cada puesto (D-115): se sugiere al elegir la función; nunca se agrega solo. */
 export const TIPICO_PUESTO: { rx: RegExp; nombre: T; items: [TipoNecesidad, number][] }[] = [
-  { rx: /sala|foh/i, nombre: { es: 'sala', en: 'FOH' }, items: [['mesa_foh', 1], ['circuito', 2], ['silla', 1]] },
-  { rx: /letras|propresenter|proyecci/i, nombre: { es: 'letras', en: 'lyrics' }, items: [['mesa_letras', 1], ['silla', 1], ['contacto', 1], ['luz_lectura', 1]] },
+  {
+    rx: /sala|foh/i,
+    nombre: { es: 'sala', en: 'FOH' },
+    items: [
+      ['mesa_foh', 1],
+      ['circuito', 2],
+      ['silla', 1],
+    ],
+  },
+  {
+    rx: /letras|propresenter|proyecci/i,
+    nombre: { es: 'letras', en: 'lyrics' },
+    items: [
+      ['mesa_letras', 1],
+      ['silla', 1],
+      ['contacto', 1],
+      ['luz_lectura', 1],
+    ],
+  },
 ];
 
 export const FAMILIA_NOMBRE: Record<Familia, T> = {
@@ -184,7 +201,14 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
     },
     variantes: [
       { nombre: { es: 'Se conecta con cable', en: 'Plugs in' }, canales: [ch('Guitarra acústica', 'Acoustic guitar', 'di', 'di')], necesidades: [['base_guitarra', 1]] },
-      { nombre: { es: 'Sin conexión (microfoneada)', en: 'No pickup (miked)' }, canales: [ch('Guitarra acústica', 'Acoustic guitar', 'mic', 'mic_instrumento')], necesidades: [['base_mic_corta', 1], ['base_guitarra', 1]] },
+      {
+        nombre: { es: 'Sin conexión (microfoneada)', en: 'No pickup (miked)' },
+        canales: [ch('Guitarra acústica', 'Acoustic guitar', 'mic', 'mic_instrumento')],
+        necesidades: [
+          ['base_mic_corta', 1],
+          ['base_guitarra', 1],
+        ],
+      },
     ],
   },
   guitarra_electrica: {
@@ -197,7 +221,14 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
     variantes: [
       { nombre: { es: 'Directo en estéreo', en: 'Direct, stereo' }, canales: [ch('Guitarra eléctrica', 'Electric guitar', 'linea', 'linea', 'estereo')], necesidades: [['contacto', 1]] },
       { nombre: { es: 'Directo en mono', en: 'Direct, mono' }, canales: [ch('Guitarra eléctrica', 'Electric guitar', 'linea', 'linea')], necesidades: [['contacto', 1]] },
-      { nombre: { es: 'Con amplificador', en: 'With amplifier' }, canales: [ch('Guitarra eléctrica', 'Electric guitar', 'mic', 'mic_amplificador')], necesidades: [['base_mic_corta', 1], ['contacto', 1]] },
+      {
+        nombre: { es: 'Con amplificador', en: 'With amplifier' },
+        canales: [ch('Guitarra eléctrica', 'Electric guitar', 'mic', 'mic_amplificador')],
+        necesidades: [
+          ['base_mic_corta', 1],
+          ['contacto', 1],
+        ],
+      },
     ],
   },
   bajo: {
@@ -221,9 +252,31 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
       en: 'Two lines (stereo) = two DI boxes. The stand and sustain pedal are often forgotten.',
     },
     variantes: [
-      { nombre: { es: 'Un teclado en estéreo', en: 'One keyboard, stereo' }, canales: [ch('Teclado', 'Keys', 'di', 'di', 'estereo')], necesidades: [['base_teclado', 1], ['contacto', 1]] },
-      { nombre: { es: 'Un teclado en mono', en: 'One keyboard, mono' }, canales: [ch('Teclado', 'Keys', 'di', 'di')], necesidades: [['base_teclado', 1], ['contacto', 1]] },
-      { nombre: { es: 'Dos teclados en estéreo', en: 'Two keyboards, stereo' }, canales: [ch('Teclado', 'Keys', 'di', 'di', 'estereo'), ch('Synth', 'Synth', 'di', 'di', 'estereo')], necesidades: [['base_teclado', 1], ['contacto', 1]], nota: { es: 'Base doble para teclado.', en: 'Double keyboard stand.' } },
+      {
+        nombre: { es: 'Un teclado en estéreo', en: 'One keyboard, stereo' },
+        canales: [ch('Teclado', 'Keys', 'di', 'di', 'estereo')],
+        necesidades: [
+          ['base_teclado', 1],
+          ['contacto', 1],
+        ],
+      },
+      {
+        nombre: { es: 'Un teclado en mono', en: 'One keyboard, mono' },
+        canales: [ch('Teclado', 'Keys', 'di', 'di')],
+        necesidades: [
+          ['base_teclado', 1],
+          ['contacto', 1],
+        ],
+      },
+      {
+        nombre: { es: 'Dos teclados en estéreo', en: 'Two keyboards, stereo' },
+        canales: [ch('Teclado', 'Keys', 'di', 'di', 'estereo'), ch('Synth', 'Synth', 'di', 'di', 'estereo')],
+        necesidades: [
+          ['base_teclado', 1],
+          ['contacto', 1],
+        ],
+        nota: { es: 'Base doble para teclado.', en: 'Double keyboard stand.' },
+      },
     ],
   },
   bateria: {
@@ -245,7 +298,12 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
           ch('Tom 2', 'Tom 2', 'mic', 'mic_tom'),
           ch('Aéreos (OH)', 'Overheads', 'mic', 'mic_overhead', 'estereo'),
         ],
-        necesidades: [['base_mic_corta', 4], ['base_mic', 2], ['banco_bateria', 1], ['alfombra', 1]],
+        necesidades: [
+          ['base_mic_corta', 4],
+          ['base_mic', 2],
+          ['banco_bateria', 1],
+          ['alfombra', 1],
+        ],
       },
       // Octapad y batería electrónica implican lo mismo: salen por cajas directas (D-091).
       {
@@ -257,7 +315,10 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
           ch('Tom R', 'Tom R', 'di', 'di'),
           ch('Aéreos (OH)', 'Overheads', 'di', 'di', 'estereo'),
         ],
-        necesidades: [['banco_bateria', 1], ['contacto', 1]],
+        necesidades: [
+          ['banco_bateria', 1],
+          ['contacto', 1],
+        ],
       },
     ],
   },
@@ -269,12 +330,22 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
       en: 'Each percussion instrument may need its own mic. Cajón is played seated.',
     },
     variantes: [
-      { nombre: { es: 'Cajón', en: 'Cajón' }, canales: [ch('Cajón', 'Cajón', 'mic', 'mic_cajon')], necesidades: [['base_mic_corta', 1], ['silla', 1]] },
+      {
+        nombre: { es: 'Cajón', en: 'Cajón' },
+        canales: [ch('Cajón', 'Cajón', 'mic', 'mic_cajon')],
+        necesidades: [
+          ['base_mic_corta', 1],
+          ['silla', 1],
+        ],
+      },
       { nombre: { es: 'Shakers en estéreo', en: 'Shakers, stereo' }, canales: [ch('Shakers', 'Shakers', 'mic', 'mic_instrumento', 'estereo')], necesidades: [['base_mic', 2]] },
       {
         nombre: { es: 'Shakers + pads en estéreo', en: 'Shakers + pads, stereo' },
         canales: [ch('Shakers', 'Shakers', 'mic', 'mic_instrumento', 'estereo'), ch('Pads', 'Pads', 'di', 'di', 'estereo')],
-        necesidades: [['base_mic', 2], ['contacto', 1]],
+        necesidades: [
+          ['base_mic', 2],
+          ['contacto', 1],
+        ],
       },
     ],
   },
@@ -286,7 +357,14 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
       en: 'Stereo tracks need two DI boxes. The computer needs a table and power near its operator.',
     },
     variantes: [
-      { nombre: { es: 'Desde su computadora', en: 'From their computer' }, canales: [ch('Pista', 'Tracks', 'di', 'di', 'estereo')], necesidades: [['mesa', 1], ['contacto', 1]] },
+      {
+        nombre: { es: 'Desde su computadora', en: 'From their computer' },
+        canales: [ch('Pista', 'Tracks', 'di', 'di', 'estereo')],
+        necesidades: [
+          ['mesa', 1],
+          ['contacto', 1],
+        ],
+      },
       { nombre: { es: 'Desde teléfono o tableta', en: 'From phone or tablet' }, canales: [ch('Pista', 'Tracks', 'di', 'di', 'estereo')], necesidades: [] },
       {
         nombre: { es: 'La reproduce el sonidista', en: 'Played by the sound engineer' },
@@ -316,9 +394,7 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
       es: 'El talkback es para comunicación interna (director musical, FOH, MON). Solo va a los in-ears, nunca a la sala.',
       en: 'Talkback is for internal communication (music director, FOH, MON). It only goes to in-ears, never to the room.',
     },
-    variantes: [
-      { nombre: { es: 'Talkback alámbrico', en: 'Wired talkback' }, canales: [ch('Talkback', 'Talkback', 'mic', 'mic_talkback', 'mono', true)], necesidades: [['base_mic', 1]] },
-    ],
+    variantes: [{ nombre: { es: 'Talkback alámbrico', en: 'Wired talkback' }, canales: [ch('Talkback', 'Talkback', 'mic', 'mic_talkback', 'mono', true)], necesidades: [['base_mic', 1]] }],
   },
   otro: {
     nombre: { es: 'Otro instrumento', en: 'Other instrument' },
@@ -334,19 +410,7 @@ export const PARTES: Record<TipoParte, PlantillaParte> = {
   },
 };
 
-export const TIPOS_PARTE: TipoParte[] = [
-  'voz',
-  'guitarra_acustica',
-  'guitarra_electrica',
-  'bajo',
-  'teclado',
-  'bateria',
-  'percusion',
-  'pistas',
-  'click',
-  'comunicacion',
-  'otro',
-];
+export const TIPOS_PARTE: TipoParte[] = ['voz', 'guitarra_acustica', 'guitarra_electrica', 'bajo', 'teclado', 'bateria', 'percusion', 'pistas', 'click', 'comunicacion', 'otro'];
 
 function crearVariante(tipo: TipoParte, p: PlantillaVariante, lang: Lang): Variante {
   const familia = PARTES[tipo].familia;
@@ -376,9 +440,7 @@ function crearVariante(tipo: TipoParte, p: PlantillaVariante, lang: Lang): Varia
 /** Crea una parte con todas las variantes del catálogo. El usuario borra las que no use. */
 export function crearParte(tipo: TipoParte, lang: Lang, soloVariantes?: number[]): Parte {
   const plantilla = PARTES[tipo];
-  const elegidas = soloVariantes
-    ? plantilla.variantes.filter((_, i) => soloVariantes.includes(i))
-    : plantilla.variantes;
+  const elegidas = soloVariantes ? plantilla.variantes.filter((_, i) => soloVariantes.includes(i)) : plantilla.variantes;
   return {
     id: uid('parte'),
     tipo,
@@ -549,7 +611,10 @@ const PRESETS: Partial<Record<TipoParte, PlantillaVariante[]>> = {
   ],
   guitarra_acustica: [
     { nombre: { es: 'Con cable · 1 canal', en: 'Plugged in · 1 channel' }, canales: [ch('Guitarra acústica', 'Acoustic guitar', 'di', 'di')] },
-    { nombre: { es: 'Con cable y micrófono · 2 canales', en: 'Plugged in and miked · 2 channels' }, canales: [ch('Guitarra acústica DI', 'Acoustic guitar DI', 'di', 'di'), ch('Guitarra acústica mic', 'Acoustic guitar mic', 'mic', 'mic_instrumento')] },
+    {
+      nombre: { es: 'Con cable y micrófono · 2 canales', en: 'Plugged in and miked · 2 channels' },
+      canales: [ch('Guitarra acústica DI', 'Acoustic guitar DI', 'di', 'di'), ch('Guitarra acústica mic', 'Acoustic guitar mic', 'mic', 'mic_instrumento')],
+    },
     { nombre: { es: 'Solo micrófono · 1 canal', en: 'Miked only · 1 channel' }, canales: [ch('Guitarra acústica', 'Acoustic guitar', 'mic', 'mic_instrumento')] },
   ],
   guitarra_electrica: [
@@ -568,10 +633,20 @@ const PRESETS: Partial<Record<TipoParte, PlantillaVariante[]>> = {
     { nombre: { es: 'Estéreo y sintetizador · 4 canales', en: 'Stereo and synth · 4 channels' }, canales: [ch('Teclado', 'Keys', 'di', 'di', 'estereo'), ch('Synth', 'Synth', 'di', 'di', 'estereo')] },
   ],
   bateria: [
-    { nombre: { es: 'Básica · 4 canales', en: 'Basic · 4 channels' }, canales: [ch('Bombo', 'Kick', 'mic', 'mic_bombo_out'), ch('Tarola', 'Snare', 'mic', 'mic_tarola'), ch('Aéreos (OH)', 'Overheads', 'mic', 'mic_overhead', 'estereo')] },
+    {
+      nombre: { es: 'Básica · 4 canales', en: 'Basic · 4 channels' },
+      canales: [ch('Bombo', 'Kick', 'mic', 'mic_bombo_out'), ch('Tarola', 'Snare', 'mic', 'mic_tarola'), ch('Aéreos (OH)', 'Overheads', 'mic', 'mic_overhead', 'estereo')],
+    },
     {
       nombre: { es: 'Estándar · 7 canales', en: 'Standard · 7 channels' },
-      canales: [ch('Bombo', 'Kick', 'mic', 'mic_bombo_out'), ch('Tarola', 'Snare', 'mic', 'mic_tarola'), ch('Hi-hat', 'Hi-hat', 'mic', 'mic_overhead'), ch('Tom 1', 'Tom 1', 'mic', 'mic_tom'), ch('Tom de piso', 'Floor tom', 'mic', 'mic_tom'), ch('Aéreos (OH)', 'Overheads', 'mic', 'mic_overhead', 'estereo')],
+      canales: [
+        ch('Bombo', 'Kick', 'mic', 'mic_bombo_out'),
+        ch('Tarola', 'Snare', 'mic', 'mic_tarola'),
+        ch('Hi-hat', 'Hi-hat', 'mic', 'mic_overhead'),
+        ch('Tom 1', 'Tom 1', 'mic', 'mic_tom'),
+        ch('Tom de piso', 'Floor tom', 'mic', 'mic_tom'),
+        ch('Aéreos (OH)', 'Overheads', 'mic', 'mic_overhead', 'estereo'),
+      ],
     },
     {
       nombre: { es: 'Completa · 9 canales', en: 'Full · 9 channels' },
@@ -607,12 +682,23 @@ const PRESETS: Partial<Record<TipoParte, PlantillaVariante[]>> = {
   percusion: [
     { nombre: { es: 'Cajón · 1 canal', en: 'Cajón · 1 channel' }, canales: [ch('Cajón', 'Cajón', 'mic', 'mic_cajon')] },
     { nombre: { es: 'Congas · 2 canales', en: 'Congas · 2 channels' }, canales: [ch('Conga 1', 'Conga 1', 'mic', 'mic_instrumento'), ch('Conga 2', 'Conga 2', 'mic', 'mic_instrumento')] },
-    { nombre: { es: 'Congas, bongós y shaker · 4 canales', en: 'Congas, bongos and shaker · 4 channels' }, canales: [ch('Conga 1', 'Conga 1', 'mic', 'mic_instrumento'), ch('Conga 2', 'Conga 2', 'mic', 'mic_instrumento'), ch('Bongós', 'Bongos', 'mic', 'mic_instrumento'), ch('Shaker', 'Shaker', 'mic', 'mic_overhead')] },
+    {
+      nombre: { es: 'Congas, bongós y shaker · 4 canales', en: 'Congas, bongos and shaker · 4 channels' },
+      canales: [
+        ch('Conga 1', 'Conga 1', 'mic', 'mic_instrumento'),
+        ch('Conga 2', 'Conga 2', 'mic', 'mic_instrumento'),
+        ch('Bongós', 'Bongos', 'mic', 'mic_instrumento'),
+        ch('Shaker', 'Shaker', 'mic', 'mic_overhead'),
+      ],
+    },
     { nombre: { es: 'Pads en estéreo · 2 canales', en: 'Pads, stereo · 2 channels' }, canales: [ch('Pads', 'Pads', 'di', 'di', 'estereo')] },
   ],
   pistas: [
     { nombre: { es: 'Pista en estéreo · 2 canales', en: 'Stereo tracks · 2 channels' }, canales: [ch('Pista', 'Tracks', 'di', 'di', 'estereo')] },
-    { nombre: { es: 'Pista en estéreo y guía · 3 canales', en: 'Stereo tracks and guide · 3 channels' }, canales: [ch('Pista', 'Tracks', 'di', 'di', 'estereo'), ch('Guía', 'Guide', 'di', 'di', 'mono', true)] },
+    {
+      nombre: { es: 'Pista en estéreo y guía · 3 canales', en: 'Stereo tracks and guide · 3 channels' },
+      canales: [ch('Pista', 'Tracks', 'di', 'di', 'estereo'), ch('Guía', 'Guide', 'di', 'di', 'mono', true)],
+    },
   ],
 };
 
@@ -663,7 +749,10 @@ export const BACKLINE: Partial<Record<TipoParte, { generico: T; tipico: PiezaTip
       pz('Atril de tarola', 'Snare stand', 1),
       pz('Pedal de bombo', 'Kick pedal', 1, 'Profesional', 'Professional'),
     ],
-    marcas: { es: 'Ej. DW, Tama, Yamaha, Pearl, Gretsch · platillos Zildjian K, Sabian HHX o Meinl Byzance', en: 'E.g. DW, Tama, Yamaha, Pearl, Gretsch · Zildjian K, Sabian HHX or Meinl Byzance cymbals' },
+    marcas: {
+      es: 'Ej. DW, Tama, Yamaha, Pearl, Gretsch · platillos Zildjian K, Sabian HHX o Meinl Byzance',
+      en: 'E.g. DW, Tama, Yamaha, Pearl, Gretsch · Zildjian K, Sabian HHX or Meinl Byzance cymbals',
+    },
     condiciones: { es: 'Ej. afinada, parches en buen estado, sin platillos rotos ni herrajes dañados', en: 'E.g. tuned, heads in good shape, no cracked cymbals or damaged hardware' },
   },
   bajo: {
@@ -723,12 +812,25 @@ export const PIEZAS_LISTA: Partial<Record<TipoParte, PiezaLista[]>> = {
     pl('Shield acrílico', 'Acrylic drum shield'),
   ],
   bajo: [
-    pl('Amplificador de bajo', 'Bass amplifier', md(['Combo 1×15"', '1×15" combo'], ['Combo 2×10"', '2×10" combo'], ['Cabezal de 500 W o más con bafle 4×10", o combo equivalente', '500 W+ head with 4×10" cabinet, or equivalent combo'], ['Cabezal con bafle 8×10"', 'Head with 8×10" cabinet'])),
+    pl(
+      'Amplificador de bajo',
+      'Bass amplifier',
+      md(
+        ['Combo 1×15"', '1×15" combo'],
+        ['Combo 2×10"', '2×10" combo'],
+        ['Cabezal de 500 W o más con bafle 4×10", o combo equivalente', '500 W+ head with 4×10" cabinet, or equivalent combo'],
+        ['Cabezal con bafle 8×10"', 'Head with 8×10" cabinet'],
+      ),
+    ),
     pl('Base para bajo', 'Bass stand'),
     pl('Caja directa activa', 'Active DI box'),
   ],
   guitarra_electrica: [
-    pl('Amplificador de guitarra', 'Guitar amplifier', md(['Combo de bulbos 1×12" o 2×12"', '1×12" or 2×12" tube combo'], ['Combo 1×12"', '1×12" combo'], ['Combo 2×12"', '2×12" combo'], ['Cabezal con bafle 4×12"', 'Head with 4×12" cabinet'])),
+    pl(
+      'Amplificador de guitarra',
+      'Guitar amplifier',
+      md(['Combo de bulbos 1×12" o 2×12"', '1×12" or 2×12" tube combo'], ['Combo 1×12"', '1×12" combo'], ['Combo 2×12"', '2×12" combo'], ['Cabezal con bafle 4×12"', 'Head with 4×12" cabinet']),
+    ),
     pl('Base para guitarra', 'Guitar stand'),
   ],
   teclado: [
@@ -761,7 +863,13 @@ export const MARCAS_LISTA: Partial<Record<TipoParte, { grupo: T; opciones: strin
 };
 
 export const CONDICIONES_LISTA: Partial<Record<TipoParte, T[]>> = {
-  bateria: md(['Afinada', 'Tuned'], ['Parches en buen estado', 'Heads in good shape'], ['Sin platillos rotos', 'No cracked cymbals'], ['Herrajes completos y firmes', 'Complete, sturdy hardware'], ['Con alfombra', 'With rug']),
+  bateria: md(
+    ['Afinada', 'Tuned'],
+    ['Parches en buen estado', 'Heads in good shape'],
+    ['Sin platillos rotos', 'No cracked cymbals'],
+    ['Herrajes completos y firmes', 'Complete, sturdy hardware'],
+    ['Con alfombra', 'With rug'],
+  ),
   bajo: md(['Con su cable de corriente', 'With power cable'], ['En buen estado', 'In good working order'], ['Sin ruido', 'No hum']),
   guitarra_electrica: md(['Bulbos en buen estado', 'Tubes in good shape'], ['Sin ruido', 'No hum'], ['Con su cable de corriente', 'With power cable']),
   teclado: md(['Con su fuente de poder', 'With power supply'], ['Salidas L/R funcionando', 'Working L/R outputs'], ['Con pedal de sustain', 'With sustain pedal']),

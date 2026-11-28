@@ -1,6 +1,29 @@
 import { useState } from 'react';
 import { Avanzado, PedidosEditor } from './Avanzado';
-import { BACKLINE, BASES, FUNCIONES_EQUIPO, NECESIDADES_PUESTO, TIPICO_PUESTO, cambiarGenerico, CONDICIONES_LISTA, MARCAS_LISTA, PIEZAS_LISTA, canalesDePreset, canalNuevo, crearParte, GENERICOS, GENERICOS_ORDEN, NECESIDADES, nombreParte, PARTES, piezasTipicas, presetsDe, TIPOS_PARTE, tx, variantePersonalizada } from './catalog';
+import {
+  BACKLINE,
+  BASES,
+  FUNCIONES_EQUIPO,
+  NECESIDADES_PUESTO,
+  TIPICO_PUESTO,
+  cambiarGenerico,
+  CONDICIONES_LISTA,
+  MARCAS_LISTA,
+  PIEZAS_LISTA,
+  canalesDePreset,
+  canalNuevo,
+  crearParte,
+  GENERICOS,
+  GENERICOS_ORDEN,
+  NECESIDADES,
+  nombreParte,
+  PARTES,
+  piezasTipicas,
+  presetsDe,
+  TIPOS_PARTE,
+  tx,
+  variantePersonalizada,
+} from './catalog';
 import { recordatorio } from './calc';
 import { ListaEquipo } from './equipo';
 import type { Ancho, BacklineParte, Canal, Integrante, MiembroEquipo, Ministerio, Parte, TipoNecesidad, TipoParte, Variante } from './model';
@@ -30,7 +53,15 @@ export function PersonaBasica({ min, integrante, autoFocus }: { min: Ministerio;
   const tipos = TIPOS_PARTE.filter((tp) => mas || PARTES_COMUNES.includes(tp) || tiene(tp));
   return (
     <div className="persona-basica">
-      <input className="persona-nombre" autoFocus={autoFocus} onFocus={(e) => e.target.select()} aria-label={t('nombre')} placeholder={t('nombrePersona')} value={integrante.nombre} onChange={(e) => edit((i) => void (i.nombre = e.target.value))} />
+      <input
+        className="persona-nombre"
+        autoFocus={autoFocus}
+        onFocus={(e) => e.target.select()}
+        aria-label={t('nombre')}
+        placeholder={t('nombrePersona')}
+        value={integrante.nombre}
+        onChange={(e) => edit((i) => void (i.nombre = e.target.value))}
+      />
       <div className="chips" role="group" aria-label={t('queHace')}>
         {tipos.map((tipo) => (
           <button type="button" key={tipo} className={'chip' + (tiene(tipo) ? ' on' : '')} aria-pressed={tiene(tipo)} onClick={() => toggle(tipo)}>
@@ -73,55 +104,55 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
         </button>
       }
     >
-    <section className="stack angosto">
-      <p className="muted">{t('rosterTxt')}</p>
-      <h2 className="seccion-titulo">{t('musicos')}</h2>
-      {min.integrantes.length === 0 && (
-        <div className="empty">
-          <span className="eic">
-            <Icono nombre="integrantes" />
-          </span>
-          <strong>{t('sinPersonas')}</strong>
-          <button type="button" className="btn" onClick={add}>
-            + {t('agregarPersona')}
-          </button>
-        </div>
-      )}
-      <div className="lista-personas">
-      {min.integrantes.map((i) =>
-        abierta === i.id ? (
-          <PersonaCard key={i.id} min={min} integrante={i} onClose={() => enSuLugar(i.id, () => setAbierta(undefined))} onDuplicada={setAbierta} />
-        ) : (
-          <div key={i.id} className="card persona-resumen" data-tarjeta={i.id}>
-            <button type="button" className="persona-resumen-abrir" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>
-              <strong>
-                {i.nombre || t('sinNombre')}
-                {i.invitado ? ` · ${t('invitado')}` : ''}
-              </strong>
-              <span className="muted small">{i.partes.length ? i.partes.map((p) => nombreParte(p, lang)).join(' · ') : t('sinPartes')}</span>
-            </button>
-            {/* Su ficha se edita completa, o con el Asistente de preguntas (D-090). */}
-            <span className="row persona-resumen-acciones">
-              <button type="button" className="btn ghost sm" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>
-                {t('editar')}
-              </button>
-              <a className="btn ghost sm" href={`#/ficha/${i.id}`}>
-                ✦ {t('aAbrir')}
-              </a>
+      <section className="stack angosto">
+        <p className="muted">{t('rosterTxt')}</p>
+        <h2 className="seccion-titulo">{t('musicos')}</h2>
+        {min.integrantes.length === 0 && (
+          <div className="empty">
+            <span className="eic">
+              <Icono nombre="integrantes" />
             </span>
+            <strong>{t('sinPersonas')}</strong>
+            <button type="button" className="btn" onClick={add}>
+              + {t('agregarPersona')}
+            </button>
           </div>
-        ),
-      )}
-      </div>
-      <EquipoMinisterio min={min} />
-      {onAyuda && (
-        <p className="ayuda-link">
-          <button type="button" className="link" onClick={onAyuda}>
-            {t('ayuda')}
-          </button>
-        </p>
-      )}
-    </section>
+        )}
+        <div className="lista-personas">
+          {min.integrantes.map((i) =>
+            abierta === i.id ? (
+              <PersonaCard key={i.id} min={min} integrante={i} onClose={() => enSuLugar(i.id, () => setAbierta(undefined))} onDuplicada={setAbierta} />
+            ) : (
+              <div key={i.id} className="card persona-resumen" data-tarjeta={i.id}>
+                <button type="button" className="persona-resumen-abrir" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>
+                  <strong>
+                    {i.nombre || t('sinNombre')}
+                    {i.invitado ? ` · ${t('invitado')}` : ''}
+                  </strong>
+                  <span className="muted small">{i.partes.length ? i.partes.map((p) => nombreParte(p, lang)).join(' · ') : t('sinPartes')}</span>
+                </button>
+                {/* Su ficha se edita completa, o con el Asistente de preguntas (D-090). */}
+                <span className="row persona-resumen-acciones">
+                  <button type="button" className="btn ghost sm" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>
+                    {t('editar')}
+                  </button>
+                  <a className="btn ghost sm" href={`#/ficha/${i.id}`}>
+                    ✦ {t('aAbrir')}
+                  </a>
+                </span>
+              </div>
+            ),
+          )}
+        </div>
+        <EquipoMinisterio min={min} />
+        {onAyuda && (
+          <p className="ayuda-link">
+            <button type="button" className="link" onClick={onAyuda}>
+              {t('ayuda')}
+            </button>
+          </p>
+        )}
+      </section>
     </Pagina>
   );
 }
@@ -322,7 +353,16 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
     }
     for (const pe of copia.pedidos ?? []) pe.id = uid('ped');
     // Las claves del acomodo son "parte:forma|parte:forma" y las de sus imágenes "persona:…".
-    const remapear = (k: string) => k.split('|').map((s) => s.split(':').map((x) => nuevo.get(x) ?? x).join(':')).join('|');
+    const remapear = (k: string) =>
+      k
+        .split('|')
+        .map((s) =>
+          s
+            .split(':')
+            .map((x) => nuevo.get(x) ?? x)
+            .join(':'),
+        )
+        .join('|');
     if (copia.acomodos)
       copia.acomodos = Object.fromEntries(
         Object.entries(copia.acomodos).map(([k, ac]) => {
@@ -407,10 +447,7 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
         <div className="canales-cabeza">
           <span>
             <strong>{t('acomodoTitulo')}</strong>
-            <span className="muted small">
-              {' '}
-              · {resumenAcomodo}
-            </span>
+            <span className="muted small"> · {resumenAcomodo}</span>
           </span>
           <span className="row">
             <button type="button" className="btn ghost sm" aria-expanded={acomodando} onClick={() => enSuLugar(`acomodo-${integrante.id}`, () => setAcomodando(!acomodando))}>
@@ -479,13 +516,7 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
                     ))}
                   </ul>
                 )}
-                {abierta && (
-                  <VarianteEditor
-                    parte={parte}
-                    v={v}
-                    edit={(fn) => editParte(parte.id, (p) => fn(p.variantes.find((x) => x.id === v.id)!))}
-                  />
-                )}
+                {abierta && <VarianteEditor parte={parte} v={v} edit={(fn) => editParte(parte.id, (p) => fn(p.variantes.find((x) => x.id === v.id)!))} />}
               </div>
             );
           })}
@@ -505,13 +536,31 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
         <div className="row flexwrap">
           <label className="row small">
             {t('documentadas')}
-            <input type="number" min={0} className="corto" value={integrante.equipaje?.documentadas ?? ''} onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, documentadas: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))} />
+            <input
+              type="number"
+              min={0}
+              className="corto"
+              value={integrante.equipaje?.documentadas ?? ''}
+              onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, documentadas: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
+            />
           </label>
           <label className="row small">
             {t('deMano')}
-            <input type="number" min={0} className="corto" value={integrante.equipaje?.mano ?? ''} onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, mano: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))} />
+            <input
+              type="number"
+              min={0}
+              className="corto"
+              value={integrante.equipaje?.mano ?? ''}
+              onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, mano: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
+            />
           </label>
-          <input className="grow" aria-label={t('instrumentosDoc')} placeholder={t('instrumentosPh')} value={integrante.equipaje?.instrumentos ?? ''} onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, instrumentos: e.target.value || undefined }))} />
+          <input
+            className="grow"
+            aria-label={t('instrumentosDoc')}
+            placeholder={t('instrumentosPh')}
+            value={integrante.equipaje?.instrumentos ?? ''}
+            onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, instrumentos: e.target.value || undefined }))}
+          />
         </div>
         <span className="hint">{t('fichaEquipajeTxt')}</span>
       </div>
@@ -809,11 +858,7 @@ export function BacklineEditor({ parte, abierta, onToggle, edit, fijo }: { parte
         <div className="stack-sm">
           <p className="hint">{t('blTxt')}</p>
           {!piezas.length && (
-            <button
-              type="button"
-              className="btn sm alinear-izq"
-              onClick={() => setBl((b) => void (b.piezas = piezasTipicas(parte.tipo, lang).map((x) => ({ id: uid('pz'), ...x }))))}
-            >
+            <button type="button" className="btn sm alinear-izq" onClick={() => setBl((b) => void (b.piezas = piezasTipicas(parte.tipo, lang).map((x) => ({ id: uid('pz'), ...x }))))}>
               {t('blTipico')}
             </button>
           )}

@@ -98,12 +98,7 @@ export function AyudaPersona({ min, onClose }: { min: Ministerio; onClose: () =>
                   {t('atras')}
                 </button>
               )}
-              <button
-                type="button"
-                className="btn"
-                disabled={paso === 0 && !nombre.trim()}
-                onClick={() => (paso === total - 1 ? guardar() : setPaso(paso + 1))}
-              >
+              <button type="button" className="btn" disabled={paso === 0 && !nombre.trim()} onClick={() => (paso === total - 1 ? guardar() : setPaso(paso + 1))}>
                 {paso === total - 1 ? t('listo') : t('siguiente')}
               </button>
             </>

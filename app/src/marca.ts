@@ -11,10 +11,24 @@ export const MUESTRAS = ['#FF3D1A', '#457A7F', '#98D5E0', '#F2B33D', '#7E5BD0', 
 
 const hex = (h: string) => {
   const s = h.replace('#', '');
-  const n = s.length === 3 ? s.split('').map((c) => c + c).join('') : s;
+  const n =
+    s.length === 3
+      ? s
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : s;
   return [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16) || 0) as [number, number, number];
 };
-const aHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
+const aHex = (r: number, g: number, b: number) =>
+  '#' +
+  [r, g, b]
+    .map((x) =>
+      Math.round(Math.max(0, Math.min(255, x)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
 
 /** Luminancia relativa (WCAG). */
 function luz(h: string): number {
@@ -107,10 +121,12 @@ export function coloresDelLogo(logo: string): Promise<string[]> {
       const distintos: string[] = [];
       for (const h of top) {
         const [r, g, b] = hex(h);
-        if (distintos.every((d) => {
-          const [r2, g2, b2] = hex(d);
-          return Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2) > 90;
-        }))
+        if (
+          distintos.every((d) => {
+            const [r2, g2, b2] = hex(d);
+            return Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2) > 90;
+          })
+        )
           distintos.push(h);
         if (distintos.length === 5) break;
       }

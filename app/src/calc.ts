@@ -1,6 +1,22 @@
 // Todo lo que se calcula y NUNCA se escribe a mano (modelo de datos, sección "Lo que NO se guarda").
 import { BACKLINE, FAMILIA_NOMBRE, GENERICOS, NECESIDADES, nombreParte, PARTES, tx } from './catalog';
-import type { Canal, Clausula, CondicionClausula, Evento, Integrante, Lang, MiembroEquipo, Ministerio, Necesidad, Parte, Participacion, PedidoExtra, TipoNecesidad, TipoParte, Variante } from './model';
+import type {
+  Canal,
+  Clausula,
+  CondicionClausula,
+  Evento,
+  Integrante,
+  Lang,
+  MiembroEquipo,
+  Ministerio,
+  Necesidad,
+  Parte,
+  Participacion,
+  PedidoExtra,
+  TipoNecesidad,
+  TipoParte,
+  Variante,
+} from './model';
 import { FAMILIAS } from './model';
 import { plural } from './i18n';
 
@@ -239,9 +255,7 @@ export function calcularMezclas(min: Ministerio, ev: Evento, lang: Lang): Mezcla
   for (const { integrante, part } of ordenados) {
     if (part.monitoreo === 'ninguno') continue;
     const inear = esInEar(part.monitoreo);
-    const propios = integrante.partes
-      .map((p) => nombreParte(p, lang))
-      .join(', ');
+    const propios = integrante.partes.map((p) => nombreParte(p, lang)).join(', ');
     const contenido =
       lang === 'es'
         ? `Sus canales (${propios}) al centro, y la banda con la imagen de la sala${inear && hayClick ? '; click' : ''}${inear && program ? '; program' : ''}`
@@ -256,7 +270,7 @@ export function calcularMezclas(min: Ministerio, ev: Evento, lang: Lang): Mezcla
     });
   }
   // La mezcla de reserva va con la consola del lugar (D-064), o con la nuestra si el evento lista todas las salidas (D-095, opcional).
-  const spare = ev.quienPone.consola === 'lugar' || ev.avanzado?.salidasTodas ? ev.avanzado?.mezclasSpare ?? 0 : 0;
+  const spare = ev.quienPone.consola === 'lugar' || ev.avanzado?.salidasTodas ? (ev.avanzado?.mezclasSpare ?? 0) : 0;
   for (let i = 1; i <= spare; i++)
     mezclas.push({
       numero: numero++,
@@ -286,7 +300,12 @@ export function salidasExtra(ev: Evento, lang: Lang): SalidaExtra[] {
   out.push({ nombre: 'Main L/R', salidas: 2, nota: es ? 'Sistema principal' : 'Main system' });
   if (a.salidaSidefills) out.push({ nombre: 'Sidefills L/R', salidas: 2, nota: es ? 'Refuerzo lateral y respaldo si falla un in-ear' : 'Side fill and backup if an in-ear fails' });
   if (a.salidaProgram) out.push({ nombre: 'Program L/R', salidas: 2, nota: es ? 'Mezcla del evento para grabación o transmisión' : 'Event mix for recording or streaming' });
-  if (a.colchon) out.push({ nombre: es ? 'Salidas físicas de reserva' : 'Spare physical outputs', salidas: a.colchon, nota: es ? 'Disponibles en el stagebox, sin ruteo fijo' : 'Available on the stagebox, no fixed routing' });
+  if (a.colchon)
+    out.push({
+      nombre: es ? 'Salidas físicas de reserva' : 'Spare physical outputs',
+      salidas: a.colchon,
+      nota: es ? 'Disponibles en el stagebox, sin ruteo fijo' : 'Available on the stagebox, no fixed routing',
+    });
   return out;
 }
 
@@ -336,7 +355,7 @@ export function outputList(min: Ministerio, ev: Evento, lang: Lang): { filas: Fi
       add(`In-ear ${m.persona} R`, para, desdeNuestra);
     } else add(es ? `Monitor ${m.persona}` : `Wedge ${m.persona}`, `${m.persona} · ${es ? 'monitor de piso' : 'floor wedge'}`, nota);
   }
-  return { filas, reserva: consolaLugar ? a.colchon ?? 0 : 0 };
+  return { filas, reserva: consolaLugar ? (a.colchon ?? 0) : 0 };
 }
 
 /**
@@ -347,7 +366,7 @@ export function outputList(min: Ministerio, ev: Evento, lang: Lang): { filas: Fi
  * In-ears de reserva que se le piden al lugar (D-121): solo si la consola es del lugar y se marcó en el evento
  * que la reserva lleva su sistema. No siempre hace falta, así que no se pide por omisión.
  */
-export const inearReserva = (ev: Evento): number => (ev.quienPone.consola === 'lugar' && ev.avanzado?.spareInear ? ev.avanzado.mezclasSpare ?? 0 : 0);
+export const inearReserva = (ev: Evento): number => (ev.quienPone.consola === 'lugar' && ev.avanzado?.spareInear ? (ev.avanzado.mezclasSpare ?? 0) : 0);
 
 export function equiposInalambricos(min: Ministerio, ev: Evento): number {
   // Con la misma regla que pide el micrófono, incluida la excepción por canal (D-119).
@@ -497,7 +516,9 @@ export function pedidosAlLugar(min: Ministerio, ev: Evento, lang: Lang): Pedido[
   }
   if (qp.consola === 'lugar') {
     pedidos.push({
-      nombre: es ? `Mezcladora (consola) con al menos ${c.entradas} entradas y ${c.salidas} salidas (Main y monitores)` : `Mixer (console) with at least ${c.entradas} inputs and ${c.salidas} outputs (main and monitors)`,
+      nombre: es
+        ? `Mezcladora (consola) con al menos ${c.entradas} entradas y ${c.salidas} salidas (Main y monitores)`
+        : `Mixer (console) with at least ${c.entradas} inputs and ${c.salidas} outputs (main and monitors)`,
       cantidad: 1,
     });
   }
@@ -532,8 +553,7 @@ export function pedidosAlLugar(min: Ministerio, ev: Evento, lang: Lang): Pedido[
     }
   }
   // Lo del puesto del equipo técnico que va (D-115), salvo lo que en este evento lleva suyo.
-  for (const m of equipoDelEvento(min, ev))
-    for (const ne of necesidadesPuesto(m, ev)) nec.set(ne.tipo, (nec.get(ne.tipo) ?? 0) + ne.cantidad);
+  for (const m of equipoDelEvento(min, ev)) for (const ne of necesidadesPuesto(m, ev)) nec.set(ne.tipo, (nec.get(ne.tipo) ?? 0) + ne.cantidad);
   for (const [tipo, cant] of nec) pedidos.push({ nombre: tx(NECESIDADES[tipo as keyof typeof NECESIDADES].nombre, lang), cantidad: cant });
   // Backline (D-084): una línea por instrumento; el detalle va en la hoja técnica.
   for (const b of backlineDelEvento(min, ev, lang)) {
@@ -578,7 +598,9 @@ export function loQueTraeElMinisterio(min: Ministerio, ev: Evento, lang: Lang): 
   if (inearPropio) out.push(es ? `Sistema de in-ear propio (${inearPropio})` : `Own in-ear systems (${inearPropio})`);
   // Lo que alguien lleva suyo en este evento aunque el lugar ponga el equipo (D-092), y las excepciones por canal (D-079).
   const ademas: string[] = [];
-  const porCanal = canalesDelEvento(min, ev).filter((c) => c.canal.loPone === 'ministerio' && (c.canal.conexion === 'mic' ? qp.microfonos === 'lugar' : c.canal.conexion === 'di' ? qp.cajas === 'lugar' : false));
+  const porCanal = canalesDelEvento(min, ev).filter(
+    (c) => c.canal.loPone === 'ministerio' && (c.canal.conexion === 'mic' ? qp.microfonos === 'lugar' : c.canal.conexion === 'di' ? qp.cajas === 'lugar' : false),
+  );
   for (const c of porCanal) ademas.push(`${c.canal.nombre} (${c.integrante.nombre})`);
   for (const { integrante, part } of quienesVan(min, ev)) {
     const suyo = suyoDelEvento(integrante, part, ev, lang);
@@ -612,8 +634,7 @@ export function avisos(min: Ministerio, ev: Evento, lang: Lang): Aviso[] {
   if (!van.length) out.push({ texto: es ? 'Nadie va a este evento todavía.' : 'No one is going to this event yet.', ir: 'quien' });
   if (!ev.contactoDia.trim()) out.push({ texto: es ? 'Falta el contacto para el día del evento.' : 'The day-of contact is missing.', ir: 'datos' });
   const faltan = (['pa', 'consola', 'microfonos', 'cajas', 'backline'] as const).filter((k) => !ev.quienPone[k]);
-  if (faltan.length && van.length)
-    out.push({ texto: plural(es ? `Falta decir quién pone: ${faltan.length} cosa(s).` : `Still missing who provides ${faltan.length} item(s).`), ir: 'equipo' });
+  if (faltan.length && van.length) out.push({ texto: plural(es ? `Falta decir quién pone: ${faltan.length} cosa(s).` : `Still missing who provides ${faltan.length} item(s).`), ir: 'equipo' });
   if (van.length && ev.plot.length === 0) out.push({ texto: es ? 'El stage plot está vacío.' : 'The stage plot is empty.', ir: 'plot' });
   else {
     for (const { integrante } of van)
@@ -625,8 +646,7 @@ export function avisos(min: Ministerio, ev: Evento, lang: Lang): Aviso[] {
         out.push({ texto: es ? `En el plot está ${quien}, pero no va a este evento.` : `${quien} is on the plot but is not going.`, ir: 'plot' });
       }
   }
-  if (ev.monitoreoSinElegir && van.length)
-    out.push({ texto: es ? 'Falta elegir cómo se escuchan en el escenario.' : 'Choose how you hear yourselves on stage.', ir: 'equipo' });
+  if (ev.monitoreoSinElegir && van.length) out.push({ texto: es ? 'Falta elegir cómo se escuchan en el escenario.' : 'Choose how you hear yourselves on stage.', ir: 'equipo' });
   for (const b of backlineDelEvento(min, ev, lang))
     if (!b.definido)
       out.push({

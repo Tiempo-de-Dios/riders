@@ -37,8 +37,7 @@ export function claveForma(i: Integrante, part?: Participacion): string {
 /** Todas las combinaciones de formas de tocar de una persona, con su nombre ("Batería acústica + Shakers"). */
 export function formasDe(i: Integrante): { clave: string; nombre: string; variantes: Record<string, string> }[] {
   let combos: { partes: [string, string][]; nombres: string[] }[] = [{ partes: [], nombres: [] }];
-  for (const p of conForma(i))
-    combos = combos.flatMap((c) => p.variantes.map((v) => ({ partes: [...c.partes, [p.id, v.id] as [string, string]], nombres: [...c.nombres, v.nombre] })));
+  for (const p of conForma(i)) combos = combos.flatMap((c) => p.variantes.map((v) => ({ partes: [...c.partes, [p.id, v.id] as [string, string]], nombres: [...c.nombres, v.nombre] })));
   return combos.map((c) => ({ clave: c.partes.map(([a, b]) => `${a}:${b}`).join('|'), nombre: c.nombres.join(' + '), variantes: Object.fromEntries(c.partes) }));
 }
 
@@ -197,7 +196,6 @@ function lienzo(ancho: number, fondo: number): { W: number; H: number } {
 }
 
 export const anchoPlot = (min: Ministerio, ev: Evento) => dimsPlot(min, ev).W;
-
 
 // --- Acomodo automático (D-076) ---
 // Se calcula en metros dentro del escenario (x: de izquierda a derecha visto desde el público;
@@ -396,9 +394,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     });
   const cajasDe = (partes: Parte[], x: number, y: number): Caja[] => partes.map((p) => ({ x: x + p.x, y: y + p.y, w: p.w, h: p.h }));
   const cabe = (cajas: Caja[], dueno?: string) =>
-    cajas.every(
-      (c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= ancho + 0.001 && c.y + c.h <= fondo + 0.001 && !ocupado.some((o) => !(o.fijo && dueno && o.dueno === dueno) && seEnciman(c, o)),
-    );
+    cajas.every((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= ancho + 0.001 && c.y + c.h <= fondo + 0.001 && !ocupado.some((o) => !(o.fijo && dueno && o.dueno === dueno) && seEnciman(c, o)));
 
   /**
    * Pone un conjunto de imágenes lo más cerca posible de (x, y): prueba ese lugar y luego se va
@@ -472,8 +468,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
       }
     return { x: fx, y: fy };
   };
-  const suelto = (integrante: Integrante, k: string, tipo: string, x: number, y: number, dirs: [number, number][]) =>
-    colocar(integrante, [{ k, tipo, x: 0, y: 0, ...m(tipo) }], x, y, dirs);
+  const suelto = (integrante: Integrante, k: string, tipo: string, x: number, y: number, dirs: [number, number][]) => colocar(integrante, [{ k, tipo, x: 0, y: 0, ...m(tipo) }], x, y, dirs);
 
   const IZQ: [number, number] = [-1, 0];
   const DER: [number, number] = [1, 0];

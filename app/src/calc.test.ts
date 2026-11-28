@@ -1,7 +1,25 @@
 // Los tres casos de prueba (D-052) como pruebas automáticas del cálculo.
 import { describe, expect, it } from 'vitest';
 import type { Evento, Ministerio, TipoParte } from './model';
-import { avisos, backlineDelEvento, calcularMezclas, comitiva, dosEscenarios, equipajeDelEvento, outputList, conteos, equiposInalambricos, inputList, loQueTraeElMinisterio, monitoreoInicial, pedidosAlLugar, pedidosExtra, porPersona, requerimientosTecnicos, salidasExtra } from './calc';
+import {
+  avisos,
+  backlineDelEvento,
+  calcularMezclas,
+  comitiva,
+  dosEscenarios,
+  equipajeDelEvento,
+  outputList,
+  conteos,
+  equiposInalambricos,
+  inputList,
+  loQueTraeElMinisterio,
+  monitoreoInicial,
+  pedidosAlLugar,
+  pedidosExtra,
+  porPersona,
+  requerimientosTecnicos,
+  salidasExtra,
+} from './calc';
 import { cambiarGenerico, canalNuevo, canalesDePreset, crearParte, nombreParte, PARTES, piezasTipicas, presetsDe } from './catalog';
 import { ejemplos, eventoListo, ministerioDeEjemplo } from './seed';
 import { formatoFecha, linkMaps } from './fecha';
@@ -237,7 +255,12 @@ describe('Biblioteca de imágenes (D-068, D-069)', () => {
     expect(sinNombre.map((i) => i.id)).toEqual([]);
   });
   it('se busca en español sin acentos y en inglés', () => {
-    const busca = (q: string) => BIB.filter((i) => normalizar(q).split(' ').every((p) => textoBusqueda(i.id).includes(p))).map((i) => i.id);
+    const busca = (q: string) =>
+      BIB.filter((i) =>
+        normalizar(q)
+          .split(' ')
+          .every((p) => textoBusqueda(i.id).includes(p)),
+      ).map((i) => i.id);
     expect(busca('violin')).toContain('violin_1');
     expect(busca('trompeta')).toContain('trumpet_1');
     expect(busca('microfono 58')).toContain('microphone_straight_tripod_stand_58');
@@ -260,7 +283,10 @@ describe('Escenario mínimo (D-070)', () => {
   });
   it('lo chico se queda en el mínimo de 3 × 2 m, y el plot cabe completo el escenario', () => {
     const [, chico, solista] = ejemplos('es');
-    for (const [m, e] of [[chico, chico.eventos[0]], [solista, solista.eventos[2]]] as const) {
+    for (const [m, e] of [
+      [chico, chico.eventos[0]],
+      [solista, solista.eventos[2]],
+    ] as const) {
       const esc = escenarioMinimo(m, e)!;
       expect([esc.ancho, esc.fondo]).toEqual([3, 2]);
       expect(dimsPlot(m, e).H * 0.92).toBeGreaterThanOrEqual(esc.fondo - 0.01);
@@ -325,7 +351,7 @@ describe('Versiones emitidas (D-075)', () => {
 
 describe('Acomodo automático del stage plot (D-076)', () => {
   /** Las piezas en metros dentro del escenario, con su nombre de persona. */
-  const enMetros = (mn: (typeof kayros), e0: Evento) => {
+  const enMetros = (mn: typeof kayros, e0: Evento) => {
     // El acomodo ideal se mide en un escenario vacío: lo puesto a mano cuenta como ocupado (D-113).
     const e: Evento = { ...e0, plot: [] };
     const { W, H } = dimsPlot(mn, e);
@@ -493,7 +519,11 @@ describe('Backline que pide cada quien (D-084)', () => {
     e.quienPone.backline = 'lugar';
     expect(pedidosAlLugar(m, e, 'es').some((p) => p.nombre.startsWith('Batería completa'))).toBe(true);
     expect(avisos(m, e, 'es').some((a) => a.texto.includes(bat.nombre) && a.texto.includes('batería completa'))).toBe(true);
-    expect(porPersona(m, e, 'es').find((f) => f.nombre === bat.nombre)!.lleva.join(' ')).not.toContain('batería');
+    expect(
+      porPersona(m, e, 'es')
+        .find((f) => f.nombre === bat.nombre)!
+        .lleva.join(' '),
+    ).not.toContain('batería');
   });
   it('lo típico llena la lista; lo que lleva él no se pide y aparece en lo que llevamos', () => {
     const { m, e, bat, parteBat } = base();
@@ -669,7 +699,11 @@ describe('Qué lleva y qué se pide (D-091)', () => {
     e.participaciones.find((p) => p.integranteId === luis.id)!.llevaSuyo = { necesidades: ['soporte_ipad'] };
     expect(pedido()).toBe(0);
     expect(loQueTraeElMinisterio(m, e, 'es').join(' ')).toContain(`soporte para iPad o tableta (${luis.nombre})`);
-    expect(porPersona(m, e, 'es').find((f) => f.nombre === luis.nombre)!.lleva.join(' ')).toContain('soporte para iPad');
+    expect(
+      porPersona(m, e, 'es')
+        .find((f) => f.nombre === luis.nombre)!
+        .lleva.join(' '),
+    ).toContain('soporte para iPad');
   });
   it('los dos casos en su ficha: con nuestro equipo va todo; con el del lugar se pide todo (sin "siempre", D-092)', () => {
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
@@ -765,7 +799,9 @@ describe('Cláusulas que salen solas y backline por instrumento (D-100)', () => 
     expect(cumpleCondicion(m, e, 'backline_lugar')).toBe(true);
     e.participaciones.find((p) => p.integranteId === bat.id)!.llevaSuyo = { instrumentos: [parteBat.id] };
     e.participaciones.find((p) => p.integranteId === bajo.id)!.llevaSuyo = { instrumentos: [parteBajo.id] };
-    const quedan = m.integrantes.filter((i) => e.participaciones.some((p) => p.integranteId === i.id && !p.llevaSuyo) && i.partes.some((x) => ['teclado', 'guitarra_electrica', 'bajo', 'bateria'].includes(x.tipo)));
+    const quedan = m.integrantes.filter(
+      (i) => e.participaciones.some((p) => p.integranteId === i.id && !p.llevaSuyo) && i.partes.some((x) => ['teclado', 'guitarra_electrica', 'bajo', 'bateria'].includes(x.tipo)),
+    );
     for (const i of quedan) e.participaciones.find((p) => p.integranteId === i.id)!.llevaSuyo = { backline: true };
     expect(cumpleCondicion(m, e, 'backline_lugar')).toBe(false);
   });
@@ -867,7 +903,11 @@ describe('Lo que le pedimos al lugar: una sola lista, hacia los dos lados (D-102
     v.necesidades = [...(v.necesidades ?? []).filter((n) => n.tipo !== 'banco_bateria'), { tipo: 'banco_bateria', cantidad: 1 }];
     const part = e.participaciones.find((p) => p.integranteId === bat.id)!;
     part.variantes = { ...part.variantes, [parte.id]: v.id };
-    const item = (clave: string) => calc.loQuePedimos(m, e, 'es').find((f) => f.integrante.id === bat.id)!.items.find((it) => it.clave === clave)!;
+    const item = (clave: string) =>
+      calc
+        .loQuePedimos(m, e, 'es')
+        .find((f) => f.integrante.id === bat.id)!
+        .items.find((it) => it.clave === clave)!;
     return { calc, m, e, bat, parte, item };
   };
   it('backline nuestro de entrada, pero en este evento el lugar pone la batería y el banco', async () => {
@@ -892,7 +932,10 @@ describe('Lo que le pedimos al lugar: una sola lista, hacia los dos lados (D-102
   it('lo que alguien escribió aparte en su ficha también se puede quitar por evento', async () => {
     const { calc, m, e, bat } = await base();
     bat.pedidos = [{ id: 'x1', cantidad: 1, descripcion: 'piano de tecla pesada', categoria: 'escenario' }];
-    const it = calc.loQuePedimos(m, e, 'es').find((f) => f.integrante.id === bat.id)!.items.find((x) => x.clave === 'ped_x1')!;
+    const it = calc
+      .loQuePedimos(m, e, 'es')
+      .find((f) => f.integrante.id === bat.id)!
+      .items.find((x) => x.clave === 'ped_x1')!;
     expect(it.pide).toBe(true);
     it.cambiar(e, false);
     expect(calc.pedidosExtra(m, e, 'escenario').length).toBe(0);
@@ -945,7 +988,19 @@ describe('Condiciones resumidas con datos que pone la app (D-105)', () => {
     const { migrar } = await import('./store');
     const { cuandoAplicaLP } = await import('./clausulasLP');
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
-    const titulos = ['Alcance de este documento', 'CONDICIÓN OBLIGATORIA PREVIA', 'Tiempos técnicos', 'Posición FOH', 'Prioridad pastoral', 'Eléctrico (declaración', 'UPS / respaldo', 'Gear frío post-show', 'Grabación del show', 'Fotografía / video durante', 'Earphones IEM'];
+    const titulos = [
+      'Alcance de este documento',
+      'CONDICIÓN OBLIGATORIA PREVIA',
+      'Tiempos técnicos',
+      'Posición FOH',
+      'Prioridad pastoral',
+      'Eléctrico (declaración',
+      'UPS / respaldo',
+      'Gear frío post-show',
+      'Grabación del show',
+      'Fotografía / video durante',
+      'Earphones IEM',
+    ];
     m.clausulas = titulos.map((x, k) => ({ id: `cl_${k}`, titulo: x, texto: 'x', aplica: cuandoAplicaLP(x) }));
     m.eventos[0].avanzado = { clausulasFuera: ['cl_1'] };
     migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro' });
@@ -959,7 +1014,15 @@ describe('Notas de Live Planner: al rider solo lo del organizador (D-106)', () =
   it('separa perfil sonoro, pendientes y comentarios; quita lo que ya dicen las condiciones', async () => {
     const { limpiarNotasLP } = await import('./clausulasLP');
     const r = limpiarNotasLP(
-      ['Estadio al aire libre.', 'Prioridad pastoral sobre prioridad técnica: se obedece.', 'PENDIENTE confirmar hotel.', 'Perfil sonoro: Concierto', 'Pendiente: ', 'Pendiente: ', 'Comentario del YAML.'].join('\n'),
+      [
+        'Estadio al aire libre.',
+        'Prioridad pastoral sobre prioridad técnica: se obedece.',
+        'PENDIENTE confirmar hotel.',
+        'Perfil sonoro: Concierto',
+        'Pendiente: ',
+        'Pendiente: ',
+        'Comentario del YAML.',
+      ].join('\n'),
     )!;
     expect(r.notas).toBe('Estadio al aire libre.');
     expect(r.internas).toBe('PENDIENTE confirmar hotel.\nPerfil sonoro: Concierto\nComentario del YAML.');
@@ -1056,7 +1119,8 @@ describe('Nada se encima aunque se cambie un acomodo después (D-113)', () => {
     const choques: string[] = [];
     for (let a = 0; a < cajas.length; a++)
       for (let b = a + 1; b < cajas.length; b++) {
-        const A = cajas[a], B = cajas[b];
+        const A = cajas[a],
+          B = cajas[b];
         const ox = Math.min(A.x.x + A.s.w, B.x.x + B.s.w) - Math.max(A.x.x, B.x.x);
         const oy = Math.min(A.x.y + A.s.h, B.x.y + B.s.h) - Math.max(A.x.y, B.x.y);
         if (ox > 0.3 && oy > 0.3 && (ox * oy) / Math.min(A.s.w * A.s.h, B.s.w * B.s.h) > 0.15) choques.push(`${A.x.clave} ↔ ${B.x.clave}`);
@@ -1150,7 +1214,17 @@ describe('Lo que necesita en su puesto el equipo técnico (D-115)', () => {
     const { loQuePedimos } = await import('./calc');
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
     const e = m.eventos[0];
-    m.equipo = [{ id: 'eq1', nombre: 'Memo', funcion: 'Ingeniero de sala (FOH)', necesidades: [{ tipo: 'mesa_foh', cantidad: 1 }, { tipo: 'circuito', cantidad: 2 }] }];
+    m.equipo = [
+      {
+        id: 'eq1',
+        nombre: 'Memo',
+        funcion: 'Ingeniero de sala (FOH)',
+        necesidades: [
+          { tipo: 'mesa_foh', cantidad: 1 },
+          { tipo: 'circuito', cantidad: 2 },
+        ],
+      },
+    ];
     const mesa = () => pedidosAlLugar(m, e, 'es').some((p) => p.nombre.startsWith('Mesa para sala'));
     expect(mesa()).toBe(false); // no va
     e.logistica = { equipo: ['eq1'] };
@@ -1282,7 +1356,12 @@ describe('Pendientes de la auditoría (D-120)', () => {
     const m = ministerioDeEjemplo('banda', 'P', 'es');
     const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
     const p = bat.partes.find((x) => x.tipo === 'bateria')!;
-    p.backline = { piezas: [{ id: 'a', cantidad: 1, nombre: 'Tarola' }, { id: 'b', cantidad: 0, nombre: 'Crash' }] };
+    p.backline = {
+      piezas: [
+        { id: 'a', cantidad: 1, nombre: 'Tarola' },
+        { id: 'b', cantidad: 0, nombre: 'Crash' },
+      ],
+    };
     const pide = dosEscenarios(bat, 'es').lugar.sePide.join(' ').toLowerCase();
     expect(pide).toContain('tarola');
     expect(pide).not.toContain('crash');

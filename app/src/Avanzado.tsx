@@ -21,7 +21,17 @@ function Plano({ children }: { children: ReactNode }) {
   return <div className="stack-sm">{children}</div>;
 }
 
-export function PedidosEditor({ pedidos, onChange, deAvion, soloEscenario }: { pedidos: PedidoExtra[]; onChange: (fn: (p: PedidoExtra[]) => void) => void; deAvion?: boolean; soloEscenario?: boolean }) {
+export function PedidosEditor({
+  pedidos,
+  onChange,
+  deAvion,
+  soloEscenario,
+}: {
+  pedidos: PedidoExtra[];
+  onChange: (fn: (p: PedidoExtra[]) => void) => void;
+  deAvion?: boolean;
+  soloEscenario?: boolean;
+}) {
   const { t } = useApp();
   const set = (id: string, fn: (p: PedidoExtra) => void) => onChange((ps) => fn(ps.find((p) => p.id === id)!));
   return (
@@ -32,24 +42,32 @@ export function PedidosEditor({ pedidos, onChange, deAvion, soloEscenario }: { p
           <input aria-label={t('descripcion2')} placeholder={t('descripcion2')} value={p.descripcion} onChange={(e) => set(p.id, (x) => void (x.descripcion = e.target.value))} />
           {!soloEscenario && (
             <select aria-label={t('pedidosExtra')} value={p.categoria} onChange={(e) => set(p.id, (x) => void (x.categoria = e.target.value as PedidoExtra['categoria']))}>
-            <option value="escenario">{t('catEscenario')}</option>
-            <option value="viaje">{deAvion ? t('catViajeAvion') : t('catViaje')}</option>
-          </select>
+              <option value="escenario">{t('catEscenario')}</option>
+              <option value="viaje">{deAvion ? t('catViajeAvion') : t('catViaje')}</option>
+            </select>
           )}
           <label className="check small">
             <input type="checkbox" checked={!!p.noNegociable} onChange={(e) => set(p.id, (x) => void (x.noNegociable = e.target.checked))} />
             {t('noNegociable')}
           </label>
-          <button type="button" className="btn ghost sm" aria-label={`${t('quitar')} ${p.descripcion}`} onClick={() => onChange((ps) => ps.splice(ps.findIndex((x) => x.id === p.id), 1))}>
+          <button
+            type="button"
+            className="btn ghost sm"
+            aria-label={`${t('quitar')} ${p.descripcion}`}
+            onClick={() =>
+              onChange((ps) =>
+                ps.splice(
+                  ps.findIndex((x) => x.id === p.id),
+                  1,
+                ),
+              )
+            }
+          >
             ✕
           </button>
         </div>
       ))}
-      <button
-        type="button"
-        className="btn ghost sm dashed"
-        onClick={() => onChange((ps) => void ps.push({ id: uid('ped'), cantidad: 1, descripcion: '', categoria: 'escenario' }))}
-      >
+      <button type="button" className="btn ghost sm dashed" onClick={() => onChange((ps) => void ps.push({ id: uid('ped'), cantidad: 1, descripcion: '', categoria: 'escenario' }))}>
         + {t('agregarPedido')}
       </button>
     </div>
@@ -73,11 +91,27 @@ export function ClausulasMinisterio({ min }: { min: Ministerio }) {
         <div key={c.id} className="clausula stack-sm">
           <div className="row flexwrap">
             <input className="grow" aria-label={t('titulo')} value={c.titulo} onChange={(e) => edit((x) => void (x.find((y) => y.id === c.id)!.titulo = e.target.value))} />
-            <button type="button" className="btn ghost sm" onClick={() => edit((x) => x.splice(x.findIndex((y) => y.id === c.id), 1))}>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={() =>
+                edit((x) =>
+                  x.splice(
+                    x.findIndex((y) => y.id === c.id),
+                    1,
+                  ),
+                )
+              }
+            >
               {t('quitarClausula')}
             </button>
           </div>
-          <textarea aria-label={t('texto')} rows={Math.min(8, Math.max(3, c.texto.split('\n').length + 1))} value={c.texto} onChange={(e) => edit((x) => void (x.find((y) => y.id === c.id)!.texto = e.target.value))} />
+          <textarea
+            aria-label={t('texto')}
+            rows={Math.min(8, Math.max(3, c.texto.split('\n').length + 1))}
+            value={c.texto}
+            onChange={(e) => edit((x) => void (x.find((y) => y.id === c.id)!.texto = e.target.value))}
+          />
           <CuandoAplica c={c} onChange={(aplica) => edit((x) => void (x.find((y) => y.id === c.id)!.aplica = aplica))} />
         </div>
       ))}
@@ -109,12 +143,7 @@ export function ClausulasMinisterio({ min }: { min: Ministerio }) {
             {min.clausulasAnteriores!.map((c) => (
               <div key={c.id} className="row-between flexwrap clausula-anterior">
                 <span className="small">{c.titulo}</span>
-                <button
-                  type="button"
-                  className="btn ghost sm"
-                  disabled={cs.some((x) => x.id === c.id)}
-                  onClick={() => edit((x) => void x.push({ id: c.id, titulo: c.titulo, texto: c.texto }))}
-                >
+                <button type="button" className="btn ghost sm" disabled={cs.some((x) => x.id === c.id)} onClick={() => edit((x) => void x.push({ id: c.id, titulo: c.titulo, texto: c.texto }))}>
                   {t('volverAgregar')}
                 </button>
               </div>
@@ -127,7 +156,21 @@ export function ClausulasMinisterio({ min }: { min: Ministerio }) {
 }
 
 /** Condiciones que una cláusula puede pedir para encenderse sola en un evento (D-100). */
-export const CONDICIONES: CondicionClausula[] = ['siempre', 'consola_nuestra', 'consola_lugar', 'backline_lugar', 'bateria_acustica', 'bateria_lugar', 'inear', 'inear_lugar', 'piso', 'viaje', 'avion', 'varios_dias', 'palabra'];
+export const CONDICIONES: CondicionClausula[] = [
+  'siempre',
+  'consola_nuestra',
+  'consola_lugar',
+  'backline_lugar',
+  'bateria_acustica',
+  'bateria_lugar',
+  'inear',
+  'inear_lugar',
+  'piso',
+  'viaje',
+  'avion',
+  'varios_dias',
+  'palabra',
+];
 
 /** "Cuándo aplica": chips. Sin nada marcado, la cláusula se elige a mano en cada evento. */
 function CuandoAplica({ c, onChange }: { c: Clausula; onChange: (a: CondicionClausula[] | undefined) => void }) {
@@ -136,8 +179,8 @@ function CuandoAplica({ c, onChange }: { c: Clausula; onChange: (a: CondicionCla
   const alternar = (k: CondicionClausula) => {
     const x = new Set(on);
     if (x.has(k)) x.delete(k);
-    else if (k === 'siempre') x.clear(), x.add(k);
-    else x.delete('siempre'), x.add(k);
+    else if (k === 'siempre') (x.clear(), x.add(k));
+    else (x.delete('siempre'), x.add(k));
     onChange(x.size ? CONDICIONES.filter((y) => x.has(y)) : undefined);
   };
   return (
@@ -305,7 +348,6 @@ export function EventoAvanzado({ ev, edit, plano }: { ev: Evento; edit: (fn: (e:
 
       <span className="label">{t('pedidosExtra')}</span>
       <PedidosEditor pedidos={a.pedidos ?? []} onChange={(fn) => setA((x) => fn((x.pedidos ??= [])))} />
-
     </Caja>
   );
 }

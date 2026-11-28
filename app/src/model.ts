@@ -9,42 +9,12 @@ export type Ancho = 'mono' | 'estereo';
 export type Conexion = 'mic' | 'di' | 'linea';
 
 /** Orden fijo por familias del input list (D-053). */
-export type Familia =
-  | 'bateria'
-  | 'percusion'
-  | 'bajo'
-  | 'guitarras'
-  | 'teclados'
-  | 'voces'
-  | 'palabra'
-  | 'pistas'
-  | 'comunicacion';
+export type Familia = 'bateria' | 'percusion' | 'bajo' | 'guitarras' | 'teclados' | 'voces' | 'palabra' | 'pistas' | 'comunicacion';
 
-export const FAMILIAS: Familia[] = [
-  'bateria',
-  'percusion',
-  'bajo',
-  'guitarras',
-  'teclados',
-  'voces',
-  'palabra',
-  'pistas',
-  'comunicacion',
-];
+export const FAMILIAS: Familia[] = ['bateria', 'percusion', 'bajo', 'guitarras', 'teclados', 'voces', 'palabra', 'pistas', 'comunicacion'];
 
 /** Lo que una persona aporta al escenario. */
-export type TipoParte =
-  | 'voz'
-  | 'guitarra_acustica'
-  | 'guitarra_electrica'
-  | 'bajo'
-  | 'teclado'
-  | 'bateria'
-  | 'percusion'
-  | 'pistas'
-  | 'click'
-  | 'comunicacion'
-  | 'otro';
+export type TipoParte = 'voz' | 'guitarra_acustica' | 'guitarra_electrica' | 'bajo' | 'teclado' | 'bateria' | 'percusion' | 'pistas' | 'click' | 'comunicacion' | 'otro';
 
 /** Necesidades que no son canal (bases, contactos, muebles…). Claves del catálogo. */
 export type TipoNecesidad =

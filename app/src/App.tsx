@@ -470,7 +470,20 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
       let ev: Evento;
       if (base) {
         // Igual que la última vez: quién va, quién pone el sonido, cómo se escuchan y el escenario. Lo del día empieza limpio.
-        ev = { ...structuredClone(base), id, partioDe: base.id, versiones: [], nombre: nom, fecha, fin: undefined, lugar: '', lugarMapsUrl: undefined, contactoDia: '', notas: '', archivado: undefined };
+        ev = {
+          ...structuredClone(base),
+          id,
+          partioDe: base.id,
+          versiones: [],
+          nombre: nom,
+          fecha,
+          fin: undefined,
+          lugar: '',
+          lugarMapsUrl: undefined,
+          contactoDia: '',
+          notas: '',
+          archivado: undefined,
+        };
         ev.horarios = { llegada: '', montaje: '', prueba: '', participacion: '' };
         ev.escenarioReal = undefined;
         ev.plot = ev.plot.map((p) => ({ ...p, id: uid('el') }));
@@ -495,7 +508,13 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
       area="flame"
       tag={t('eventos')}
       titulo={min.nombre}
-      sub={[t('eventosCorto', { n: String(activos.length) }), archivados.length ? t('archivadosCorto', { n: String(archivados.length) }) : '', t('personasCorto', { n: String(min.integrantes.length) })].filter(Boolean).join(' · ')}
+      sub={[
+        t('eventosCorto', { n: String(activos.length) }),
+        archivados.length ? t('archivadosCorto', { n: String(archivados.length) }) : '',
+        t('personasCorto', { n: String(min.integrantes.length) }),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       acciones={
         !creando && (
           <button type="button" className="btn" onClick={nuevo}>
@@ -504,99 +523,99 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
         )
       }
     >
-    <section className="stack angosto">
-      {creando && (
-        <form
-          className="card stack-sm nuevo-evento"
-          onSubmit={(e) => {
-            e.preventDefault();
-            crear();
-          }}
-        >
-          <h2>{t('nuevoEvento')}</h2>
-          <div className="grid2">
-            <Field id="nuevo-nombre" label={t('nombreEvento')}>
-              <input id="nuevo-nombre" autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={t('nombreEventoEj')} />
-            </Field>
-            <Field id="nuevo-fecha" label={t('fecha')}>
-              <input id="nuevo-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-            </Field>
-          </div>
-          {min.eventos.length > 0 && (
-            <fieldset className="opciones">
-              <legend>{t('desdeDonde')}</legend>
-              <div className="opciones-grid n2">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className={'opcion-grande' + (desde ? ' on' : '')}
-                  aria-pressed={!!desde}
-                  onClick={() => setDesde(desde || min.eventos[0].id)}
-                  onKeyDown={(e) => e.key === 'Enter' && setDesde(desde || min.eventos[0].id)}
-                >
-                  <strong>{t('igualQue')}</strong>
-                  <span className="muted small">{t('igualQueTxt')}</span>
-                  {desde && min.eventos.length > 1 && (
-                    <select aria-label={t('igualQue')} value={desde} onChange={(e) => setDesde(e.target.value)} onClick={(e) => e.stopPropagation()}>
-                      {min.eventos.map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.nombre}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {desde && min.eventos.length === 1 && <span className="small">«{min.eventos[0].nombre}»</span>}
+      <section className="stack angosto">
+        {creando && (
+          <form
+            className="card stack-sm nuevo-evento"
+            onSubmit={(e) => {
+              e.preventDefault();
+              crear();
+            }}
+          >
+            <h2>{t('nuevoEvento')}</h2>
+            <div className="grid2">
+              <Field id="nuevo-nombre" label={t('nombreEvento')}>
+                <input id="nuevo-nombre" autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={t('nombreEventoEj')} />
+              </Field>
+              <Field id="nuevo-fecha" label={t('fecha')}>
+                <input id="nuevo-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+              </Field>
+            </div>
+            {min.eventos.length > 0 && (
+              <fieldset className="opciones">
+                <legend>{t('desdeDonde')}</legend>
+                <div className="opciones-grid n2">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className={'opcion-grande' + (desde ? ' on' : '')}
+                    aria-pressed={!!desde}
+                    onClick={() => setDesde(desde || min.eventos[0].id)}
+                    onKeyDown={(e) => e.key === 'Enter' && setDesde(desde || min.eventos[0].id)}
+                  >
+                    <strong>{t('igualQue')}</strong>
+                    <span className="muted small">{t('igualQueTxt')}</span>
+                    {desde && min.eventos.length > 1 && (
+                      <select aria-label={t('igualQue')} value={desde} onChange={(e) => setDesde(e.target.value)} onClick={(e) => e.stopPropagation()}>
+                        {min.eventos.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {desde && min.eventos.length === 1 && <span className="small">«{min.eventos[0].nombre}»</span>}
+                  </div>
+                  <button type="button" className={'opcion-grande' + (!desde ? ' on' : '')} aria-pressed={!desde} onClick={() => setDesde('')}>
+                    <strong>{t('deCero')}</strong>
+                    <span className="muted small">{t('deCeroTxt')}</span>
+                  </button>
                 </div>
-                <button type="button" className={'opcion-grande' + (!desde ? ' on' : '')} aria-pressed={!desde} onClick={() => setDesde('')}>
-                  <strong>{t('deCero')}</strong>
-                  <span className="muted small">{t('deCeroTxt')}</span>
-                </button>
-              </div>
-            </fieldset>
-          )}
-          <div className="row">
-            <button type="submit" className="btn">
-              {t('crear')}
-            </button>
-            <button type="button" className="btn" onClick={() => setCreando(false)}>
-              {t('cancelar')}
-            </button>
-          </div>
-        </form>
-      )}
+              </fieldset>
+            )}
+            <div className="row">
+              <button type="submit" className="btn">
+                {t('crear')}
+              </button>
+              <button type="button" className="btn" onClick={() => setCreando(false)}>
+                {t('cancelar')}
+              </button>
+            </div>
+          </form>
+        )}
 
-      {activos.length === 0 && !creando && (
-        <div className="empty">
-          <span className="eic">
-            <Icono nombre="eventos" />
-          </span>
-          <strong>{t('sinEventos')}</strong>
-          <button type="button" className="btn" onClick={nuevo}>
-            + {t('nuevoEvento')}
-          </button>
-        </div>
-      )}
-      {proximo && <ProximoEvento min={min} ev={proximo} esProximo={proximos.length > 0} abrir={abrir} />}
-      {otros.length > 0 && (
-        <section className="stack-sm">
-          <h2>{t('otrosEventos')}</h2>
-          {otros.map((e) => (
-            <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('archivar'), onClick: () => archivar(e.id, true) }} />
-          ))}
-        </section>
-      )}
-      {archivados.length > 0 && (
-        <details className="avanzado archivados">
-          <summary>{t('archivadosT', { n: String(archivados.length) })}</summary>
-          <div className="stack-sm avanzado-body">
-            <span className="hint">{t('archivadosTxt')}</span>
-            {archivados.map((e) => (
-              <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('desarchivar'), onClick: () => archivar(e.id, false) }} />
-            ))}
+        {activos.length === 0 && !creando && (
+          <div className="empty">
+            <span className="eic">
+              <Icono nombre="eventos" />
+            </span>
+            <strong>{t('sinEventos')}</strong>
+            <button type="button" className="btn" onClick={nuevo}>
+              + {t('nuevoEvento')}
+            </button>
           </div>
-        </details>
-      )}
-    </section>
+        )}
+        {proximo && <ProximoEvento min={min} ev={proximo} esProximo={proximos.length > 0} abrir={abrir} />}
+        {otros.length > 0 && (
+          <section className="stack-sm">
+            <h2>{t('otrosEventos')}</h2>
+            {otros.map((e) => (
+              <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('archivar'), onClick: () => archivar(e.id, true) }} />
+            ))}
+          </section>
+        )}
+        {archivados.length > 0 && (
+          <details className="avanzado archivados">
+            <summary>{t('archivadosT', { n: String(archivados.length) })}</summary>
+            <div className="stack-sm avanzado-body">
+              <span className="hint">{t('archivadosTxt')}</span>
+              {archivados.map((e) => (
+                <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('desarchivar'), onClick: () => archivar(e.id, false) }} />
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
     </Pagina>
   );
 }
@@ -653,37 +672,37 @@ function DatosMinisterio({ min, respaldo }: { min: Ministerio; respaldo: ReactNo
   const edit = (fn: (m: Ministerio) => void) => update((d) => fn(d.ministerios.find((x) => x.id === min.id)!));
   return (
     <Pagina area="rosa" tag={t('ministerio')} titulo={min.nombre || t('ministerio')} sub={min.contacto || t('datosMinisterioTxt')}>
-    <div className="stack angosto">
-      <section className="card stack-sm">
-        <h2>{t('datosMinisterio')}</h2>
-        <p className="muted small">{t('datosMinisterioTxt')}</p>
-        <Field id="min-nombre" label={t('nombre')}>
-          <input id="min-nombre" value={min.nombre} onChange={(e) => edit((m) => void (m.nombre = e.target.value))} />
-        </Field>
-        <Field id="min-contacto" label={t('contacto')} hint={t('contactoHint')}>
-          <input id="min-contacto" value={min.contacto} onChange={(e) => edit((m) => void (m.contacto = e.target.value))} />
-        </Field>
-        <Field id="min-desc" label={t('descripcion')}>
-          <input id="min-desc" value={min.descripcion} onChange={(e) => edit((m) => void (m.descripcion = e.target.value))} />
-        </Field>
-        <Field id="min-alc" label={t('alcance')}>
-          <textarea id="min-alc" rows={3} value={min.alcance} onChange={(e) => edit((m) => void (m.alcance = e.target.value))} />
-        </Field>
-      </section>
-      {/* Logo y colores de sus riders (D-116). */}
-      <section className="card stack-sm">
-        <h2>{t('marcaT')}</h2>
-        <p className="muted small">{t('marcaTxt')}</p>
-        <MarcaEditor min={min} />
-      </section>
-      {/* Las condiciones tienen su propia tarjeta (D-110): ya no van escondidas como "opciones avanzadas". */}
-      <section className="card stack-sm">
-        <h2>{t('clausulasMinisterio')}</h2>
-        <p className="muted small">{t('clausulasTxt')}</p>
-        <ClausulasMinisterio min={min} />
-      </section>
-      {respaldo}
-    </div>
+      <div className="stack angosto">
+        <section className="card stack-sm">
+          <h2>{t('datosMinisterio')}</h2>
+          <p className="muted small">{t('datosMinisterioTxt')}</p>
+          <Field id="min-nombre" label={t('nombre')}>
+            <input id="min-nombre" value={min.nombre} onChange={(e) => edit((m) => void (m.nombre = e.target.value))} />
+          </Field>
+          <Field id="min-contacto" label={t('contacto')} hint={t('contactoHint')}>
+            <input id="min-contacto" value={min.contacto} onChange={(e) => edit((m) => void (m.contacto = e.target.value))} />
+          </Field>
+          <Field id="min-desc" label={t('descripcion')}>
+            <input id="min-desc" value={min.descripcion} onChange={(e) => edit((m) => void (m.descripcion = e.target.value))} />
+          </Field>
+          <Field id="min-alc" label={t('alcance')}>
+            <textarea id="min-alc" rows={3} value={min.alcance} onChange={(e) => edit((m) => void (m.alcance = e.target.value))} />
+          </Field>
+        </section>
+        {/* Logo y colores de sus riders (D-116). */}
+        <section className="card stack-sm">
+          <h2>{t('marcaT')}</h2>
+          <p className="muted small">{t('marcaTxt')}</p>
+          <MarcaEditor min={min} />
+        </section>
+        {/* Las condiciones tienen su propia tarjeta (D-110): ya no van escondidas como "opciones avanzadas". */}
+        <section className="card stack-sm">
+          <h2>{t('clausulasMinisterio')}</h2>
+          <p className="muted small">{t('clausulasTxt')}</p>
+          <ClausulasMinisterio min={min} />
+        </section>
+        {respaldo}
+      </div>
     </Pagina>
   );
 }

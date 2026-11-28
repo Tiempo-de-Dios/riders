@@ -72,15 +72,7 @@ export const EQUIPO: Record<string, string[]> = {
     'Caja directa',
   ],
   click: ['Línea desde interfaz', 'Salida de audífonos de interfaz'],
-  inear: [
-    'Shure PSM 300',
-    'Shure PSM 900',
-    'Shure PSM 1000',
-    'Sennheiser ew IEM G4',
-    'Sennheiser ew IEM G4-TWIN',
-    'Sennheiser 2000 IEM',
-    'Lectrosonics Duet',
-  ],
+  inear: ['Shure PSM 300', 'Shure PSM 900', 'Shure PSM 1000', 'Sennheiser ew IEM G4', 'Sennheiser ew IEM G4-TWIN', 'Sennheiser 2000 IEM', 'Lectrosonics Duet'],
   consola: [
     'Waves LV1',
     'Behringer WING',

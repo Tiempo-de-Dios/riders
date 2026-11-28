@@ -151,11 +151,20 @@ for (const x of lp.integrantes as any[]) {
     vc[0] = { ...vc[0], nombre: 'Voz' };
     partes.push(parteDe('voz', [{ id: uid('var'), nombre: wired ? 'Alámbrica' : 'Inalámbrica', canales: canalesDe(vc, 'voces'), necesidades: necesidadesDe('voz', wired ? 0 : 1) }]));
   }
-  if (cc.length) partes.push(parteDe('comunicacion', [{ id: uid('var'), nombre: 'Talkback alámbrico', canales: canalesDe([{ ...cc[0], nombre: 'Talkback' }], 'comunicacion'), necesidades: necesidadesDe('comunicacion', 0) }]));
+  if (cc.length)
+    partes.push(
+      parteDe('comunicacion', [
+        { id: uid('var'), nombre: 'Talkback alámbrico', canales: canalesDe([{ ...cc[0], nombre: 'Talkback' }], 'comunicacion'), necesidades: necesidadesDe('comunicacion', 0) },
+      ]),
+    );
   // El click lo pone el baterista (Memo, D-098): sale por caja directa y XLR.
   if (x.rol_principal === 'drums') {
     const cat = lp.catalogo_equipo.find((c: any) => c.clase === 'click');
-    partes.push(parteDe('click', [{ id: uid('var'), nombre: 'Sí, lo lanza', canales: canalesDe([{ ...cat, nombre: 'Click', clase: 'click' }], 'pistas'), necesidades: [], nota: 'Caja directa y cable XLR. Solo a in-ears.' }]));
+    partes.push(
+      parteDe('click', [
+        { id: uid('var'), nombre: 'Sí, lo lanza', canales: canalesDe([{ ...cat, nombre: 'Click', clase: 'click' }], 'pistas'), necesidades: [], nota: 'Caja directa y cable XLR. Solo a in-ears.' },
+      ]),
+    );
   }
   // Lo de su lugar (musician_needs: stage) que no son bases de micrófono: las bases ya las piden sus formas.
   const necesidades: Necesidad[] = [];
@@ -249,7 +258,14 @@ for (const e of lp.eventos as any[])
     if (invitados[g.nombre]) continue;
     const id = uid('int');
     invitados[g.nombre] = id;
-    integrantes.push({ id, nombre: g.nombre, invitado: true, partes: [parteDe('voz', [{ id: uid('var'), nombre: 'Inalámbrica', canales: canalesDe([{ nombre: 'Voz', clase: 'vox_wireless', alternativas: [] }], 'voces'), necesidades: necesidadesDe('voz', 1) }])] });
+    integrantes.push({
+      id,
+      nombre: g.nombre,
+      invitado: true,
+      partes: [
+        parteDe('voz', [{ id: uid('var'), nombre: 'Inalámbrica', canales: canalesDe([{ nombre: 'Voz', clase: 'vox_wireless', alternativas: [] }], 'voces'), necesidades: necesidadesDe('voz', 1) }]),
+      ],
+    });
   }
 
 // ---------- Equipo que no toca ----------
@@ -299,12 +315,16 @@ for (const e of lp.eventos as any[]) {
     if (c.present === false) continue; // en Live Planner, "present" vale true si no se escribe
     if (c.id === 'rotacional' && !e.slot_rotacional_activo) continue;
     if (tecnico(c.role)) {
-      const q = equipoId(c.id) ?? (idDe[c.id] ? (() => {
-        // Un músico que viaja como técnico en este evento (ej. Mani en Hermosillo).
-        const id = `eq_${c.id}`;
-        if (!equipo.some((m) => m.id === id)) equipo.push({ id, nombre: c.name, funcion: c.role === 'tech' ? 'Técnico (letras / ProPresenter)' : c.role });
-        return id;
-      })() : undefined);
+      const q =
+        equipoId(c.id) ??
+        (idDe[c.id]
+          ? (() => {
+              // Un músico que viaja como técnico en este evento (ej. Mani en Hermosillo).
+              const id = `eq_${c.id}`;
+              if (!equipo.some((m) => m.id === id)) equipo.push({ id, nombre: c.name, funcion: c.role === 'tech' ? 'Técnico (letras / ProPresenter)' : c.role });
+              return id;
+            })()
+          : undefined);
       if (q) equipoVa.push(q);
       continue;
     }
@@ -365,7 +385,11 @@ for (const e of lp.eventos as any[]) {
     salidaProgram: !packed || undefined,
     canalesSpare: packed ? 1 : undefined,
     salidasTodas: packed || undefined,
-    mezclasSpare: JSON.stringify(e.output_list_calculado ?? '').toLowerCase().includes('spare') ? 1 : undefined,
+    mezclasSpare: JSON.stringify(e.output_list_calculado ?? '')
+      .toLowerCase()
+      .includes('spare')
+      ? 1
+      : undefined,
     colchon: !packed ? 6 : undefined,
   };
   // Lo que Live Planner ponía como texto del evento (D-106): al rider solo lo que es para el organizador;

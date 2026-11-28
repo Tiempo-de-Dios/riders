@@ -63,9 +63,7 @@ export function MarcaEditor({ min }: { min: Ministerio }) {
   return (
     <div className="stack-sm">
       <div className="marca-fila">
-        <div className="marca-logo">
-          {marca.logo ? <img src={marca.logo} alt={t('marcaLogo')} /> : <span className="muted small">{t('marcaSinLogo')}</span>}
-        </div>
+        <div className="marca-logo">{marca.logo ? <img src={marca.logo} alt={t('marcaLogo')} /> : <span className="muted small">{t('marcaSinLogo')}</span>}</div>
         <div className="stack-xs">
           <strong>{t('marcaLogo')}</strong>
           <span className="hint">{t('marcaLogoTxt')}</span>

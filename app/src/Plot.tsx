@@ -65,11 +65,7 @@ export function PlotView({
           <span className="plot-eje v" />
           <span className="plot-eje h" />
           {Array.from({ length: Math.floor(esc.ancho / paso) + 1 }, (_, k) => (
-            <span
-              key={`x${k}`}
-              className="plot-medida x"
-              style={{ left: `${((k * paso) / esc.ancho) * 100}%`, transform: k * paso >= esc.ancho ? 'translateX(calc(-100% - 3px))' : undefined }}
-            >
+            <span key={`x${k}`} className="plot-medida x" style={{ left: `${((k * paso) / esc.ancho) * 100}%`, transform: k * paso >= esc.ancho ? 'translateX(calc(-100% - 3px))' : undefined }}>
               {k * paso}
             </span>
           ))}
@@ -262,7 +258,19 @@ function Paleta({ agregar }: { agregar: (tipo: string, imagen?: string) => void 
 /** Lo que se guarda en el historial para deshacer y rehacer. */
 type Foto = string;
 
-export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }: { min: Ministerio; ev: Evento; edit: (fn: (e: Evento) => void) => void; textoRearmar?: string; paletaInicial?: boolean }) {
+export function PlotEditor({
+  min,
+  ev,
+  edit,
+  textoRearmar,
+  paletaInicial = true,
+}: {
+  min: Ministerio;
+  ev: Evento;
+  edit: (fn: (e: Evento) => void) => void;
+  textoRearmar?: string;
+  paletaInicial?: boolean;
+}) {
   const { t, lang } = useApp();
   const caja = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -346,7 +354,10 @@ export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }
 
   /** El rectángulo que ocupan unas imágenes, en % del lienzo. */
   const cajaDe = (els: ElementoPlot[]) => {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (const el of els) {
       const s = specEl(el, W, H);
       x0 = Math.min(x0, el.x);
@@ -421,7 +432,8 @@ export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }
     conElegido((el) => {
       // Crece o se achica desde su centro, para que no se escape de donde estaba (D-118).
       const a = specEl(el, W, H);
-      const cx = el.x + a.w / 2, cy = el.y + a.h / 2;
+      const cx = el.x + a.w / 2,
+        cy = el.y + a.h / 2;
       const k = factor === 'real' ? 1 : Math.min(4, Math.max(0.4, (el.escala ?? 1) * factor));
       el.escala = Math.abs(k - 1) < 0.01 ? undefined : Math.round(k * 100) / 100;
       const s = specEl(el, W, H);
@@ -439,10 +451,12 @@ export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }
     if (Math.abs(k - 1) < 0.005) return;
     conElegidas((els) => {
       const c = cajaDe(els);
-      const cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
+      const cx = (c.x0 + c.x1) / 2,
+        cy = (c.y0 + c.y1) / 2;
       for (const el of els) {
         const s = specEl(el, W, H);
-        const mx = el.x + s.w / 2, my = el.y + s.h / 2;
+        const mx = el.x + s.w / 2,
+          my = el.y + s.h / 2;
         if (el.tipo !== 'texto') {
           const e2 = (el.escala ?? 1) * k;
           el.escala = Math.abs(e2 - 1) < 0.01 ? undefined : Math.round(e2 * 100) / 100;
@@ -459,13 +473,15 @@ export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }
       const solo = els.length === 1;
       const c = cajaDe(els);
       // En metros, para que el grupo gire sin deformarse (D-117).
-      const cx = ((c.x0 + c.x1) / 200) * W, cy = ((c.y0 + c.y1) / 200) * H;
+      const cx = ((c.x0 + c.x1) / 200) * W,
+        cy = ((c.y0 + c.y1) / 200) * H;
       const rad = (grados * Math.PI) / 180;
       for (const el of els) {
         if (el.tipo !== 'texto') el.rot = ((el.rot ?? 0) + grados + 360) % 360;
         if (solo) continue;
         const s = specEl(el, W, H);
-        const dx = ((el.x + s.w / 2) / 100) * W - cx, dy = ((el.y + s.h / 2) / 100) * H - cy;
+        const dx = ((el.x + s.w / 2) / 100) * W - cx,
+          dy = ((el.y + s.h / 2) / 100) * H - cy;
         el.x = ((cx + dx * Math.cos(rad) - dy * Math.sin(rad)) / W) * 100 - s.w / 2;
         el.y = ((cy + dx * Math.sin(rad) + dy * Math.cos(rad)) / H) * 100 - s.h / 2;
       }
@@ -719,19 +735,41 @@ export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }
             <span className="small">{t('escenarioLugarTxt')}</span>
             <label className="row small">
               {t('ancho')}
-              <input type="number" min={1} step={0.5} inputMode="decimal" value={ev.escenarioReal?.ancho || ''} placeholder={minimo ? String(minimo.ancho) : ''} onChange={(e) => medida('ancho', e.target.value)} />m
+              <input
+                type="number"
+                min={1}
+                step={0.5}
+                inputMode="decimal"
+                value={ev.escenarioReal?.ancho || ''}
+                placeholder={minimo ? String(minimo.ancho) : ''}
+                onChange={(e) => medida('ancho', e.target.value)}
+              />
+              m
             </label>
             <label className="row small">
               {t('fondo')}
-              <input type="number" min={1} step={0.5} inputMode="decimal" value={ev.escenarioReal?.fondo || ''} placeholder={minimo ? String(minimo.fondo) : ''} onChange={(e) => medida('fondo', e.target.value)} />m
+              <input
+                type="number"
+                min={1}
+                step={0.5}
+                inputMode="decimal"
+                value={ev.escenarioReal?.fondo || ''}
+                placeholder={minimo ? String(minimo.fondo) : ''}
+                onChange={(e) => medida('fondo', e.target.value)}
+              />
+              m
             </label>
             {ev.escenarioReal && (
-              <button type="button" className="btn ghost sm" onClick={() =>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() =>
                   edit((ev2) => {
                     ev2.escenarioReal = undefined;
                     if (plotAutomatico(ev2)) sincronizarPlot(min, ev2);
                   })
-                }>
+                }
+              >
                 {t('usarMinimo')}
               </button>
             )}
@@ -795,9 +833,7 @@ export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }
               }}
             />
           )}
-          {grupo && marco && !bloqueado && (
-            <div className="plot-grupo" style={{ left: `${marco.x0}%`, top: `${marco.y0}%`, width: `${marco.x1 - marco.x0}%`, height: `${marco.y1 - marco.y0}%` }} />
-          )}
+          {grupo && marco && !bloqueado && <div className="plot-grupo" style={{ left: `${marco.x0}%`, top: `${marco.y0}%`, width: `${marco.x1 - marco.x0}%`, height: `${marco.y1 - marco.y0}%` }} />}
           {marco && !bloqueado && !editando && (elegido || grupo) && (
             <div
               className={'plot-controles' + (arriba ? '' : ' abajo')}
@@ -863,83 +899,83 @@ export function PlotEditor({ min, ev, edit, textoRearmar, paletaInicial = true }
               )}
               {elegido && sEl && (
                 <>
-              <button type="button" className="ctl" onClick={() => capa(1)} title={t('capaArriba')} aria-label={t('capaArriba')}>
-                ▲
-              </button>
-              <button type="button" className="ctl" onClick={() => capa(-1)} title={t('capaAbajo')} aria-label={t('capaAbajo')}>
-                ▼
-              </button>
-              <button type="button" className={'ctl' + (mas ? ' on' : '')} onClick={() => setMas(!mas)} title={t('masOpciones')} aria-label={t('masOpciones')} aria-expanded={mas}>
-                ⋯
-              </button>
-              {mas && (
-                <div className="plot-mas stack-sm">
-                  <span className="label">{nombreDe(elegido.tipo, elegido.imagen, lang)}</span>
-                  {elegido.tipo !== 'texto' && (
-                    <div className="stack-xs">
-                      <label className="row-between small" htmlFor="pl-tam">
-                        <span>{t('tamano')}</span>
-                        <span className="mono">{Math.round((elegido.escala ?? 1) * 100)} %</span>
-                      </label>
-                      <input
-                        id="pl-tam"
-                        type="range"
-                        min={40}
-                        max={400}
-                        step={5}
-                        value={Math.round((elegido.escala ?? 1) * 100)}
-                        onChange={(e) => escalar(Number(e.target.value) / 100 / (elegido.escala ?? 1))}
-                      />
-                      {(elegido.escala ?? 1) !== 1 && (
-                        <button type="button" className="link small alinear-izq" onClick={() => escalar('real')}>
-                          {t('tamanoReal')}
-                        </button>
+                  <button type="button" className="ctl" onClick={() => capa(1)} title={t('capaArriba')} aria-label={t('capaArriba')}>
+                    ▲
+                  </button>
+                  <button type="button" className="ctl" onClick={() => capa(-1)} title={t('capaAbajo')} aria-label={t('capaAbajo')}>
+                    ▼
+                  </button>
+                  <button type="button" className={'ctl' + (mas ? ' on' : '')} onClick={() => setMas(!mas)} title={t('masOpciones')} aria-label={t('masOpciones')} aria-expanded={mas}>
+                    ⋯
+                  </button>
+                  {mas && (
+                    <div className="plot-mas stack-sm">
+                      <span className="label">{nombreDe(elegido.tipo, elegido.imagen, lang)}</span>
+                      {elegido.tipo !== 'texto' && (
+                        <div className="stack-xs">
+                          <label className="row-between small" htmlFor="pl-tam">
+                            <span>{t('tamano')}</span>
+                            <span className="mono">{Math.round((elegido.escala ?? 1) * 100)} %</span>
+                          </label>
+                          <input
+                            id="pl-tam"
+                            type="range"
+                            min={40}
+                            max={400}
+                            step={5}
+                            value={Math.round((elegido.escala ?? 1) * 100)}
+                            onChange={(e) => escalar(Number(e.target.value) / 100 / (elegido.escala ?? 1))}
+                          />
+                          {(elegido.escala ?? 1) !== 1 && (
+                            <button type="button" className="link small alinear-izq" onClick={() => escalar('real')}>
+                              {t('tamanoReal')}
+                            </button>
+                          )}
+                        </div>
                       )}
+                      {opciones.length > 1 && (
+                        <div className="opciones-img">
+                          {opciones.map((id) => (
+                            <button key={id} type="button" className={'opcion-img' + (sEl.ids[0] === id ? ' on' : '')} onClick={() => conElegido((el) => (el.imagen = id))} aria-label={id}>
+                              <img src={urlImagen(id)} alt="" draggable={false} />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {elegido.tipo !== 'texto' && (
+                        <Field id="pl-lig" label={t('ligadoA')}>
+                          <select
+                            id="pl-lig"
+                            value={elegido.integranteId ?? ''}
+                            onChange={(e) =>
+                              conElegido((el) => {
+                                el.integranteId = e.target.value || undefined;
+                                const persona = min.integrantes.find((i) => i.id === e.target.value);
+                                if (persona && !el.etiqueta) el.etiqueta = persona.nombre;
+                              })
+                            }
+                          >
+                            <option value="">{t('nadie')}</option>
+                            {van.map(({ integrante }) => (
+                              <option key={integrante.id} value={integrante.id}>
+                                {integrante.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      )}
+                      <div className="row flexwrap">
+                        <label className="row small">
+                          {t('colorTexto')}
+                          <input type="color" value={elegido.colorEtiqueta ?? '#1B1C1A'} onChange={(e) => conElegido((el) => (el.colorEtiqueta = e.target.value))} />
+                        </label>
+                        <label className="check small">
+                          <input type="checkbox" checked={!!elegido.invertida} onChange={(e) => conElegido((el) => (el.invertida = e.target.checked))} />
+                          {t('invertir')}
+                        </label>
+                      </div>
                     </div>
                   )}
-                  {opciones.length > 1 && (
-                    <div className="opciones-img">
-                      {opciones.map((id) => (
-                        <button key={id} type="button" className={'opcion-img' + (sEl.ids[0] === id ? ' on' : '')} onClick={() => conElegido((el) => (el.imagen = id))} aria-label={id}>
-                          <img src={urlImagen(id)} alt="" draggable={false} />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {elegido.tipo !== 'texto' && (
-                    <Field id="pl-lig" label={t('ligadoA')}>
-                      <select
-                        id="pl-lig"
-                        value={elegido.integranteId ?? ''}
-                        onChange={(e) =>
-                          conElegido((el) => {
-                            el.integranteId = e.target.value || undefined;
-                            const persona = min.integrantes.find((i) => i.id === e.target.value);
-                            if (persona && !el.etiqueta) el.etiqueta = persona.nombre;
-                          })
-                        }
-                      >
-                        <option value="">{t('nadie')}</option>
-                        {van.map(({ integrante }) => (
-                          <option key={integrante.id} value={integrante.id}>
-                            {integrante.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  )}
-                  <div className="row flexwrap">
-                    <label className="row small">
-                      {t('colorTexto')}
-                      <input type="color" value={elegido.colorEtiqueta ?? '#1B1C1A'} onChange={(e) => conElegido((el) => (el.colorEtiqueta = e.target.value))} />
-                    </label>
-                    <label className="check small">
-                      <input type="checkbox" checked={!!elegido.invertida} onChange={(e) => conElegido((el) => (el.invertida = e.target.checked))} />
-                      {t('invertir')}
-                    </label>
-                  </div>
-                </div>
-              )}
                 </>
               )}
             </div>

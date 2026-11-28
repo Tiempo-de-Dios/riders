@@ -21,10 +21,7 @@ function valido(d: unknown): d is AppData {
  */
 export function migrar(d: AppData): AppData {
   for (const m of d.ministerios)
-    for (const i of m.integrantes)
-      for (const p of i.partes)
-        for (const v of p.variantes)
-          for (const c of v.canales) if (c.generico === 'click' && c.conexion === 'linea') c.conexion = 'di';
+    for (const i of m.integrantes) for (const p of i.partes) for (const v of p.variantes) for (const c of v.canales) if (c.generico === 'click' && c.conexion === 'linea') c.conexion = 'di';
   // D-099: nombres de formas traídos de Live Planner con lo técnico adentro ("(gear.stereo=true, default) + voz alámbrica").
   for (const m of d.ministerios)
     for (const i of m.integrantes)
@@ -46,8 +43,7 @@ export function migrar(d: AppData): AppData {
       c.aplica = hit ?? [];
       if (hit) nuevas.add(c.id);
     }
-    if (nuevas.size)
-      for (const e of m.eventos) if (e.avanzado?.clausulas) e.avanzado.clausulas = e.avanzado.clausulas.filter((id) => !nuevas.has(id));
+    if (nuevas.size) for (const e of m.eventos) if (e.avanzado?.clausulas) e.avanzado.clausulas = e.avanzado.clausulas.filter((id) => !nuevas.has(id));
     // Lo traído de Live Planner: allá solo se rentaba la batería, así que los demás instrumentos los llevamos nosotros.
     // Corre una sola vez por usuario (marca "d100-instrumentos").
     const deLP = !d.migraciones?.includes('d100-instrumentos') && (m.clausulas ?? []).some((c) => /^cl_\d+$/.test(c.id));
@@ -130,9 +126,7 @@ export function migrar(d: AppData): AppData {
 
   // D-098: la parte del click se lee como "quién lo lanza", no como "toca con click o sin click".
   const nombres: Record<string, string> = { 'Con click': 'Sí, lo lanza', 'Sin click': 'No en este evento', 'With click': 'Yes, runs it', 'No click': 'Not at this event' };
-  for (const m of d.ministerios)
-    for (const i of m.integrantes)
-      for (const p of i.partes) if (p.tipo === 'click') for (const v of p.variantes) v.nombre = nombres[v.nombre] ?? v.nombre;
+  for (const m of d.ministerios) for (const i of m.integrantes) for (const p of i.partes) if (p.tipo === 'click') for (const v of p.variantes) v.nombre = nombres[v.nombre] ?? v.nombre;
   return d;
 }
 

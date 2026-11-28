@@ -243,13 +243,7 @@ export function nombreImagen(id: string, lang: Lang): string {
 }
 
 /** Para buscar sin importar acentos ni mayúsculas. */
-export const normalizar = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[_-]+/g, ' ')
-    .trim();
+export const normalizar = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[_-]+/g, ' ').trim();
 
 /** Texto donde se busca: nombre en español, en inglés y el nombre del archivo. */
 export const textoBusqueda = (id: string) => normalizar(`${nombreImagen(id, 'es')} ${nombreImagen(id, 'en')} ${id}`);

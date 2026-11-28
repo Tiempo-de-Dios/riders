@@ -2,7 +2,38 @@
 // Lo usan la migración (store.ts) y el convertidor (scripts/liveplanner-a-riders.ts).
 import type { Clausula, CondicionClausula } from './model';
 
-const CUANDO: [string, CondicionClausula[]][] = [["Alcance de este documento", ["siempre"]], ["CONDICIÓN OBLIGATORIA PREVIA", ["siempre"]], ["Requerimiento operativo: audio montado", ["siempre"]], ["Micrófonos para palabra y programa", ["siempre"]], ["Tiempos técnicos", ["siempre"]], ["Salidas físicas adicionales", ["consola_lugar"]], ["Posición FOH", ["siempre"]], ["Backline — batería acústica", ["backline_lugar", "bateria_acustica"]], ["Shield acrílico", ["backline_lugar", "bateria_acustica"]], ["Batería acústica con shield", ["bateria_acustica"]], ["Prioridad pastoral", ["siempre"]], ["Equipaje de instrumentos", ["avion"]], ["Necesidades de viaje por músico", ["avion"]], ["Comitiva que viaja", ["viaje"]], ["Requerimientos de escenario (superficie)", ["consola_lugar"]], ["IEM / Microfonía", ["consola_lugar"]], ["Consolas — opciones aceptadas", ["consola_lugar"]], ["Operación MON (Packed)", ["consola_nuestra"]], ["Evento multi-día", ["varios_dias"]], ["Eléctrico (declaración", ["siempre"]], ["UPS / respaldo", ["siempre"]], ["Crew mínimo del proveedor", ["consola_lugar"]], ["Flujo operativo", ["siempre"]], ["Gear frío post-show", ["siempre"]], ["Grabación del show", ["siempre"]], ["Fotografía / video durante", ["siempre"]], ["Hospitality (declaración", ["siempre"]], ["Earphones IEM", ["inear_lugar"]], ["Backline — sin amplificadores", ["backline_lugar"]], ["Reglas de antenas IEM", ["inear_lugar"]]];
+const CUANDO: [string, CondicionClausula[]][] = [
+  ['Alcance de este documento', ['siempre']],
+  ['CONDICIÓN OBLIGATORIA PREVIA', ['siempre']],
+  ['Requerimiento operativo: audio montado', ['siempre']],
+  ['Micrófonos para palabra y programa', ['siempre']],
+  ['Tiempos técnicos', ['siempre']],
+  ['Salidas físicas adicionales', ['consola_lugar']],
+  ['Posición FOH', ['siempre']],
+  ['Backline — batería acústica', ['backline_lugar', 'bateria_acustica']],
+  ['Shield acrílico', ['backline_lugar', 'bateria_acustica']],
+  ['Batería acústica con shield', ['bateria_acustica']],
+  ['Prioridad pastoral', ['siempre']],
+  ['Equipaje de instrumentos', ['avion']],
+  ['Necesidades de viaje por músico', ['avion']],
+  ['Comitiva que viaja', ['viaje']],
+  ['Requerimientos de escenario (superficie)', ['consola_lugar']],
+  ['IEM / Microfonía', ['consola_lugar']],
+  ['Consolas — opciones aceptadas', ['consola_lugar']],
+  ['Operación MON (Packed)', ['consola_nuestra']],
+  ['Evento multi-día', ['varios_dias']],
+  ['Eléctrico (declaración', ['siempre']],
+  ['UPS / respaldo', ['siempre']],
+  ['Crew mínimo del proveedor', ['consola_lugar']],
+  ['Flujo operativo', ['siempre']],
+  ['Gear frío post-show', ['siempre']],
+  ['Grabación del show', ['siempre']],
+  ['Fotografía / video durante', ['siempre']],
+  ['Hospitality (declaración', ['siempre']],
+  ['Earphones IEM', ['inear_lugar']],
+  ['Backline — sin amplificadores', ['backline_lugar']],
+  ['Reglas de antenas IEM', ['inear_lugar']],
+];
 
 /** Las condiciones de una cláusula de Live Planner por el inicio de su título; undefined si no está en la tabla. */
 export function cuandoAplicaLP(titulo: string): CondicionClausula[] | undefined {
@@ -16,7 +47,13 @@ export function cuandoAplicaLP(titulo: string): CondicionClausula[] | undefined 
 export function condicionesResumidasLP(): Clausula[] {
   const c = (n: number, titulo: string, aplica: CondicionClausula[], ...renglones: string[]): Clausula => ({ id: `cd_${n}`, titulo, texto: renglones.join('\n'), aplica });
   return [
-    c(1, 'Qué cubre este rider', ['siempre'], 'Solo la música del ministerio.', 'No incluye el sonido de la palabra ni del altar (predicador, maestros de ceremonia, anuncios), la iluminación ni el video del evento (cámaras, streaming).'),
+    c(
+      1,
+      'Qué cubre este rider',
+      ['siempre'],
+      'Solo la música del ministerio.',
+      'No incluye el sonido de la palabra ni del altar (predicador, maestros de ceremonia, anuncios), la iluminación ni el video del evento (cámaras, streaming).',
+    ),
     c(
       2,
       'Audio listo y tiempos',
@@ -25,7 +62,13 @@ export function condicionesResumidasLP(): Clausula[] {
       'Necesitamos 5 h antes del evento para montar y probar. Los retrasos del montaje se descuentan del soundcheck.',
       'Evento de {dias} días: las 5 h son el primer día; los demás se coordinan con el proveedor.',
     ),
-    c(3, 'Posición de FOH', ['siempre'], 'Al centro de la sala, a 50–70 % del largo, con vista directa al escenario.', 'Espacio de 2 × 1.5 m y 2 circuitos de 20 A a menos de 1 m. Cualquier cambio, avisar 48 h antes.'),
+    c(
+      3,
+      'Posición de FOH',
+      ['siempre'],
+      'Al centro de la sala, a 50–70 % del largo, con vista directa al escenario.',
+      'Espacio de 2 × 1.5 m y 2 circuitos de 20 A a menos de 1 m. Cualquier cambio, avisar 48 h antes.',
+    ),
     c(
       4,
       'Llevamos nuestra consola',

@@ -51,9 +51,30 @@ function caso1(lang: Lang): Ministerio {
   const bat = persona(lang === 'es' ? 'Baterista' : 'Drummer', [['bateria', [0, 1]]], lang);
   const per = persona(lang === 'es' ? 'Percusionista' : 'Percussionist', [['percusion', [1, 2]]], lang);
   const baj = persona(lang === 'es' ? 'Bajista' : 'Bassist', [['bajo', [0, 2]]], lang);
-  const ac1 = persona(lang === 'es' ? 'Acústica 1' : 'Acoustic 1', [['guitarra_acustica', [0]], ['voz', [1]]], lang);
-  const ac2 = persona(lang === 'es' ? 'Acústica 2' : 'Acoustic 2', [['guitarra_acustica', [0]], ['voz', [1]]], lang);
-  const elA = persona(lang === 'es' ? 'Eléctrico A' : 'Electric A', [['guitarra_electrica', [0, 1]], ['voz', [0]]], lang);
+  const ac1 = persona(
+    lang === 'es' ? 'Acústica 1' : 'Acoustic 1',
+    [
+      ['guitarra_acustica', [0]],
+      ['voz', [1]],
+    ],
+    lang,
+  );
+  const ac2 = persona(
+    lang === 'es' ? 'Acústica 2' : 'Acoustic 2',
+    [
+      ['guitarra_acustica', [0]],
+      ['voz', [1]],
+    ],
+    lang,
+  );
+  const elA = persona(
+    lang === 'es' ? 'Eléctrico A' : 'Electric A',
+    [
+      ['guitarra_electrica', [0, 1]],
+      ['voz', [0]],
+    ],
+    lang,
+  );
   const elB = persona(lang === 'es' ? 'Eléctrico B' : 'Electric B', [['guitarra_electrica', [0, 1]]], lang);
   const elC = persona(lang === 'es' ? 'Eléctrico C' : 'Electric C', [['guitarra_electrica', [0, 1]]], lang);
   const tec = persona(lang === 'es' ? 'Tecladista' : 'Keys player', [['teclado', [0, 2]]], lang);
@@ -117,7 +138,14 @@ function caso1(lang: Lang): Ministerio {
 function caso2(lang: Lang): Ministerio {
   const m = ministerioVacio(lang === 'es' ? 'Ministerio chico (caso 2)' : 'Small ministry (case 2)', lang);
   m.descripcion = lang === 'es' ? 'Ejemplo de prueba: dos personas, voz y guitarra.' : 'Test example: two people, vocals and guitar.';
-  const a = persona('Persona A', [['voz', [0]], ['guitarra_acustica', [0, 1]]], lang);
+  const a = persona(
+    'Persona A',
+    [
+      ['voz', [0]],
+      ['guitarra_acustica', [0, 1]],
+    ],
+    lang,
+  );
   const b = persona('Persona B', [['voz', [0]]], lang);
   m.integrantes = [a, b];
   const e1 = eventoVacio(lang === 'es' ? 'Adoración en la parroquia' : 'Worship at the parish');
@@ -144,7 +172,16 @@ function caso2(lang: Lang): Ministerio {
 function caso3(lang: Lang): Ministerio {
   const m = ministerioVacio(lang === 'es' ? 'Solista con pista (caso 3)' : 'Solo artist with tracks (case 3)', lang);
   m.descripcion = lang === 'es' ? 'Ejemplo de prueba: voz, guitarra y pista.' : 'Test example: vocals, guitar and tracks.';
-  const s = persona(lang === 'es' ? 'Solista' : 'Soloist', [['voz', [0]], ['guitarra_acustica', [0]], ['pistas', [0, 1, 2]], ['click', [0, 1]]], lang);
+  const s = persona(
+    lang === 'es' ? 'Solista' : 'Soloist',
+    [
+      ['voz', [0]],
+      ['guitarra_acustica', [0]],
+      ['pistas', [0, 1, 2]],
+      ['click', [0, 1]],
+    ],
+    lang,
+  );
   m.integrantes = [s];
   const base = { pa: 'lugar', consola: 'lugar', microfonos: 'lugar', cajas: 'lugar', backline: 'ministerio' } as const;
   const plot = () => [{ id: uid('el'), tipo: 'persona', etiqueta: s.nombre, x: 45, y: 45, integranteId: s.id }];
@@ -213,7 +250,13 @@ export function eventoListo(min: Ministerio, nombre: string): Evento {
 /** El ministerio de ejemplo con su primer evento, según el tipo de grupo. */
 export function ministerioDeEjemplo(tipo: TipoGrupo, nombre: string, lang: Lang): Ministerio {
   const min = ministerioVacio(nombre, lang);
-  min.integrantes = GRUPOS[tipo].map((g) => persona(g[lang], g.partes.map((p) => [p, [0]] as [TipoParte, number[]]), lang));
+  min.integrantes = GRUPOS[tipo].map((g) =>
+    persona(
+      g[lang],
+      g.partes.map((p) => [p, [0]] as [TipoParte, number[]]),
+      lang,
+    ),
+  );
   min.eventos = [eventoListo(min, lang === 'es' ? 'Mi primer evento' : 'My first event')];
   return min;
 }

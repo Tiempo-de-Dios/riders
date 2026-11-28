@@ -1,0 +1,666 @@
+// Stage plot armado desde el roster del evento (D-067).
+// La app propone; la persona acomoda. Solo se tocan los elementos que la app armó (los que tienen `clave`).
+import { quienesVan, varianteElegida } from './calc';
+import type { AcomodoPersona, ElementoPlot, Evento, Integrante, Ministerio, Participacion, TipoParte } from './model';
+import { uid } from './model';
+import { specDe, specEl } from './plotIconos';
+
+interface Pieza {
+  clave: string;
+  tipo: string;
+  etiqueta: string;
+  x: number;
+  y: number;
+  integranteId: string;
+  /** Giro sugerido (los teclados van girados hacia el centro). */
+  rot?: number;
+  /** Del acomodo que la persona guardó (D-086): la imagen que eligió, si la volteó y su tamaño (D-111). */
+  imagen?: string;
+  voltear?: boolean;
+  escala?: number;
+  /** Versión del acomodo de donde viene (D-114). */
+  firma?: string;
+}
+
+// ---------- Un acomodo por forma de tocar (D-112) ----------
+/** Partes que no cambian lo que ocupa alguien en el escenario: no cuentan para elegir su acomodo. */
+const SIN_LUGAR: TipoParte[] = ['click', 'pistas', 'comunicacion'];
+const conForma = (i: Integrante) => i.partes.filter((p) => p.variantes.length > 1 && !SIN_LUGAR.includes(p.tipo));
+
+/** La combinación de formas de tocar de una persona en un evento (o la de siempre, sin evento). */
+export function claveForma(i: Integrante, part?: Participacion): string {
+  return conForma(i)
+    .map((p) => `${p.id}:${(part ? varianteElegida(p, part) : p.variantes[0])?.id ?? ''}`)
+    .join('|');
+}
+
+/** Todas las combinaciones de formas de tocar de una persona, con su nombre ("Batería acústica + Shakers"). */
+export function formasDe(i: Integrante): { clave: string; nombre: string; variantes: Record<string, string> }[] {
+  let combos: { partes: [string, string][]; nombres: string[] }[] = [{ partes: [], nombres: [] }];
+  for (const p of conForma(i))
+    combos = combos.flatMap((c) => p.variantes.map((v) => ({ partes: [...c.partes, [p.id, v.id] as [string, string]], nombres: [...c.nombres, v.nombre] })));
+  return combos.map((c) => ({ clave: c.partes.map(([a, b]) => `${a}:${b}`).join('|'), nombre: c.nombres.join(' + '), variantes: Object.fromEntries(c.partes) }));
+}
+
+/** El acomodo que guardó para esa forma de tocar (el de antes cuenta como el de su forma de siempre). */
+export function acomodoDe(i: Integrante, clave: string): AcomodoPersona | undefined {
+  return i.acomodos?.[clave] ?? (clave === claveForma(i) ? i.acomodo : undefined);
+}
+
+type Zona = 'bateria' | 'bajo' | 'percusion' | 'teclados' | 'electricas' | 'frente';
+
+interface Perfil {
+  zona: Zona;
+  principal: string; // imagen principal: el instrumento, o el micrófono si solo canta
+  /** Necesita un micrófono además de su imagen principal (quien solo canta ya es su micrófono). */
+  canta: boolean;
+  /** Tiene voz en este evento, toque o no. */
+  voz: boolean;
+  amp: boolean;
+  laptop: boolean;
+  toma: boolean;
+  piso: boolean;
+  /** Su combinación de formas de tocar en este evento: decide qué acomodo suyo se usa (D-112). */
+  forma: string;
+}
+
+/** Qué necesita cada persona en el escenario según lo que toca en este evento. */
+export function perfil(i: Integrante, p: Participacion): Perfil {
+  const v = (tipo: string) => {
+    const parte = i.partes.find((x) => x.tipo === tipo);
+    return parte ? varianteElegida(parte, p) : undefined;
+  };
+  const tiene = (tipo: string) => i.partes.some((x) => x.tipo === tipo);
+  const vb = v('bateria');
+  const nombreVar = (x: ReturnType<typeof v>) => (x?.nombre ?? '').toLowerCase();
+  const necesitaToma = i.partes.some((parte) => (varianteElegida(parte, p)?.necesidades ?? []).some((n) => n.tipo === 'contacto'));
+  const base = {
+    canta: tiene('voz'),
+    voz: tiene('voz'),
+    amp: false,
+    laptop: (v('pistas')?.canales.length ?? 0) > 0 && !nombreVar(v('pistas')).includes('tel'),
+    toma: necesitaToma,
+    piso: p.monitoreo === 'piso',
+    forma: claveForma(i, p),
+  };
+  if (vb) {
+    const n = nombreVar(vb);
+    const principal = n.includes('octapad') ? 'octapad' : vb.canales.some((c) => c.conexion === 'mic') ? 'bateria' : 'bateria_e';
+    return { ...base, zona: 'bateria', principal };
+  }
+  if (tiene('bajo')) return { ...base, zona: 'bajo', principal: 'bajo', amp: nombreVar(v('bajo')).includes('ampli') };
+  if (tiene('percusion')) {
+    const n = nombreVar(v('percusion'));
+    return { ...base, zona: 'percusion', principal: n.includes('caj') ? 'cajon' : n.includes('pad') ? 'pads' : 'percusion' };
+  }
+  if (tiene('teclado')) return { ...base, zona: 'teclados', principal: (v('teclado')?.canales.length ?? 1) > 1 ? 'teclado_doble' : 'teclado' };
+  if (tiene('guitarra_electrica')) {
+    const ve = v('guitarra_electrica');
+    return { ...base, zona: 'electricas', principal: 'guitarra_electrica', amp: !!ve?.canales.some((c) => c.conexion === 'mic') };
+  }
+  if (tiene('guitarra_acustica')) return { ...base, zona: 'frente', principal: 'guitarra_acustica' };
+  if (tiene('otro')) return { ...base, zona: 'frente', principal: 'atril' };
+  // Quien solo canta es su micrófono (D-069: sin imágenes de personas).
+  return { ...base, zona: 'frente', principal: 'mic', canta: false };
+}
+
+// --- Escenario mínimo (D-070) ---
+// Espacio que ocupa cada quien según lo que toca, en m² (medidas comunes de riders).
+const ESPACIO_M2: Record<string, number> = {
+  bateria: 6.25, // 2.5 × 2.5: kit, banco y platillos (el 8×8 pies de muchos riders)
+  bateria_e: 4,
+  octapad: 2,
+  percusion: 4,
+  cajon: 2,
+  pads: 2,
+  teclado: 3, // 2 × 1.5, con base y banco
+  teclado_doble: 4,
+  guitarra_electrica: 3, // 2 × 1.5, con amplificador y pedalera
+  bajo: 3,
+  guitarra_acustica: 2.25,
+  atril: 2,
+  mic: 2, // solo voz
+};
+const M2_MONITOR = 0.5;
+const M2_LAPTOP = 1;
+const PASILLOS = 1.25;
+const MINIMO = { ancho: 3, fondo: 2 };
+
+export interface EscenarioMinimo {
+  /** m² que hacen falta (con pasillos). */
+  m2: number;
+  ancho: number;
+  fondo: number;
+  detalle: { nombre: string; m2: number }[];
+}
+
+/** Escenario mínimo para quien va a este evento, según lo que toca cada quien (D-070). */
+export function escenarioMinimo(min: Ministerio, ev: Evento): EscenarioMinimo | null {
+  const van = quienesVan(min, ev);
+  if (!van.length) return null;
+  let atras = false;
+  let fondoAcomodo = 0;
+  let anchoAcomodo = 0;
+  const detalle = van.map(({ integrante, part }) => {
+    const pf = perfil(integrante, part);
+    if (pf.zona === 'bateria' || pf.zona === 'percusion') atras = true;
+    let m2 = (ESPACIO_M2[pf.principal] ?? 2) + (pf.piso ? M2_MONITOR : 0) + (pf.laptop ? M2_LAPTOP : 0);
+    // D-113: si la persona guardó su acomodo y ocupa más (cosas abiertas o agrandadas), cuenta lo que de verdad ocupa.
+    const ac = ev.id.startsWith('ficha_') ? null : partesDeAcomodo(integrante, pf.forma);
+    if (ac?.length) {
+      const w = Math.max(...ac.map((p) => p.x + p.w));
+      const h = Math.max(...ac.map((p) => p.y + p.h));
+      m2 = Math.max(m2, Math.round(w * h * 100) / 100);
+      fondoAcomodo = Math.max(fondoAcomodo, Math.ceil(h * 2) / 2);
+      // Y lo ancho: un acomodo abierto no cabe en un escenario más angosto que él (D-120).
+      anchoAcomodo = Math.max(anchoAcomodo, Math.ceil(w * 2) / 2);
+    }
+    return { nombre: integrante.nombre, m2 };
+  });
+  const m2 = Math.round(detalle.reduce((s, d) => s + d.m2, 0) * PASILLOS * 10) / 10;
+  if (m2 <= MINIMO.ancho * MINIMO.fondo && fondoAcomodo <= MINIMO.fondo && anchoAcomodo <= MINIMO.ancho) return { m2, ...MINIMO, detalle };
+  const fondo = Math.max(atras ? 4 : 2.5, fondoAcomodo);
+  return { m2, ancho: Math.max(MINIMO.ancho, anchoAcomodo, Math.ceil(m2 / fondo)), fondo, detalle };
+}
+
+/** El escenario que se dibuja: el real del lugar si se sabe, si no el mínimo (D-072). */
+export function escenarioPlot(min: Ministerio, ev: Evento): { ancho: number; fondo: number; real: boolean } | null {
+  const r = ev.escenarioReal;
+  if (r && r.ancho > 0 && r.fondo > 0) return { ancho: r.ancho, fondo: r.fondo, real: true };
+  const e = escenarioMinimo(min, ev);
+  return e ? { ancho: e.ancho, fondo: e.fondo, real: false } : null;
+}
+
+/** ¿El escenario del lugar es más chico que el mínimo que necesita este roster? */
+export function escenarioChico(min: Ministerio, ev: Evento): boolean {
+  const r = ev.escenarioReal;
+  const e = escenarioMinimo(min, ev);
+  return !!(r && e && (r.ancho * r.fondo < e.m2 || r.fondo < e.fondo));
+}
+
+/**
+ * Medidas reales (m) que representa el lienzo del plot (D-072): toma la proporción del escenario,
+ * con medio metro arriba para nombres y controles, y la franja del público abajo (8 %).
+ * Nunca más angosto que 1.6 : 1, para que un escenario chico no quede altísimo.
+ */
+export function dimsPlot(min: Ministerio, ev: Evento): { W: number; H: number } {
+  const e = escenarioPlot(min, ev);
+  if (!e) return { W: 10, H: (10 * 9) / 16 };
+  return lienzo(e.ancho, e.fondo);
+}
+
+/** El lienzo del plot para un escenario de ancho × fondo m: un poco más alto que el escenario (para el público) y de proporción ancha. */
+function lienzo(ancho: number, fondo: number): { W: number; H: number } {
+  const H = (fondo + 0.5) / 0.92;
+  const W = Math.max(ancho, H * 1.6);
+  return { W: Math.round(W * 100) / 100, H: Math.round(H * 100) / 100 };
+}
+
+export const anchoPlot = (min: Ministerio, ev: Evento) => dimsPlot(min, ev).W;
+
+
+// --- Acomodo automático (D-076) ---
+// Se calcula en metros dentro del escenario (x: de izquierda a derecha visto desde el público;
+// y: 0 es el fondo y `fondo` es la orilla del público) y al final se pasa a % del lienzo.
+
+interface Caja {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Una imagen de un grupo, con su lugar relativo a la esquina del grupo. `tipo` vacío = solo ocupa espacio (el nombre). */
+interface Parte extends Caja {
+  k: string;
+  tipo: string;
+  etiqueta?: string;
+  rot?: number;
+  imagen?: string;
+  voltear?: boolean;
+  escala?: number;
+  firma?: string;
+}
+
+/**
+ * El acomodo que la persona guardó en su ficha (D-086), pasado a metros y relativo a su esquina.
+ * Se descartan los textos sueltos (no van a escala). Sin acomodo guardado, null: la app la acomoda sola.
+ */
+/** Una huella corta del acomodo (D-114): cambia en cuanto se mueve, gira, agranda o agrega algo. */
+function firmaDe(a: AcomodoPersona): string {
+  const txt = JSON.stringify([a.escenario, a.elementos.map((e) => [e.tipo, e.imagen, e.x, e.y, e.rot, e.voltear, e.escala, e.etiqueta])]);
+  let h = 5381;
+  for (let k = 0; k < txt.length; k++) h = ((h << 5) + h + txt.charCodeAt(k)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function partesDeAcomodo(i: Integrante, forma: string): Parte[] | null {
+  const a = acomodoDe(i, forma);
+  if (!a?.escenario || !a.elementos.some((e) => e.tipo !== 'texto')) return null;
+  const firma = firmaDe(a);
+  const { ancho, fondo } = a.escenario;
+  const { W, H } = lienzo(ancho, fondo);
+  const L = ((W - ancho) / W) * 50;
+  const T = Math.max(0, 92 - (fondo / H) * 100);
+  const partes: Parte[] = a.elementos
+    .filter((e) => e.tipo !== 'texto')
+    .map((e) => {
+      const sp = specDe(e.tipo, e.imagen, W, H);
+      const esc = e.escala ?? 1;
+      const k = e.clave?.startsWith(`${i.id}:`) ? e.clave.slice(i.id.length + 1) : `ac_${e.id}`;
+      return {
+        k,
+        tipo: e.tipo,
+        imagen: e.imagen,
+        voltear: e.voltear,
+        rot: e.rot,
+        escala: e.escala,
+        firma,
+        etiqueta: k === 'main' ? i.nombre : e.etiqueta,
+        x: ((e.x - L) / 100) * W,
+        y: ((e.y - T) / 100) * H,
+        w: (sp.w * esc * W) / 100,
+        h: (sp.h * esc * H) / 100,
+      };
+    });
+  const x0 = Math.min(...partes.map((p) => p.x));
+  const y0 = Math.min(...partes.map((p) => p.y));
+  for (const p of partes) {
+    p.x -= x0;
+    p.y -= y0;
+  }
+  return partes;
+}
+
+interface Grupo {
+  integrante: Integrante;
+  pf: Perfil;
+  partes: Parte[];
+  w: number;
+  h: number;
+  /** Alto de las imágenes (sin nombre ni monitor): la línea donde quedan las bases. */
+  base: number;
+  /** Caja de la imagen principal, relativa al grupo. */
+  main: Caja;
+  /** Viene del acomodo de su ficha: ya trae amplificador, mesa y tomas donde los quiso. */
+  deAcomodo?: boolean;
+}
+
+type Lado = 'izq' | 'der' | 'centro';
+const MARGEN = 0.12; // m libres junto a las orillas del escenario
+const PASO = 0.2; // m por intento al buscar un lugar libre
+
+const seEnciman = (a: Caja, b: Caja, aire = 0.04) => a.x < b.x + b.w + aire && b.x < a.x + a.w + aire && a.y < b.y + b.h + aire && b.y < a.y + a.h + aire;
+
+/**
+ * Posiciones sugeridas como Memo arma un escenario (D-076, D-077), con el público abajo:
+ * - atrás a la izquierda, la batería, con el bajo junto a ella; atrás a la derecha, la percusión, con los teclados junto a ella;
+ * - al frente y al centro, quien dirige (voz con guitarra, o la primera voz); a sus lados, las voces y luego las guitarras,
+ *   repartidas parejo: la misma cantidad a cada lado;
+ * - a los flancos, las guitarras eléctricas, una a cada lado, con su amplificador detrás;
+ * - el monitor de piso, frente a cada quien (el de la batería, a un lado del kit);
+ * - nada se encima: si un lugar está ocupado, se busca el libre más cercano.
+ * Todo va a escala real (D-069). La persona puede mover lo que quiera después.
+ */
+export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
+  const esc = escenarioPlot(min, ev);
+  if (!esc) return [];
+  const { ancho, fondo } = esc;
+  const { W, H } = dimsPlot(min, ev);
+  const van = quienesVan(min, ev).map(({ integrante, part }) => ({ integrante, pf: perfil(integrante, part) }));
+  const porZona = (z: Zona) => van.filter((x) => x.pf.zona === z);
+  /** Tamaño real de una imagen, en metros. */
+  const m = (tipo: string): { w: number; h: number } => {
+    const sp = specDe(tipo, undefined, W, H);
+    return { w: (sp.w * W) / 100, h: (sp.h * H) / 100 };
+  };
+  const mic = m('mic');
+  const mon = m('monitor');
+  const ETQ = 0.05 * H; // alto del nombre bajo la imagen principal
+  const anchoNombre = (nombre: string) => ((nombre.length * 0.75 + 2) * W) / 100;
+
+  /** Arma el grupo de una persona: imagen principal, micrófono, nombre y monitor. */
+  const armar = (integrante: Integrante, pf: Perfil, lado: Lado): Grupo => {
+    // Si la persona guardó cómo acomoda sus cosas (D-086), su grupo es ese acomodo, tal cual.
+    // En el escenario de su propia ficha (ev.id "ficha_…") no: ahí se está acomodando.
+    const ac = ev.id.startsWith('ficha_') ? null : partesDeAcomodo(integrante, pf.forma);
+    if (ac) {
+      const mainA = ac.find((p) => p.k === 'main') ?? ac[0];
+      const baseA = Math.max(...ac.map((p) => p.y + p.h));
+      const partesA: Parte[] = [...ac, { k: 'nombre', tipo: '', x: mainA.x, y: mainA.y + mainA.h, w: mainA.w, h: ETQ }];
+      // El monitor de piso depende del evento, no de la ficha: se agrega si este evento lo usa y el acomodo no lo trae.
+      if (pf.piso && !ac.some((p) => p.tipo === 'monitor')) {
+        if (pf.zona === 'bateria') partesA.push({ k: 'mon', tipo: 'monitor', x: mainA.x - mon.w - 0.1, y: baseA - mon.h, w: mon.w, h: mon.h });
+        else partesA.push({ k: 'mon', tipo: 'monitor', x: mainA.x + mainA.w / 2 - mon.w / 2, y: baseA + ETQ, w: mon.w, h: mon.h });
+      }
+      const x0 = Math.min(...partesA.map((p) => p.x));
+      for (const p of partesA) p.x -= x0;
+      return {
+        integrante,
+        pf,
+        partes: partesA,
+        w: Math.max(...partesA.map((p) => p.x + p.w)),
+        h: Math.max(...partesA.map((p) => p.y + p.h)),
+        base: baseA,
+        main: { x: mainA.x - x0, y: mainA.y, w: mainA.w, h: mainA.h },
+        deAcomodo: true,
+      };
+    }
+    const pm = m(pf.principal);
+    const base = Math.max(pm.h, pf.canta ? mic.h : 0);
+    const partes: Parte[] = [];
+    // El micrófono va al lado que mira al centro del escenario.
+    const micIzq = pf.canta && lado === 'der';
+    const xMain = micIzq ? mic.w + 0.04 : 0;
+    const rot = pf.zona === 'teclados' ? (lado === 'der' ? 14 : -14) : undefined;
+    partes.push({ k: 'main', tipo: pf.principal, x: xMain, y: base - pm.h, w: pm.w, h: pm.h, etiqueta: integrante.nombre, rot });
+    if (pf.canta) partes.push({ k: 'mic', tipo: 'mic', x: micIzq ? 0 : pm.w + 0.04, y: base - mic.h, w: mic.w, h: mic.h });
+    const wn = Math.max(pm.w, anchoNombre(integrante.nombre));
+    partes.push({ k: 'nombre', tipo: '', x: xMain + pm.w / 2 - wn / 2, y: base, w: wn, h: ETQ });
+    if (pf.piso) {
+      // El monitor de la batería va a un lado del kit; el de los demás, frente a ellos.
+      if (pf.zona === 'bateria') partes.push({ k: 'mon', tipo: 'monitor', x: xMain - mon.w - 0.1, y: base - mon.h, w: mon.w, h: mon.h });
+      else partes.push({ k: 'mon', tipo: 'monitor', x: xMain + pm.w / 2 - mon.w / 2, y: base + ETQ, w: mon.w, h: mon.h });
+    }
+    const x0 = Math.min(...partes.map((p) => p.x));
+    for (const p of partes) p.x -= x0;
+    const mainP = partes[0];
+    return {
+      integrante,
+      pf,
+      partes,
+      w: Math.max(...partes.map((p) => p.x + p.w)),
+      h: Math.max(...partes.map((p) => p.y + p.h)),
+      base,
+      main: { x: mainP.x, y: mainP.y, w: mainP.w, h: mainP.h },
+    };
+  };
+
+  const piezas: Pieza[] = [];
+  const L = ((W - ancho) / W) * 50;
+  const T = Math.max(0, 92 - (fondo / H) * 100);
+  /**
+   * Lo que ya está fijo en el escenario cuenta como ocupado desde el principio (D-113):
+   * lo que se movió a mano y lo que se agregó a mano. Así, si cambia el acomodo de alguien,
+   * su grupo busca lugar alrededor de eso en vez de quedar encima. `dueno`: de quién es (su grupo no se esquiva a sí mismo).
+   */
+  const ocupado: (Caja & { dueno?: string; fijo?: boolean })[] = ev.plot
+    .filter((e) => e.tipo !== 'texto' && (e.movido || !e.clave))
+    .map((e) => {
+      const s = specEl(e, W, H);
+      // Con su nombre debajo, para que nada lo tape.
+      const nombre = e.etiqueta.trim() ? 0.05 * H : 0;
+      const w = (s.w * W) / 100;
+      const wNombre = e.etiqueta.trim() ? Math.max(w, ((e.etiqueta.length * 0.75 + 2) * W) / 100) : w;
+      return { fijo: true, dueno: e.clave?.split(':')[0] ?? e.integranteId, x: ((e.x - L) / 100) * W - (wNombre - w) / 2, y: ((e.y - T) / 100) * H, w: wNombre, h: (s.h * H) / 100 + nombre };
+    });
+  const cajasDe = (partes: Parte[], x: number, y: number): Caja[] => partes.map((p) => ({ x: x + p.x, y: y + p.y, w: p.w, h: p.h }));
+  const cabe = (cajas: Caja[], dueno?: string) =>
+    cajas.every(
+      (c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= ancho + 0.001 && c.y + c.h <= fondo + 0.001 && !ocupado.some((o) => !(o.fijo && dueno && o.dueno === dueno) && seEnciman(c, o)),
+    );
+
+  /**
+   * Pone un conjunto de imágenes lo más cerca posible de (x, y): prueba ese lugar y luego se va
+   * alejando por las direcciones dadas hasta hallar uno libre. Si no hay, se queda donde cabe mejor.
+   */
+  const colocar = (integrante: Integrante, partes: Parte[], x: number, y: number, dirs: [number, number][]): { x: number; y: number } => {
+    const candidatos: [number, number][] = [[0, 0]];
+    for (let n = 1; n <= 30; n++) for (const [dx, dy] of dirs) candidatos.push([dx * n * PASO, dy * n * PASO]);
+    for (let a = 0; a < dirs.length; a++)
+      for (let b = a + 1; b < dirs.length; b++)
+        for (let n = 1; n <= 12; n++) for (let k = 1; k <= 12; k++) candidatos.push([(dirs[a][0] * n + dirs[b][0] * k) * PASO, (dirs[a][1] * n + dirs[b][1] * k) * PASO]);
+    candidatos.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - (Math.abs(q[0]) + Math.abs(q[1])));
+    const wG = Math.max(...partes.map((p) => p.x + p.w));
+    const hG = Math.max(...partes.map((p) => p.y + p.h));
+    let fx = Math.max(0, Math.min(ancho - wG, x));
+    let fy = Math.max(0, Math.min(fondo - hG, y));
+    let hallado = false;
+    for (const [dx, dy] of candidatos)
+      if (cabe(cajasDe(partes, x + dx, y + dy), integrante.id)) {
+        fx = x + dx;
+        fy = y + dy;
+        hallado = true;
+        break;
+      }
+    // D-113: si cerca no hay lugar, se busca en todo el escenario, del más cercano al más lejano;
+    // y si de plano no cabe, donde se encime lo menos posible (nunca encima a ciegas).
+    if (!hallado) {
+      const lugares: [number, number][] = [];
+      for (let gx = 0; gx <= Math.max(0, ancho - wG) + 0.001; gx += PASO / 2) for (let gy = 0; gy <= Math.max(0, fondo - hG) + 0.001; gy += PASO / 2) lugares.push([gx, gy]);
+      lugares.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y));
+      const libre = lugares.find(([gx, gy]) => cabe(cajasDe(partes, gx, gy), integrante.id));
+      if (libre) [fx, fy] = libre;
+      else {
+        const choque = (gx: number, gy: number) =>
+          cajasDe(partes, gx, gy).reduce(
+            (t, c) =>
+              t +
+              ocupado
+                .filter((o) => !(o.fijo && o.dueno === integrante.id))
+                .reduce((u, o) => u + Math.max(0, Math.min(c.x + c.w, o.x + o.w) - Math.max(c.x, o.x)) * Math.max(0, Math.min(c.y + c.h, o.y + o.h) - Math.max(c.y, o.y)), 0),
+            0,
+          );
+        let mejor = Infinity;
+        for (const [gx, gy] of lugares) {
+          const v = choque(gx, gy) + Math.hypot(gx - x, gy - y) * 0.001;
+          if (v < mejor) {
+            mejor = v;
+            [fx, fy] = [gx, gy];
+          }
+        }
+      }
+    }
+    ocupado.push(...cajasDe(partes, fx, fy));
+    for (const p of partes)
+      if (p.tipo) {
+        const sp0 = specDe(p.tipo, p.imagen, W, H);
+        const sp = { w: sp0.w * (p.escala ?? 1), h: sp0.h * (p.escala ?? 1) };
+        piezas.push({
+          clave: `${integrante.id}:${p.k}`,
+          tipo: p.tipo,
+          etiqueta: p.etiqueta ?? '',
+          integranteId: integrante.id,
+          x: clamp(L + ((fx + p.x) / W) * 100, 0, 100 - sp.w),
+          y: clamp(T + ((fy + p.y) / H) * 100, 0, 92 - sp.h),
+          rot: p.rot,
+          imagen: p.imagen,
+          voltear: p.voltear,
+          escala: p.escala,
+          firma: p.firma,
+        });
+      }
+    return { x: fx, y: fy };
+  };
+  const suelto = (integrante: Integrante, k: string, tipo: string, x: number, y: number, dirs: [number, number][]) =>
+    colocar(integrante, [{ k, tipo, x: 0, y: 0, ...m(tipo) }], x, y, dirs);
+
+  const IZQ: [number, number] = [-1, 0];
+  const DER: [number, number] = [1, 0];
+  const FONDO: [number, number] = [0, -1];
+  const FRENTE: [number, number] = [0, 1];
+  const lugares = new Map<string, { g: Grupo; x: number; y: number; lado: Lado }>();
+  const poner = (g: Grupo, x: number, y: number, lado: Lado, dirs: [number, number][]) => {
+    const en = colocar(g.integrante, g.partes, x, y, dirs);
+    lugares.set(g.integrante.id, { g, ...en, lado });
+  };
+
+  // 1. Atrás a la izquierda: la batería. Atrás a la derecha: la percusión.
+  const ESQUINA = 0.3; // m entre la orilla del escenario y lo que va en las esquinas de atrás
+  let atrasIzq = ESQUINA; // hasta dónde está ocupada la línea de atrás, viniendo desde la izquierda
+  let atrasDer = ancho - ESQUINA; // y viniendo desde la derecha
+  for (const { integrante, pf } of porZona('bateria')) {
+    const g = armar(integrante, pf, 'izq');
+    poner(g, atrasIzq, MARGEN, 'izq', [DER, FRENTE]);
+    atrasIzq = lugares.get(integrante.id)!.x + g.w + 0.3;
+  }
+  for (const { integrante, pf } of porZona('percusion')) {
+    const g = armar(integrante, pf, 'der');
+    poner(g, atrasDer - g.w, MARGEN, 'der', [IZQ, FRENTE]);
+    atrasDer = lugares.get(integrante.id)!.x - 0.3;
+  }
+
+  // 2. Al frente: quien dirige al centro y las demás voces a sus lados, juntas.
+  const frente = porZona('frente');
+  const lider = frente.find((f) => f.pf.voz && f.pf.principal === 'guitarra_acustica') ?? frente.find((f) => f.pf.principal === 'mic') ?? frente[0];
+  // Reparto parejo: primero las voces y luego quienes tocan, alternando derecha e izquierda con una sola cuenta,
+  // para que cada lado quede con la misma cantidad de voces y de guitarras (o una de diferencia).
+  let fila = lider ? [lider] : [];
+  const demas = frente.filter((f) => f !== lider);
+  [...demas.filter((f) => f.pf.principal === 'mic'), ...demas.filter((f) => f.pf.principal !== 'mic')].forEach((f, k) => {
+    if (k % 2 === 0) fila.push(f);
+    else fila.unshift(f);
+  });
+  const hayPisoFrente = frente.some((f) => f.pf.piso);
+  const debajo = ETQ + (hayPisoFrente ? mon.h + 0.05 : 0);
+  const lineaFrente = fondo - MARGEN - debajo; // donde quedan las bases de los micrófonos del frente
+  const libre = ancho - 2 * MARGEN;
+  const HUECO_MIN = 0.25;
+  const HUECO_MAX = 0.7;
+  const grupoDe = new Map(fila.map((f) => [f, armar(f.integrante, f.pf, 'centro')]));
+  const anchoFila = (f: typeof fila) => f.reduce((a, x) => a + grupoDe.get(x)!.w, 0) + HUECO_MIN * Math.max(0, f.length - 1);
+  // Si no caben en una línea, las voces de las orillas pasan a una segunda línea, detrás.
+  const segunda: typeof fila = [];
+  let porDerecha = true;
+  while (anchoFila(fila) > libre && fila.some((f) => f !== lider && f.pf.principal === 'mic')) {
+    const orden = porDerecha ? [...fila].reverse() : fila;
+    const sale = orden.find((f) => f !== lider && f.pf.principal === 'mic')!;
+    fila = fila.filter((f) => f !== sale);
+    if (porDerecha) segunda.push(sale);
+    else segunda.unshift(sale);
+    porDerecha = !porDerecha;
+  }
+  const ponerFila = (f: typeof fila, linea: number) => {
+    const suma = f.reduce((a, x) => a + grupoDe.get(x)!.w, 0);
+    const hueco = f.length > 1 ? Math.max(HUECO_MIN, Math.min(HUECO_MAX, (libre - suma) / (f.length - 1))) : 0;
+    let x = Math.max(MARGEN, ancho / 2 - (suma + hueco * (f.length - 1)) / 2);
+    let arriba = linea;
+    for (const quien of f) {
+      const g = grupoDe.get(quien)!;
+      poner(g, x, linea - g.base, 'centro', [FONDO, IZQ, DER]);
+      arriba = Math.min(arriba, linea - g.base);
+      x += g.w + hueco;
+    }
+    return arriba;
+  };
+  const topeFrente = ponerFila(fila, lineaFrente);
+  if (segunda.length) ponerFila(segunda, topeFrente - 0.15 - debajo);
+
+  // 3. El bajo, atrás junto a la batería (la sección rítmica junta), hacia el centro.
+  for (const { integrante, pf } of porZona('bajo')) {
+    const g = armar(integrante, pf, 'izq');
+    poner(g, atrasIzq, MARGEN + 0.25, 'izq', [DER, FRENTE]);
+    atrasIzq = lugares.get(integrante.id)!.x + g.w + 0.3;
+  }
+  // 4. Los teclados, atrás junto a la percusión, girados hacia el centro.
+  for (const { integrante, pf } of porZona('teclados')) {
+    const g = armar(integrante, pf, 'der');
+    poner(g, atrasDer - g.w, MARGEN + 0.1, 'der', [IZQ, FRENTE]);
+    atrasDer = lugares.get(integrante.id)!.x - 0.3;
+  }
+  // 5. Las guitarras eléctricas, a los flancos y un poco atrás de las voces: una a la derecha, una a la izquierda…
+  const carga = { izq: 0, der: 0 };
+  porZona('electricas').forEach(({ integrante, pf }, k) => {
+    const lado: 'izq' | 'der' = k % 2 === 0 ? 'der' : 'izq';
+    const g = armar(integrante, pf, lado);
+    const x = lado === 'izq' ? MARGEN + carga.izq : ancho - MARGEN - carga.der - g.w;
+    poner(g, x, lineaFrente - 0.35 - g.base, lado, [FONDO, lado === 'izq' ? DER : IZQ]);
+    carga[lado] += g.w + 0.3;
+  });
+
+  // 6. Amplificadores: el de guitarra, detrás de quien lo usa; el del bajo, a su lado. Mesas de laptop y tomas, junto a su dueño.
+  for (const { g, x, y, lado } of lugares.values()) {
+    if (g.deAcomodo) continue;
+    const { integrante, pf } = g;
+    const afuera = lado === 'izq' ? IZQ : DER;
+    const adentro = lado === 'izq' ? DER : IZQ;
+    if (pf.amp) {
+      const a = m('amplificador');
+      if (pf.zona === 'bajo') suelto(integrante, 'amp', 'amplificador', x + g.w + 0.15, y, [DER, FRENTE, FONDO]);
+      else suelto(integrante, 'amp', 'amplificador', x + g.main.x + g.main.w / 2 - a.w / 2, Math.max(MARGEN, y + g.main.y - a.h - 0.15), [FONDO, afuera, adentro]);
+    }
+    if (pf.laptop) {
+      const mesa = m('mesa_laptop');
+      const xm = lado === 'izq' ? x - mesa.w - 0.15 : x + g.w + 0.15;
+      suelto(integrante, 'laptop', 'mesa_laptop', xm, y + g.main.y, [afuera, FONDO, adentro, FRENTE]);
+    }
+    if (pf.toma) {
+      const t = m('toma');
+      const xt = lado === 'izq' ? x + g.main.x - t.w - 0.05 : x + g.main.x + g.main.w + 0.05;
+      suelto(integrante, 'toma', 'toma', xt, y + g.main.y, [FONDO, afuera, adentro, FRENTE]);
+    }
+  }
+  return piezas;
+}
+
+const clamp = (v: number, a: number, b: number) => Math.round(Math.max(a, Math.min(b, v)) * 10) / 10;
+
+/** ¿Este plot lo lleva la app? Vacío, o con algo armado por ella. Un plot viejo hecho a mano no se toca solo. */
+export const plotAutomatico = (ev: Evento) => ev.plot.length === 0 || ev.plot.some((e) => e.clave);
+
+/**
+ * Sincroniza el plot con el roster del evento:
+ * - agrega lo que falta de quien va (en su posición sugerida);
+ * - quita lo armado por la app para quien ya no va o ya no lo necesita;
+ * - respeta posiciones movidas a mano, lo agregado a mano y lo que se quitó a mano (plotOmitidos).
+ * `desdeCero` borra todo y lo vuelve a armar.
+ */
+export function sincronizarPlot(min: Ministerio, ev: Evento, desdeCero = false): void {
+  if (desdeCero) {
+    ev.plot = [];
+    ev.plotOmitidos = [];
+  }
+  const omitidos = new Set(ev.plotOmitidos ?? []);
+  const sugeridas = piezasSugeridas(min, ev).filter((p) => !omitidos.has(p.clave));
+  const actuales = new Map(ev.plot.filter((e) => e.clave).map((e) => [e.clave!, e]));
+  const nuevas: ElementoPlot[] = [];
+  for (const p of sugeridas) {
+    const ya = actuales.get(p.clave);
+    if (ya) {
+      ya.tipo = p.tipo; // si cambió la forma de tocar (ej. acústica → octapad), cambia la imagen en su lugar
+      if (p.etiqueta) ya.etiqueta = p.etiqueta;
+      if (p.firma !== undefined) {
+        // Viene del acomodo de su ficha (D-086, D-114): imagen, volteo, giro y tamaño tal cual, también si se quitaron.
+        // Si su acomodo cambió desde que se puso, manda el acomodo nuevo aunque en el evento se haya movido a mano.
+        if (ya.firmaAcomodo !== p.firma) {
+          delete ya.movido;
+          ya.firmaAcomodo = p.firma;
+        }
+        for (const k of ['imagen', 'voltear', 'escala'] as const) {
+          if (p[k] === undefined || p[k] === false) delete ya[k];
+          else (ya as unknown as Record<string, unknown>)[k] = p[k];
+        }
+      } else {
+        // Ya no viene de un acomodo (se borró): lo que puso el acomodo se quita; lo movido a mano en el evento se respeta.
+        if (ya.firmaAcomodo) {
+          delete ya.firmaAcomodo;
+          delete ya.escala;
+        }
+        if (p.imagen !== undefined) ya.imagen = p.imagen;
+        if (p.voltear !== undefined) ya.voltear = p.voltear;
+      }
+      // Lo que no se ha movido a mano se reacomoda con el roster nuevo; lo movido se respeta.
+      if (!ya.movido) {
+        ya.x = p.x;
+        ya.y = p.y;
+        if (p.rot === undefined) delete ya.rot;
+        else ya.rot = p.rot;
+      }
+      actuales.delete(p.clave);
+    } else {
+      // El id sale de su clave para que sea el mismo cada vez que se arma (D-118): así, en la ficha, lo que se arrastra
+      // antes de guardar el acomodo es la misma imagen que se guarda, y no se pierde el primer movimiento.
+      const fijo = `el_${p.clave}`;
+      const id = ev.plot.some((e) => e.id === fijo) || nuevas.some((e) => e.id === fijo) ? uid('el') : fijo;
+      const el: ElementoPlot = { id, tipo: p.tipo, etiqueta: p.etiqueta, x: p.x, y: p.y, integranteId: p.integranteId, clave: p.clave };
+      if (p.rot !== undefined) el.rot = p.rot;
+      if (p.imagen !== undefined) el.imagen = p.imagen;
+      if (p.voltear) el.voltear = true;
+      if (p.escala !== undefined) el.escala = p.escala;
+      if (p.firma !== undefined) el.firmaAcomodo = p.firma;
+      nuevas.push(el);
+    }
+  }
+  const sobran = new Set(actuales.keys());
+  ev.plot = [...ev.plot.filter((e) => !(e.clave && sobran.has(e.clave))), ...nuevas];
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Evento en Pro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a}
+a{color:#1a1a1a}a:hover{color:#000}
+td,th{padding:8px 10px;border-bottom:1px solid #e0e0e0;text-align:left;font-size:13px}
+th{font-size:11px;letter-spacing:0.04em;color:#595959;font-weight:600;background:#f7f7f7}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #ffffff; display: flex;">
+  <nav aria-label="Secciones" style="width: 200px; border-right: 1px solid #c8c8c8; padding: 20px 16px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
+    <span style="font-weight: 700; font-size: 18px; margin-bottom: 12px;">Riders</span>
+    <span style="font-size: 12px; color: #595959; letter-spacing: 0.04em;">KAYROS</span>
+    <a href="Pro-Roster.dc.html" style="padding: 10px 12px; border-radius: 6px; text-decoration: none; font-size: 14px;">Roster</a>
+    <a href="Pro-Evento.dc.html" style="padding: 10px 12px; border-radius: 6px; background: #1a1a1a; color: #fff; text-decoration: none; font-size: 14px;">Eventos</a>
+    <a href="Rider-Publico.dc.html" style="padding: 10px 12px; border-radius: 6px; text-decoration: none; font-size: 14px;">Riders emitidos</a>
+  </nav>
+  <div style="flex: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <h1 style="margin: 0; font-size: 24px;">Evento 2 · el lugar pone todo</h1>
+        <span style="font-size: 13px; color: #595959;">Partió de "Evento 1 · Kayros lleva su equipo" · cambiaste 4 cosas</span>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <a href="StagePlot.dc.html" style="padding: 10px 14px; border: 1px solid #1a1a1a; border-radius: 6px; text-decoration: none; font-size: 14px;">Stage plot</a>
+        <a href="Rider-Publico.dc.html" style="padding: 10px 14px; background: #1a1a1a; color: #fff; border-radius: 6px; text-decoration: none; font-size: 14px;">Revisar y emitir</a>
+      </div>
+    </div>
+    <div style="display: flex; gap: 20px; flex: 1; min-height: 0;">
+      <div style="flex: 3; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+        <div style="border: 1px solid #c8c8c8; border-radius: 8px; overflow: auto;">
+          <table style="border-collapse: collapse; width: 100%;">
+            <thead><tr><th>VA</th><th>INTEGRANTE</th><th>VARIANTE EN ESTE EVENTO</th><th>MONITOREO</th><th>CAMBIÓ</th></tr></thead>
+            <tbody>
+              <tr><td><input type="checkbox" checked aria-label="Baterista va"></td><td>Baterista</td><td>Acústica (antes: octapad)</td><td>In-ear del lugar</td><td>Sí</td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Percusionista va"></td><td>Percusionista</td><td>Shakers estéreo, sin pads</td><td>In-ear del lugar</td><td>Sí</td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Bajista va"></td><td>Bajista</td><td>Directo, sin bajo sintetizado</td><td>In-ear del lugar</td><td></td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Acústica 1 va"></td><td>Acústica 1</td><td>Guitarra + voz</td><td>In-ear del lugar</td><td></td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Acústica 2 va"></td><td>Acústica 2</td><td>Guitarra + voz</td><td>In-ear del lugar</td><td></td></tr>
+              <tr><td><input type="checkbox" aria-label="Eléctrico A va"></td><td style="color: #595959;">Eléctrico A (canta)</td><td style="color: #595959;">No va: su guitarra y su voz salen del input list</td><td></td><td>Sí</td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Eléctrico B va"></td><td>Eléctrico B</td><td>Estéreo</td><td>In-ear del lugar</td><td></td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Eléctrico C va"></td><td>Eléctrico C</td><td>Estéreo</td><td>In-ear del lugar</td><td>Sí</td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Tecladista va"></td><td>Tecladista</td><td>Keys + Synth</td><td>In-ear del lugar</td><td></td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Voz 1 va"></td><td>Voz 1</td><td>Inalámbrica</td><td>In-ear del lugar</td><td></td></tr>
+              <tr><td><input type="checkbox" checked aria-label="Voz 2 va"></td><td>Voz 2</td><td>Inalámbrica</td><td>In-ear del lugar</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em;">CONSOLAS ACEPTABLES · EL PROVEEDOR RESPONDE EN SU CONTRARIDER</span>
+          <label style="display: flex; gap: 8px; align-items: center; font-size: 14px;"><input type="checkbox" checked> Consola de sala + consola de monitores</label>
+          <label style="display: flex; gap: 8px; align-items: center; font-size: 14px;"><input type="checkbox" checked> Una sola consola que hace sala y monitores</label>
+        </div>
+      </div>
+      <aside style="flex: 2; min-width: 0; background: #f1f1f1; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em;">SE CALCULA SOLO</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+          <div style="background: #fff; border-radius: 6px; padding: 12px; display: flex; flex-direction: column;"><strong style="font-size: 26px;">25</strong><span style="font-size: 12px; color: #595959;">canales de entrada</span></div>
+          <div style="background: #fff; border-radius: 6px; padding: 12px; display: flex; flex-direction: column;"><strong style="font-size: 26px;">20</strong><span style="font-size: 12px; color: #595959;">salidas (10 mezclas estéreo)</span></div>
+          <div style="background: #fff; border-radius: 6px; padding: 12px; display: flex; flex-direction: column;"><strong style="font-size: 26px;">14</strong><span style="font-size: 12px; color: #595959;">micrófonos</span></div>
+          <div style="background: #fff; border-radius: 6px; padding: 12px; display: flex; flex-direction: column;"><strong style="font-size: 26px;">7</strong><span style="font-size: 12px; color: #595959;">cajas directas o entradas de instrumento</span></div>
+        </div>
+        <span style="font-size: 13px; line-height: 1.5;">Una mezcla de in-ear por persona, no por rol. Si cambia el roster, todo se recalcula.</span>
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em; margin-top: 6px;">QUIÉN PONE QUÉ</span>
+        <span style="font-size: 13px; line-height: 1.5;">PA, consolas, stagebox, micrófonos, cajas directas, in-ear y batería: <strong>el lugar</strong>. Instrumentos: nosotros.</span>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

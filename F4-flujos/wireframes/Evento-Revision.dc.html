@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Revisión y emisión</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a}
+a{color:#1a1a1a}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; display: flex; flex-direction: column;">
+  <div style="padding: 16px 20px; border-bottom: 1px solid #c8c8c8; display: flex; flex-direction: column; gap: 8px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; gap: 8px;">
+      <span style="color: #595959;">Retiro en casa de retiros</span>
+      <a href="Ayuda-Guiada.dc.html" style="border: 1px solid #1a1a1a; border-radius: 999px; padding: 6px 10px; text-decoration: none;">¿Necesitas ayuda?</a>
+    </div>
+  </div>
+  <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px; flex-grow: 1;">
+    <h1 style="margin: 0; font-size: 22px;">Revisión antes de emitir</h1>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em;">2 AVISOS · NO BLOQUEAN</span>
+      <div style="border: 2px solid #1a1a1a; border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <span style="font-size: 14px; line-height: 1.4;">Persona B no aparece en el stage plot.</span>
+        <a href="StagePlot.dc.html" style="font-size: 14px; white-space: nowrap;">Ir al plot</a>
+      </div>
+      <div style="border: 2px solid #1a1a1a; border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <span style="font-size: 14px; line-height: 1.4;">Falta el contacto para el día del evento.</span>
+        <a href="Evento-QuienPone.dc.html" style="font-size: 14px; white-space: nowrap;">Agregar</a>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em;">EL DOCUMENTO LLEVA</span>
+      <div style="border: 1px solid #c8c8c8; border-radius: 8px; display: flex; flex-direction: column;">
+        <span style="padding: 10px 12px; border-bottom: 1px solid #e0e0e0; font-size: 14px;">Quiénes somos, contacto y alcance</span>
+        <span style="padding: 10px 12px; border-bottom: 1px solid #e0e0e0; font-size: 14px;">Quiénes van: 2 personas</span>
+        <span style="padding: 10px 12px; border-bottom: 1px solid #e0e0e0; font-size: 14px;">Lo que pedimos al lugar</span>
+        <span style="padding: 10px 12px; border-bottom: 1px solid #e0e0e0; font-size: 14px;">Input list: 3 canales · Output list: 2 mezclas</span>
+        <span style="padding: 10px 12px; border-bottom: 1px solid #e0e0e0; font-size: 14px;">Stage plot</span>
+        <span style="padding: 10px 12px; font-size: 14px;">Horarios y hospitalidad</span>
+      </div>
+      <a href="Rider-Publico.dc.html" style="font-size: 14px;">Ver vista previa completa</a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <label for="idioma" style="font-size: 13px; color: #595959;">Idioma del documento</label>
+      <select id="idioma" style="font: inherit; font-size: 15px; padding: 10px; border: 1px solid #8a8a8a; border-radius: 8px; min-height: 44px;"><option>Español</option><option>English</option></select>
+    </div>
+  </div>
+  <div style="padding: 16px 20px 24px; border-top: 1px solid #c8c8c8; display: flex; flex-direction: column; gap: 8px;">
+    <a href="Rider-Publico.dc.html" style="display: flex; justify-content: center; align-items: center; min-height: 48px; background: #1a1a1a; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600;">Emitir versión 1</a>
+    <span style="font-size: 12px; color: #595959; text-align: center;">Se comparte como link (sin cuenta) y PDF</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ayuda guiada</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a}
+a{color:#1a1a1a}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; display: flex; flex-direction: column;">
+  <div style="padding: 16px 20px; border-bottom: 1px solid #c8c8c8; display: flex; flex-direction: column; gap: 8px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+      <span style="font-weight: 700; letter-spacing: 0.04em;">AYUDA · PERSONA A</span>
+      <a href="Sencillo-Roster.dc.html">Salir de la ayuda</a>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #595959;"><span>Te preguntamos una cosa a la vez</span><span>Paso 3 de 5</span></div>
+    <div style="height: 6px; background: #e6e6e6; border-radius: 3px;">
+      <div style="width: 60%; height: 6px; background: #1a1a1a; border-radius: 3px;"></div>
+    </div>
+  </div>
+  <div style="padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; flex-grow: 1;">
+    <h1 style="margin: 0; font-size: 22px; line-height: 1.3;">¿La guitarra de Persona A se conecta con cable?</h1>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <label style="display: flex; gap: 12px; align-items: center; border: 2px solid #1a1a1a; border-radius: 8px; padding: 14px; min-height: 44px; box-sizing: border-box;">
+        <input type="radio" name="conecta" checked>
+        <span style="display: flex; flex-direction: column; gap: 2px;"><strong style="font-size: 15px;">Sí, es electroacústica</strong><span style="font-size: 13px; color: #595959;">Tiene una entrada para cable</span></span>
+      </label>
+      <label style="display: flex; gap: 12px; align-items: center; border: 1px solid #c8c8c8; border-radius: 8px; padding: 14px; min-height: 44px; box-sizing: border-box;">
+        <input type="radio" name="conecta">
+        <span style="display: flex; flex-direction: column; gap: 2px;"><strong style="font-size: 15px;">No, hay que microfonearla</strong><span style="font-size: 13px; color: #595959;">No tiene entrada para cable</span></span>
+      </label>
+    </div>
+    <div style="background: #f1f1f1; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 6px;">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em;">POR QUÉ TE LO PREGUNTAMOS</span>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5;">Si se conecta, necesita una <strong>caja directa</strong> o una <strong>entrada de instrumento</strong> en la consola. Lo pediremos así, de forma que cualquier lugar lo pueda cumplir.</p>
+    </div>
+  </div>
+  <div style="padding: 16px 20px 24px; border-top: 1px solid #c8c8c8; display: flex; gap: 10px;">
+    <a href="Sencillo-Roster.dc.html" style="flex: 1; display: flex; justify-content: center; align-items: center; min-height: 48px; border: 1px solid #1a1a1a; border-radius: 8px; text-decoration: none;">Atrás</a>
+    <a href="Sencillo-Roster.dc.html" style="flex: 2; display: flex; justify-content: center; align-items: center; min-height: 48px; background: #1a1a1a; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600;">Siguiente</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rider público</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a}
+a{color:#1a1a1a}a:hover{color:#000}
+td,th{padding:8px 10px;border-bottom:1px solid #e0e0e0;text-align:left;font-size:14px;vertical-align:top}
+th{font-size:11px;letter-spacing:0.04em;color:#595959;font-weight:600}
+</style>
+</helmet>
+<div style="width: 1000px; height: 1500px; box-sizing: border-box; background: #ffffff; padding: 40px 56px; display: flex; flex-direction: column; gap: 26px;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #1a1a1a; padding-bottom: 18px;">
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <span style="font-size: 12px; color: #595959; letter-spacing: 0.04em;">RIDER</span>
+      <h1 style="margin: 0; font-size: 30px;">[Nombre del solista]</h1>
+      <span style="font-size: 15px;">Concierto · [fecha] · [lugar]</span>
+      <span style="font-size: 13px; color: #595959;">Versión 1 · Emitido el 25 nov 2026 · Sustituye a cualquier versión anterior</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+      <a href="Evento-Revision.dc.html" style="padding: 10px 14px; background: #1a1a1a; color: #fff; border-radius: 6px; text-decoration: none; font-size: 14px;">Descargar PDF</a>
+      <span style="font-size: 12px; color: #595959;">Español · English</span>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px;">
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 style="margin: 0; font-size: 16px;">Contacto para el día</h2>
+      <span style="font-size: 14px;">[Nombre] · [teléfono]</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 style="margin: 0; font-size: 16px;">Alcance</h2>
+      <span style="font-size: 14px; line-height: 1.5;">Este rider cubre lo que el ministerio necesita para su participación musical. No incluye el sonido de la palabra, el altar ni la iluminación del evento.</span>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px;">
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <h2 style="margin: 0; font-size: 16px;">Lo que pedimos al lugar</h2>
+      <table style="border-collapse: collapse; width: 100%;">
+        <tbody>
+          <tr><td>Micrófono de voz con base de brazo</td><td style="text-align: right;">1</td></tr>
+          <tr><td>Caja directa o entrada de instrumento</td><td style="text-align: right;">3</td></tr>
+          <tr><td>Salidas de consola para su in-ear (1 mezcla estéreo)</td><td style="text-align: right;">2</td></tr>
+          <tr><td>Mesa pequeña para computadora</td><td style="text-align: right;">1</td></tr>
+          <tr><td>Contacto eléctrico en su posición</td><td style="text-align: right;">1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <h2 style="margin: 0; font-size: 16px;">Lo que trae el ministerio</h2>
+      <table style="border-collapse: collapse; width: 100%;">
+        <tbody>
+          <tr><td>Guitarra electroacústica</td></tr>
+          <tr><td>Computadora con pistas, click e interfaz</td></tr>
+          <tr><td>Sistema de in-ear (transmisor y audífonos)</td></tr>
+          <tr><td>Cables de instrumento</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h2 style="margin: 0; font-size: 16px;">Input list</h2>
+    <table style="border-collapse: collapse; width: 100%;">
+      <thead><tr><th>#</th><th>CANAL</th><th>CONEXIÓN</th><th>NOTAS</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Guitarra acústica</td><td>Caja directa o entrada de instrumento</td><td></td></tr>
+        <tr><td>2</td><td>Voz</td><td>Micrófono de voz, base de brazo</td><td></td></tr>
+        <tr><td>3</td><td>Pista L</td><td>Caja directa (desde su interfaz)</td><td></td></tr>
+        <tr><td>4</td><td>Pista R</td><td>Caja directa (desde su interfaz)</td><td></td></tr>
+        <tr><td>5</td><td>Click</td><td>Línea desde su interfaz</td><td><strong>Solo a su in-ear. Nunca a la sala.</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h2 style="margin: 0; font-size: 16px;">Output list</h2>
+    <table style="border-collapse: collapse; width: 100%;">
+      <thead><tr><th>MEZCLA</th><th>PARA</th><th>TIPO</th><th>SALIDAS</th><th>CONTENIDO</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>[Solista]</td><td>In-ear estéreo</td><td>2</td><td>Su voz y su guitarra al centro, pista, click</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h2 style="margin: 0; font-size: 16px;">Stage plot</h2>
+    <div style="height: 240px; border: 1px dashed #8a8a8a; border-radius: 8px; background: #fafafa; position: relative;">
+      <div style="position: absolute; left: 44%; top: 22%; width: 12%; height: 30%; border: 1px solid #1a1a1a; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Solista<br>voz + guitarra</div>
+      <div style="position: absolute; left: 62%; top: 26%; width: 12%; height: 22%; border: 1px solid #1a1a1a; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Mesa con computadora</div>
+      <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 30px; border-top: 1px solid #8a8a8a; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.08em; color: #595959;">PÚBLICO</div>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px;">
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 style="margin: 0; font-size: 16px;">Horarios del ministerio</h2>
+      <span style="font-size: 14px; line-height: 1.6;">Llegada [hora] · Montaje [hora] · Prueba de sonido [hora] · Participación [hora]</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <h2 style="margin: 0; font-size: 16px;">Hospitalidad</h2>
+      <span style="font-size: 14px; line-height: 1.6;">Agua para 1 persona y un lugar seguro para dejar el estuche y la computadora.</span>
+    </div>
+  </div>
+  <span style="font-size: 13px; color: #595959; border-top: 1px solid #c8c8c8; padding-top: 14px;">Este link siempre muestra la versión vigente. Se abre sin cuenta.</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

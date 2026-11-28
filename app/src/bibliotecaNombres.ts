@@ -1,0 +1,255 @@
+// Nombres en español e inglés de la biblioteca de Ridermaker (D-068).
+// La llave es el nombre del archivo sin su número de versión (drumset_4 → drumset).
+import type { Lang } from './model';
+
+const N: Record<string, [es: string, en: string]> = {
+  // Audio y monitoreo
+  amp: ['Amplificador', 'Amplifier'],
+  amp_stand: ['Amplificador con base', 'Amp on stand'],
+  cabinet: ['Gabinete de bocinas', 'Speaker cabinet'],
+  cdj_multiplayer: ['Reproductor CDJ', 'CDJ multiplayer'],
+  cdj_set: ['Set de CDJ', 'CDJ set'],
+  digital_stagebox: ['Stagebox digital', 'Digital stagebox'],
+  direct_injection_box: ['Caja directa (DI)', 'DI box'],
+  dj: ['Cabina de DJ', 'DJ booth'],
+  dj_controller: ['Controlador de DJ', 'DJ controller'],
+  djm_mixer: ['Mezcladora de DJ', 'DJ mixer'],
+  flightcase: ['Flight case', 'Flight case'],
+  head_amp: ['Cabezal de amplificador', 'Amp head'],
+  in_ear: ['In-ear', 'In-ear'],
+  laptop: ['Laptop', 'Laptop'],
+  line_array: ['Line array', 'Line array'],
+  monitors_mixer: ['Consola de monitores', 'Monitor console'],
+  pa_front: ['PA (bocina principal)', 'PA (main speaker)'],
+  paddle_antenna: ['Antena direccional', 'Paddle antenna'],
+  patch: ['Panel de parcheo', 'Patch panel'],
+  power: ['Toma eléctrica', 'Power drop'],
+  power_without_voltaje: ['Toma eléctrica', 'Power drop'],
+  sidefill: ['Sidefill', 'Sidefill'],
+  speaker: ['Bocina', 'Speaker'],
+  stack_amp: ['Stack de amplificador', 'Amp stack'],
+  stage_monitor: ['Monitor de piso', 'Floor wedge'],
+  subwofer: ['Subwoofer', 'Subwoofer'],
+  subwoofer: ['Subwoofer', 'Subwoofer'],
+  tablet: ['Tablet', 'Tablet'],
+  vinyl_drive: ['Tornamesa', 'Turntable'],
+  vinyl_mixer: ['Mezcladora para vinil', 'Vinyl mixer'],
+  vinyl_set: ['Set de tornamesas', 'Turntable set'],
+  wireless_rack: ['Rack de inalámbricos', 'Wireless rack'],
+  // Batería y percusión
+  bass_drum: ['Bombo', 'Bass drum'],
+  bata: ['Tambores batá', 'Batá drums'],
+  bongos: ['Bongós', 'Bongos'],
+  cabasa: ['Cabasa', 'Cabasa'],
+  chimes: ['Campanas tubulares', 'Chimes'],
+  claves: ['Claves', 'Claves'],
+  congas: ['Congas', 'Congas'],
+  cowbell: ['Cencerro', 'Cowbell'],
+  cymbal: ['Platillo', 'Cymbal'],
+  cymbal_set: ['Set de platillos', 'Cymbal set'],
+  cymbal_stand: ['Platillo con base', 'Cymbal stand'],
+  darbuka: ['Darbuka', 'Darbuka'],
+  djembe: ['Djembé', 'Djembe'],
+  drum_throne: ['Banco de batería', 'Drum throne'],
+  drumpad: ['Octapad', 'Drum pad'],
+  drumset: ['Batería', 'Drum kit'],
+  electronic_drumset: ['Batería electrónica', 'Electronic drum kit'],
+  flamenco_box: ['Cajón', 'Cajón'],
+  folk_bass_drum: ['Bombo folclórico', 'Folk bass drum'],
+  folk_drum: ['Tambor folclórico', 'Folk drum'],
+  grancassa: ['Bombo de concierto', 'Concert bass drum'],
+  guira: ['Güira', 'Güira'],
+  guiro: ['Güiro', 'Güiro'],
+  hihat: ['Hi-hat', 'Hi-hat'],
+  maracas: ['Maracas', 'Maracas'],
+  marimba: ['Marimba', 'Marimba'],
+  octaban: ['Octobanes', 'Octobans'],
+  omele: ['Omele', 'Omele'],
+  onepad: ['Pad de percusión', 'Percussion pad'],
+  platillos_choque: ['Platillos de choque', 'Crash cymbals'],
+  sampler: ['Sampler de percusión', 'Percussion sampler'],
+  shaker: ['Shaker', 'Shaker'],
+  shekere: ['Shekeré', 'Shekere'],
+  snare: ['Tarola', 'Snare drum'],
+  talking_drum: ['Tambor parlante', 'Talking drum'],
+  tambourine: ['Pandero', 'Tambourine'],
+  timbales: ['Timbales', 'Timbales'],
+  timpani: ['Timbal sinfónico', 'Timpani'],
+  tom1: ['Tom 1', 'Tom 1'],
+  tom2: ['Tom 2', 'Tom 2'],
+  tom3: ['Tom de piso', 'Floor tom'],
+  vibraphone: ['Vibráfono', 'Vibraphone'],
+  wind_chimes: ['Barra de campanas', 'Wind chimes'],
+  // Guitarras y cuerdas
+  '12_strings_guitar': ['Guitarra de 12 cuerdas', '12-string guitar'],
+  acoustic_guitar: ['Guitarra acústica', 'Acoustic guitar'],
+  babybass: ['Baby bass', 'Baby bass'],
+  banjo: ['Banjo', 'Banjo'],
+  cello: ['Violonchelo', 'Cello'],
+  classic_guitar: ['Guitarra clásica', 'Classical guitar'],
+  cuatro: ['Cuatro', 'Cuatro'],
+  double_bass: ['Contrabajo', 'Double bass'],
+  electric_bass: ['Bajo eléctrico', 'Electric bass'],
+  electric_guitar: ['Guitarra eléctrica', 'Electric guitar'],
+  guitar: ['Guitarra', 'Guitar'],
+  guitar_amp: ['Amplificador de guitarra', 'Guitar amp'],
+  guitar_stand: ['Base para guitarra', 'Guitar stand'],
+  guitarron: ['Guitarrón', 'Guitarrón'],
+  harp: ['Arpa', 'Harp'],
+  lute: ['Laúd', 'Lute'],
+  mandolin: ['Mandolina', 'Mandolin'],
+  pedal: ['Pedal de efectos', 'Effects pedal'],
+  pedal_multi: ['Pedalera', 'Pedalboard'],
+  pedal_steel_guitar: ['Pedal steel', 'Pedal steel guitar'],
+  steel_guitar: ['Lap steel', 'Steel guitar'],
+  timple: ['Timple', 'Timple'],
+  ukelele: ['Ukulele', 'Ukulele'],
+  viola: ['Viola', 'Viola'],
+  violin: ['Violín', 'Violin'],
+  zanfona: ['Zanfona', 'Hurdy-gurdy'],
+  // Escenario e iluminación
+  atril: ['Atril', 'Music stand'],
+  batten_large: ['Barra de luces', 'Light batten'],
+  bench: ['Banca', 'Bench'],
+  blinder: ['Blinder', 'Blinder'],
+  camera: ['Cámara de video', 'Video camera'],
+  chair: ['Silla', 'Chair'],
+  circle_truss: ['Truss circular', 'Circle truss'],
+  fan: ['Ventilador', 'Fan'],
+  laser: ['Láser', 'Laser'],
+  led_panel: ['Pantalla LED', 'LED panel'],
+  led_panels_display: ['Pantalla de paneles LED', 'LED wall'],
+  ledbar: ['Barra LED', 'LED bar'],
+  light_desk: ['Consola de iluminación', 'Lighting desk'],
+  moving_head: ['Cabeza móvil', 'Moving head'],
+  normal_curtain: ['Telón', 'Curtain'],
+  num: ['Número', 'Number'],
+  par_64: ['PAR 64', 'PAR 64'],
+  parled: ['PAR LED', 'LED PAR'],
+  plattform: ['Tarima', 'Riser'],
+  plattform_choir: ['Tarima para coro', 'Choir riser'],
+  profile_spotlight: ['Elipsoidal', 'Profile spot'],
+  projector: ['Proyector', 'Projector'],
+  screen: ['Pantalla de proyección', 'Projection screen'],
+  small_curtain: ['Telón chico', 'Small curtain'],
+  small_curtain_lateral: ['Telón lateral', 'Side curtain'],
+  smoke: ['Máquina de humo', 'Smoke machine'],
+  sofa: ['Sillón', 'Sofa'],
+  spotlight: ['Seguidor', 'Follow spot'],
+  stage_edge: ['Orilla del escenario', 'Stage edge'],
+  stool: ['Banco', 'Stool'],
+  table: ['Mesa', 'Table'],
+  tower: ['Torre', 'Tower'],
+  truss_large: ['Truss largo', 'Long truss'],
+  truss_medium: ['Truss mediano', 'Medium truss'],
+  truss_pedestal: ['Base de truss', 'Truss base'],
+  truss_square: ['Truss cuadrado', 'Square truss'],
+  windup: ['Torre de iluminación', 'Wind-up stand'],
+  // Micrófonos
+  '414_mic': ['Micrófono de condensador (414)', 'Condenser mic (414)'],
+  clamp_mic: ['Micrófono de pinza', 'Clip-on mic'],
+  instrument_mic: ['Micrófono de instrumento', 'Instrument mic'],
+  km: ['Micrófono lápiz (KM)', 'Pencil mic (KM)'],
+  mic: ['Micrófono', 'Microphone'],
+  mic_conf: ['Micrófono de cuello de ganso', 'Gooseneck mic'],
+  vocal_mic: ['Micrófono de voz', 'Vocal mic'],
+  wireless_mic: ['Micrófono inalámbrico', 'Wireless mic'],
+  // Personas
+  dancer: ['Bailarín', 'Dancer'],
+  drummer: ['Baterista', 'Drummer'],
+  horn_player: ['Músico de metales', 'Horn player'],
+  people_acc: ['Persona con guitarra acústica', 'Person with acoustic guitar'],
+  people_bass: ['Persona con bajo', 'Person with bass'],
+  people_electrica: ['Persona con guitarra eléctrica', 'Person with electric guitar'],
+  pianist: ['Pianista', 'Pianist'],
+  saxophonist: ['Saxofonista', 'Saxophonist'],
+  singer: ['Cantante', 'Singer'],
+  trombonist: ['Trombonista', 'Trombonist'],
+  trumpeter: ['Trompetista', 'Trumpeter'],
+  // Teclados
+  accordion: ['Acordeón', 'Accordion'],
+  bandoneon: ['Bandoneón', 'Bandoneon'],
+  digital_piano: ['Piano digital', 'Digital piano'],
+  hammond: ['Órgano Hammond', 'Hammond organ'],
+  harpsichord: ['Clavecín', 'Harpsichord'],
+  keyboard_49: ['Teclado de 49 teclas', '49-key keyboard'],
+  keyboard_61: ['Teclado de 61 teclas', '61-key keyboard'],
+  keyboard_76: ['Teclado de 76 teclas', '76-key keyboard'],
+  keyboard_88: ['Teclado de 88 teclas', '88-key keyboard'],
+  keys_stand: ['Base para teclado', 'Keyboard stand'],
+  keytar: ['Keytar', 'Keytar'],
+  leslie: ['Leslie', 'Leslie speaker'],
+  midi_controller: ['Controlador MIDI', 'MIDI controller'],
+  piano: ['Piano de cola', 'Grand piano'],
+  synth_grandmother: ['Sintetizador (Grandmother)', 'Synth (Grandmother)'],
+  synth_minifreak: ['Sintetizador (MiniFreak)', 'Synth (MiniFreak)'],
+  // Vientos
+  bagpipes: ['Gaita', 'Bagpipes'],
+  bassoon: ['Fagot', 'Bassoon'],
+  clarinet: ['Clarinete', 'Clarinet'],
+  clarinet_bass: ['Clarinete bajo', 'Bass clarinet'],
+  contrabassoon: ['Contrafagot', 'Contrabassoon'],
+  cornet: ['Corneta', 'Cornet'],
+  didgeridoo: ['Didgeridoo', 'Didgeridoo'],
+  english_horn: ['Corno inglés', 'English horn'],
+  euphonium: ['Bombardino', 'Euphonium'],
+  flute: ['Flauta transversal', 'Flute'],
+  french_horn: ['Corno francés', 'French horn'],
+  harmonica: ['Armónica', 'Harmonica'],
+  oboe: ['Oboe', 'Oboe'],
+  ocarina: ['Ocarina', 'Ocarina'],
+  piccolo: ['Flautín', 'Piccolo'],
+  quena: ['Quena', 'Quena'],
+  recorder: ['Flauta dulce', 'Recorder'],
+  sax: ['Saxofón', 'Saxophone'],
+  sax_alto: ['Saxofón alto', 'Alto sax'],
+  sax_baritone: ['Saxofón barítono', 'Baritone sax'],
+  sax_soprano: ['Saxofón soprano', 'Soprano sax'],
+  sax_tenor: ['Saxofón tenor', 'Tenor sax'],
+  sousaphone: ['Sousáfono', 'Sousaphone'],
+  trombone: ['Trombón', 'Trombone'],
+  trumpet: ['Trompeta', 'Trumpet'],
+  tuba: ['Tuba', 'Tuba'],
+  zampona: ['Zampoña', 'Panpipes'],
+};
+
+const BASES_MIC: [RegExp, string, string][] = [
+  [/^microphone_jiraffe_large_stand/, 'en pedestal boom alto', 'on tall boom stand'],
+  [/^microphone_jiraffe_short_stand/, 'en pedestal boom bajo', 'on short boom stand'],
+  [/^microphone_straight_tripod_stand/, 'en pedestal recto de trípode', 'on straight tripod stand'],
+  [/^microphone_straight_stand/, 'en pedestal recto de base redonda', 'on round-base straight stand'],
+  [/^microphone_ultrashort_stand/, 'en pedestal ultracorto', 'on very short stand'],
+];
+const MODELO: Record<string, string> = { '57': 'SM57', '58': 'SM58', '184': 'KM184', '414': 'C414', b52: 'Beta 52' };
+
+/** Nombre legible de una imagen de la biblioteca. */
+export function nombreImagen(id: string, lang: Lang): string {
+  const es = lang === 'es';
+  const mic = BASES_MIC.find(([rx]) => rx.test(id));
+  if (mic) {
+    const m = id.match(/_(57|58|184|414|b52)(_|$)/);
+    const inal = id.includes('wireless');
+    const quien = m ? (es ? `Micrófono ${MODELO[m[1]]}` : `${MODELO[m[1]]} mic`) : inal ? (es ? 'Micrófono inalámbrico' : 'Wireless mic') : es ? 'Micrófono' : 'Mic';
+    return `${quien} ${es ? mic[1] : mic[2]}`;
+  }
+  const num = id.match(/^num_(\d+)$/);
+  if (num) return `${es ? 'Número' : 'Number'} ${num[1]}`;
+  const volt = id.match(/^power_(\d+)(_uk)?$/);
+  if (volt) return `${es ? 'Toma' : 'Power'} ${volt[1]} V${volt[2] ? ' (UK)' : ''}`;
+  const base = id.replace(/_small$/, '').replace(/_\d+[a-z]?$/, '');
+  const n = N[base] ?? N[id];
+  if (n) return es ? n[0] : n[1];
+  return id.replace(/_/g, ' ');
+}
+
+/** Para buscar sin importar acentos ni mayúsculas. */
+export const normalizar = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+
+/** Texto donde se busca: nombre en español, en inglés y el nombre del archivo. */
+export const textoBusqueda = (id: string) => normalizar(`${nombreImagen(id, 'es')} ${nombreImagen(id, 'en')} ${id}`);

@@ -1,0 +1,10 @@
+# Dependencias y builds
+app/node_modules/
+app/dist/
+# La llave de Google Maps (D-066): nunca al historial
+app/.env.local
+.env*
+# Tus datos reales: respaldos y copias de prueba
+respaldos/
+app/public/__prueba-*.json
+.DS_Store

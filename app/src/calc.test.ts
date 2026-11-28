@@ -1,0 +1,1308 @@
+// Los tres casos de prueba (D-052) como pruebas automáticas del cálculo.
+import { describe, expect, it } from 'vitest';
+import type { Evento, Ministerio, TipoParte } from './model';
+import { avisos, backlineDelEvento, calcularMezclas, comitiva, dosEscenarios, equipajeDelEvento, outputList, conteos, equiposInalambricos, inputList, loQueTraeElMinisterio, monitoreoInicial, pedidosAlLugar, pedidosExtra, porPersona, requerimientosTecnicos, salidasExtra } from './calc';
+import { cambiarGenerico, canalNuevo, canalesDePreset, crearParte, nombreParte, PARTES, piezasTipicas, presetsDe } from './catalog';
+import { ejemplos, eventoListo, ministerioDeEjemplo } from './seed';
+import { formatoFecha, linkMaps } from './fecha';
+import { anchoPlot, dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, piezasSugeridas, sincronizarPlot } from './plotAuto';
+import { BIB, specDe, specEl } from './plotIconos';
+import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
+import { nombreImagen, normalizar, textoBusqueda } from './bibliotecaNombres';
+
+const [kayros, chico, solista] = ejemplos('es');
+
+describe('Caso 1 · Kayros', () => {
+  const [e1, e2] = kayros.eventos;
+  // Main L/R siempre cuenta desde D-086: 20 salidas de mezclas y extras + 2 de Main.
+  it('evento 2 calcula 25 entradas, 22 salidas, 14 micrófonos y 7 cajas', () => {
+    expect(conteos(kayros, e2)).toEqual({ entradas: 25, salidas: 22, microfonos: 14, cajas: 7, mezclas: 10 });
+  });
+  it('evento 1: con consola propia, al lugar no se le piden salidas', () => {
+    expect(conteos(kayros, e1).salidas).toBe(0);
+  });
+  it('el eléctrico que canta no va al evento 2, así que su voz desaparece', () => {
+    const filas = inputList(kayros, e2, 'es');
+    expect(filas.some((f) => f.persona === 'Eléctrico A')).toBe(false);
+    expect(inputList(kayros, e1, 'es').some((f) => f.persona === 'Eléctrico A' && f.canal === 'Voz')).toBe(true);
+  });
+  it('el input list sigue el orden por familias: batería primero, voces después de teclados', () => {
+    const fam = inputList(kayros, e2, 'es').map((f) => f.familia);
+    expect(fam[0]).toBe('Batería');
+    expect(fam.lastIndexOf('Teclados')).toBeLessThan(fam.indexOf('Voces'));
+  });
+  it('avisa que el Eléctrico C no está en el stage plot', () => {
+    expect(avisos(kayros, e2, 'es').some((a) => a.texto.includes('Eléctrico C'))).toBe(true);
+  });
+});
+
+describe('Formas editables (D-058)', () => {
+  it('agregar un canal a la batería y cambiar su tipo se refleja en el cálculo', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    const acustica = k.integrantes[0].partes[0].variantes[0];
+    const extra = canalNuevo('bateria', 'es');
+    acustica.canales.push(extra);
+    expect(conteos(k, e2)).toMatchObject({ entradas: 26, cajas: 8 });
+    cambiarGenerico(extra, 'mic_tom');
+    expect(conteos(k, e2)).toMatchObject({ entradas: 26, cajas: 7, microfonos: 15 });
+    expect(extra.preferido).toBe('Sennheiser e 604');
+  });
+});
+
+describe('Caso 2 · ministerio chico', () => {
+  const [e1, e2] = chico.eventos;
+  it('evento 1 (llevan todo, sin monitor): no se le pide nada técnico al lugar', () => {
+    const p = pedidosAlLugar(chico, e1, 'es').map((x) => x.nombre);
+    expect(p.some((n) => /micrófono|caja|consola|in-ear/i.test(n))).toBe(false);
+  });
+  it('evento 2 (el lugar pone todo, in-ear del lugar): 2 micrófonos, 1 caja, 2 in-ear, 6 salidas (4 de in-ear + Main L/R, D-086)', () => {
+    const p = pedidosAlLugar(chico, e2, 'es');
+    const cant = (re: RegExp) => p.find((x) => re.test(x.nombre))?.cantidad;
+    expect(cant(/^Micrófono de voz$/)).toBe(2);
+    expect(cant(/^Caja directa/)).toBe(1);
+    expect(cant(/in-ear/)).toBe(2);
+    expect(conteos(chico, e2).salidas).toBe(6);
+  });
+});
+
+describe('Caso 3 · solista', () => {
+  const [a, b, c] = solista.eventos;
+  it('evento A: 5 entradas, 4 cajas (el click va por caja, D-098), 4 salidas, y el click solo a in-ear', () => {
+    expect(conteos(solista, a)).toMatchObject({ entradas: 5, cajas: 4, salidas: 4 }); // 2 del in-ear + Main L/R (D-086)
+    const click = inputList(solista, a, 'es').find((f) => f.canal === 'Click');
+    expect(click?.notas).toContain('Nunca a la sala');
+  });
+  it('evento B: la pista la reproduce el sonidista y no ocupa canal', () => {
+    expect(inputList(solista, b, 'es').some((f) => f.canal.startsWith('Pista'))).toBe(false);
+    expect(calcularMezclas(solista, b, 'es')[0].tipo).toBe('piso');
+  });
+  it('evento C: teléfono en estéreo, sin monitor', () => {
+    expect(conteos(solista, c)).toMatchObject({ entradas: 4, mezclas: 0 });
+  });
+});
+
+describe('Opciones avanzadas (D-062, D-063)', () => {
+  it('talkback FOH/MON y program agregan canales que solo van a in-ear', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    e2.avanzado = { talkbackFOH: true, talkbackMON: true, program: true };
+    const filas = inputList(k, e2, 'es');
+    expect(conteos(k, e2).entradas).toBe(25 + 4);
+    const prog = filas.filter((f) => f.canal.startsWith('Program'));
+    expect(prog).toHaveLength(2);
+    expect(prog[0].notas).toContain('Nunca a la sala');
+    expect(filas[filas.length - 1].familia).toBe('Comunicación');
+  });
+  it('salidas extra y mezclas spare se suman a las salidas', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    e2.avanzado = { salidaMain: true, salidaSidefills: true, mezclasSpare: 1, colchon: 6 };
+    // D-107: ya no existe el drum fill (era 1 salida): antes 33, ahora 32.
+    expect(conteos(k, e2).salidas).toBe(32);
+    expect(salidasExtra(e2, 'es')).toHaveLength(3);
+  });
+  it('RF: se indica la coordinación cuando hay inalámbricos', () => {
+    const [k, chico] = ejemplos('es');
+    expect(equiposInalambricos(k, k.eventos[1])).toBe(4 + 10);
+    expect(requerimientosTecnicos(k, k.eventos[1], 'es')[0]).toContain('14 equipo');
+    expect(requerimientosTecnicos(chico, chico.eventos[0], 'es')).toHaveLength(0);
+  });
+  it('pedidos extra de escenario van al lugar y los de viaje no', () => {
+    const [, chico] = ejemplos('es');
+    const e2 = chico.eventos[1];
+    chico.integrantes[0].pedidos = [
+      { id: 'a', cantidad: 1, descripcion: 'Soporte de iPad', categoria: 'escenario' },
+      { id: 'b', cantidad: 1, descripcion: 'Guitarra documentada', categoria: 'viaje', noNegociable: true },
+    ];
+    const p = pedidosAlLugar(chico, e2, 'es').map((x) => x.nombre);
+    expect(p.some((n) => n.startsWith('Soporte de iPad'))).toBe(true);
+    expect(p.some((n) => n.startsWith('Guitarra documentada'))).toBe(false);
+    // D-109: lo de viaje de cada persona solo sale si se vuela.
+    expect(pedidosExtra(chico, e2, 'viaje')).toHaveLength(0);
+    e2.logistica = { viaja: true, aereo: { cubre: 'organizador' } };
+    expect(pedidosExtra(chico, e2, 'viaje')).toHaveLength(1);
+  });
+});
+
+describe('Lo que pone el ministerio no se pide ni se describe (D-064)', () => {
+  it('si el ministerio lleva todo, no hay nota de RF ni salidas extra', () => {
+    const [, chico] = ejemplos('es');
+    const e1 = chico.eventos[0];
+    e1.participaciones.forEach((p) => (p.monitoreo = 'inear_propio'));
+    e1.avanzado = { salidaMain: true, mezclasSpare: 2 };
+    // D-104: los in-ears propios no son del proveedor, así que no se le pide coordinar sus frecuencias.
+    expect(equiposInalambricos(chico, e1)).toBe(0);
+    expect(requerimientosTecnicos(chico, e1, 'es')).toHaveLength(0);
+    expect(salidasExtra(e1, 'es')).toHaveLength(0);
+    expect(calcularMezclas(chico, e1, 'es').some((m) => m.persona.startsWith('Spare'))).toBe(false);
+  });
+  it('las alternativas solo cuentan para el equipo que pone el lugar', () => {
+    const [k] = ejemplos('es');
+    const [e1, e2] = k.eventos;
+    expect(inputList(k, e1, 'es').some((f) => f.loPoneLugar)).toBe(false);
+    expect(inputList(k, e2, 'es').filter((f) => f.loPoneLugar).length).toBe(14 + 7);
+  });
+});
+
+describe('Fecha y lugar (D-065)', () => {
+  it('la fecha del calendario se muestra completa y la vieja se deja igual', () => {
+    expect(formatoFecha('2027-02-13', 'es')).toBe('sábado, 13 de febrero de 2027');
+    expect(formatoFecha('Sábado 13 de febrero', 'es')).toBe('Sábado 13 de febrero');
+  });
+  it('el link de Maps lleva el lugar codificado', () => {
+    expect(linkMaps('Casa San José, Ameca')).toBe('https://www.google.com/maps/search/?api=1&query=Casa%20San%20Jos%C3%A9%2C%20Ameca');
+  });
+});
+
+describe('Stage plot armado desde el roster (D-067)', () => {
+  it('si se van agregando personas una por una, las del frente no se enciman', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    const todas = e2.participaciones;
+    e2.plot = [];
+    e2.participaciones = [];
+    for (const p of todas) {
+      e2.participaciones.push(p);
+      sincronizarPlot(k, e2);
+    }
+    const frente = e2.plot.filter((p) => p.clave?.endsWith(':main') && p.y > 45).map((p) => p.x);
+    expect(frente.length).toBeGreaterThan(3);
+    expect(new Set(frente).size).toBe(frente.length);
+  });
+  it('cada persona que va recibe su instrumento, micrófono si canta y monitor si usa piso', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    e2.plot = [];
+    sincronizarPlot(k, e2);
+    const de = (nombre: string) => e2.plot.filter((p) => p.integranteId === k.integrantes.find((i) => i.nombre === nombre)!.id).map((p) => p.tipo);
+    expect(de('Baterista')).toContain('bateria');
+    expect(de('Tecladista')).toContain('teclado_doble');
+    expect(de('Acústica 1')).toEqual(expect.arrayContaining(['guitarra_acustica', 'mic']));
+    expect(de('Eléctrico A')).toHaveLength(0);
+    expect(avisos(k, e2, 'es').some((a) => a.texto.includes('stage plot'))).toBe(false);
+  });
+  it('si cambia la forma de tocar, cambia la imagen en su mismo lugar; si alguien deja de ir, se quitan sus cosas', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    e2.plot = [];
+    sincronizarPlot(k, e2);
+    const bat = k.integrantes[0];
+    const kit = e2.plot.find((p) => p.clave === `${bat.id}:main`)!;
+    kit.x = 10;
+    kit.movido = true;
+    const parte = bat.partes[0];
+    e2.participaciones.find((p) => p.integranteId === bat.id)!.variantes[parte.id] = parte.variantes[1].id; // octapad / batería electrónica
+    sincronizarPlot(k, e2);
+    const kit2 = e2.plot.find((p) => p.clave === `${bat.id}:main`)!;
+    expect(kit2.tipo).toBe('octapad');
+    expect(kit2.x).toBe(10);
+    e2.participaciones = e2.participaciones.filter((p) => p.integranteId !== bat.id);
+    sincronizarPlot(k, e2);
+    expect(e2.plot.some((p) => p.integranteId === bat.id)).toBe(false);
+  });
+  it('lo que se quitó a mano no regresa, y lo agregado a mano se respeta', () => {
+    const [, chico] = ejemplos('es');
+    const e2 = chico.eventos[1];
+    e2.plot = [{ id: 'x', tipo: 'tarima', etiqueta: '', x: 10, y: 10 }];
+    e2.participaciones.forEach((p) => (p.monitoreo = 'piso'));
+    sincronizarPlot(chico, e2);
+    const mon = e2.plot.find((p) => p.tipo === 'monitor')!;
+    e2.plot = e2.plot.filter((p) => p.id !== mon.id);
+    e2.plotOmitidos = [mon.clave!];
+    sincronizarPlot(chico, e2);
+    expect(e2.plot.filter((p) => p.tipo === 'monitor')).toHaveLength(1);
+    expect(e2.plot.some((p) => p.id === 'x')).toBe(true);
+  });
+});
+
+describe('Biblioteca de imágenes (D-068, D-069)', () => {
+  it('todo va a escala real: una batería mide como tres monitores, y no hay imágenes de personas', () => {
+    const kit = specDe('bateria');
+    const mon = specDe('monitor');
+    expect(kit.w / mon.w).toBeCloseTo(1.9 / 0.65, 1);
+    expect(BIB.some((i) => /^(singer|people_|drummer|pianist)/.test(i.id))).toBe(false);
+  });
+  it('quien solo canta se dibuja como su micrófono, con su nombre', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    e2.plot = [];
+    sincronizarPlot(k, e2);
+    const solo = k.integrantes.find((i) => i.partes.every((p) => p.tipo === 'voz') && e2.participaciones.some((p) => p.integranteId === i.id))!;
+    const suyo = e2.plot.filter((p) => p.integranteId === solo.id);
+    expect(suyo.find((p) => p.clave?.endsWith(':main'))).toMatchObject({ tipo: 'mic', etiqueta: solo.nombre });
+  });
+  it('cada imagen tiene nombre en español y en inglés', () => {
+    const sinNombre = BIB.filter((i) => nombreImagen(i.id, 'es') === i.id.replace(/_/g, ' ') || nombreImagen(i.id, 'en') === i.id.replace(/_/g, ' '));
+    expect(sinNombre.map((i) => i.id)).toEqual([]);
+  });
+  it('se busca en español sin acentos y en inglés', () => {
+    const busca = (q: string) => BIB.filter((i) => normalizar(q).split(' ').every((p) => textoBusqueda(i.id).includes(p))).map((i) => i.id);
+    expect(busca('violin')).toContain('violin_1');
+    expect(busca('trompeta')).toContain('trumpet_1');
+    expect(busca('microfono 58')).toContain('microphone_straight_tripod_stand_58');
+    expect(busca('bateria')).toContain('drumset_2');
+  });
+});
+
+describe('Escenario mínimo (D-070)', () => {
+  it('se calcula por lo que toca cada quien, con 25 % de pasillos', () => {
+    const [k] = ejemplos('es');
+    const e2 = escenarioMinimo(k, k.eventos[1])!;
+    expect(e2.detalle.find((d) => d.nombre === 'Baterista')!.m2).toBe(6.25);
+    expect(e2.detalle.find((d) => d.nombre === 'Tecladista')!.m2).toBe(4);
+    expect(e2.m2).toBe(39.7);
+    expect([e2.ancho, e2.fondo]).toEqual([10, 4]);
+  });
+  it('si cambia la forma de tocar, cambia el espacio (batería acústica → octapad)', () => {
+    const [k] = ejemplos('es');
+    expect(escenarioMinimo(k, k.eventos[0])!.detalle.find((d) => d.nombre === 'Baterista')!.m2).toBe(2);
+  });
+  it('lo chico se queda en el mínimo de 3 × 2 m, y el plot cabe completo el escenario', () => {
+    const [, chico, solista] = ejemplos('es');
+    for (const [m, e] of [[chico, chico.eventos[0]], [solista, solista.eventos[2]]] as const) {
+      const esc = escenarioMinimo(m, e)!;
+      expect([esc.ancho, esc.fondo]).toEqual([3, 2]);
+      expect(dimsPlot(m, e).H * 0.92).toBeGreaterThanOrEqual(esc.fondo - 0.01);
+    }
+  });
+  it('sin nadie que vaya no hay escenario que pedir', () => {
+    const [k] = ejemplos('es');
+    const e = { ...k.eventos[1], participaciones: [] };
+    expect(escenarioMinimo(k, e)).toBeNull();
+  });
+});
+
+describe('Escenario del lugar (D-072)', () => {
+  it('si se escribe la medida real, el plot usa esa; si es más chica que el mínimo, avisa', () => {
+    const [k] = ejemplos('es');
+    const e = { ...k.eventos[1] };
+    expect(escenarioPlot(k, e)).toMatchObject({ ancho: 10, fondo: 4, real: false });
+    e.escenarioReal = { ancho: 14, fondo: 6 };
+    expect(escenarioPlot(k, e)).toMatchObject({ ancho: 14, fondo: 6, real: true });
+    expect(escenarioChico(k, e)).toBe(false);
+    e.escenarioReal = { ancho: 8, fondo: 3 };
+    expect(escenarioChico(k, e)).toBe(true);
+  });
+  it('el armado automático acomoda todo dentro del escenario del lugar', () => {
+    const [k] = ejemplos('es');
+    const e: Evento = { ...k.eventos[1], plot: [], plotOmitidos: [], escenarioReal: { ancho: 14, fondo: 6 } };
+    sincronizarPlot(k, e);
+    const W = anchoPlot(k, e);
+    const L = ((W - 14) / W) * 50;
+    expect(e.plot.every((p) => p.x >= L - 0.1 && p.x <= 100 - L)).toBe(true);
+  });
+});
+
+describe('Versiones emitidas (D-075)', () => {
+  it('al emitir se guarda el roster; si cambia el evento o el roster, se avisa', () => {
+    const [k] = ejemplos('es');
+    const ev = k.eventos[1];
+    expect(cambioDesdeEmision(k, ev)).toBe(false);
+    ev.versiones.push(nuevaVersion(k, ev, 'es'));
+    expect(ev.versiones[0].ministerio?.integrantes.length).toBe(k.integrantes.length);
+    expect(cambioDesdeEmision(k, ev)).toBe(false);
+    ev.horarios.llegada = '17:00';
+    expect(cambioDesdeEmision(k, ev)).toBe(true);
+    ev.versiones.push(nuevaVersion(k, ev, 'es'));
+    k.integrantes[0].nombre = 'Otro nombre';
+    expect(cambioDesdeEmision(k, ev)).toBe(true);
+  });
+  it('una versión vieja se ve con el roster y el evento de ese momento', () => {
+    const [k] = ejemplos('es');
+    const ev = k.eventos[1];
+    ev.versiones.push(nuevaVersion(k, ev, 'es'));
+    const antes = k.integrantes[0].nombre;
+    k.integrantes[0].nombre = 'Cambiado después';
+    ev.nombre = 'Nombre nuevo';
+    const v = comoSeEmitio(k, ev, 1)!;
+    expect(v.min.integrantes[0].nombre).toBe(antes);
+    expect(v.ev.nombre).not.toBe('Nombre nuevo');
+    expect(v.ev.versiones).toHaveLength(1);
+    expect(v.conRosterActual).toBe(false);
+  });
+});
+
+describe('Acomodo automático del stage plot (D-076)', () => {
+  /** Las piezas en metros dentro del escenario, con su nombre de persona. */
+  const enMetros = (mn: (typeof kayros), e0: Evento) => {
+    // El acomodo ideal se mide en un escenario vacío: lo puesto a mano cuenta como ocupado (D-113).
+    const e: Evento = { ...e0, plot: [] };
+    const { W, H } = dimsPlot(mn, e);
+    const esc = escenarioPlot(mn, e)!;
+    const L = ((W - esc.ancho) / W) * 50;
+    const T = Math.max(0, 92 - (esc.fondo / H) * 100);
+    const piezas = piezasSugeridas(mn, e).map((p) => {
+      const s = specDe(p.tipo, undefined, W, H);
+      const quien = mn.integrantes.find((i) => i.id === p.integranteId)!.nombre;
+      return { quien, k: p.clave.split(':')[1], rot: p.rot, x: ((p.x - L) / 100) * W, y: ((p.y - T) / 100) * H, w: (s.w * W) / 100, h: (s.h * H) / 100 };
+    });
+    return { piezas, esc };
+  };
+  it('en los tres casos nada se encima y todo queda dentro del escenario', () => {
+    for (const mn of ejemplos('es'))
+      for (const e of mn.eventos) {
+        const { piezas, esc } = enMetros(mn, e);
+        const choques: string[] = [];
+        for (let i = 0; i < piezas.length; i++)
+          for (let j = i + 1; j < piezas.length; j++) {
+            const a = piezas[i];
+            const b = piezas[j];
+            if (a.x < b.x + b.w - 0.03 && b.x < a.x + a.w - 0.03 && a.y < b.y + b.h - 0.03 && b.y < a.y + a.h - 0.03) choques.push(`${a.quien}:${a.k} ↔ ${b.quien}:${b.k}`);
+          }
+        expect(choques, `${mn.nombre} · ${e.nombre}`).toEqual([]);
+        for (const p of piezas) {
+          expect(p.x).toBeGreaterThanOrEqual(-0.06);
+          expect(p.y).toBeGreaterThanOrEqual(-0.06);
+          expect(p.x + p.w).toBeLessThanOrEqual(esc.ancho + 0.06);
+          expect(p.y + p.h).toBeLessThanOrEqual(esc.fondo + 0.06);
+        }
+      }
+  });
+  it('batería atrás a la izquierda con el bajo; percusión atrás a la derecha con el teclado; eléctricas una a cada lado (D-077)', () => {
+    const { piezas, esc } = enMetros(kayros, kayros.eventos[1]);
+    const main = (quien: string) => piezas.find((p) => p.quien === quien && p.k === 'main')!;
+    const centro = (p: { x: number; w: number }) => p.x + p.w / 2;
+    const mitad = esc.ancho / 2;
+    const kit = main('Baterista');
+    expect(centro(kit)).toBeLessThan(esc.ancho / 3);
+    expect(kit.y).toBeLessThan(0.5);
+    expect(main('Bajista').x).toBeGreaterThan(kit.x + kit.w);
+    expect(centro(main('Bajista'))).toBeLessThan(mitad);
+    const perc = main('Percusionista');
+    expect(centro(perc)).toBeGreaterThan((esc.ancho * 2) / 3);
+    expect(perc.y).toBeLessThan(0.5);
+    const tec = main('Tecladista');
+    expect(centro(tec)).toBeGreaterThan(mitad);
+    expect(tec.x + tec.w).toBeLessThan(perc.x + 0.01);
+    expect(tec.rot).toBe(14);
+    // Dos eléctricas: una de cada lado.
+    expect(centro(main('Eléctrico B')) > mitad).not.toBe(centro(main('Eléctrico C')) > mitad);
+  });
+  it('quien dirige queda al centro del frente, y voces y guitarras se reparten parejo a sus lados', () => {
+    const { piezas, esc } = enMetros(kayros, kayros.eventos[1]);
+    const frente = piezas.filter((p) => p.k === 'main' && ['Voz 1', 'Voz 2', 'Acústica 1', 'Acústica 2'].includes(p.quien)).sort((a, b) => a.x - b.x);
+    const orden = frente.map((p) => p.quien);
+    const lider = orden.indexOf('Acústica 1');
+    // A cada lado de quien dirige hay una voz; la otra guitarra va en una orilla.
+    expect(orden.slice(0, lider).filter((n) => n.startsWith('Voz'))).toHaveLength(1);
+    expect(orden.slice(lider + 1).filter((n) => n.startsWith('Voz'))).toHaveLength(1);
+    expect(Math.abs(orden.slice(0, lider).length - orden.slice(lider + 1).length)).toBeLessThanOrEqual(1);
+    const l = frente[lider];
+    expect(Math.abs(l.x + l.w / 2 - esc.ancho / 2)).toBeLessThan(2);
+    // Las voces del frente están más cerca del público que la batería.
+    expect(Math.min(...frente.map((p) => p.y))).toBeGreaterThan(piezas.find((p) => p.quien === 'Baterista' && p.k === 'main')!.y + 1);
+  });
+});
+
+describe('Primer uso desde un ejemplo (D-078)', () => {
+  it('el primer rider ya pide algo al lugar, lleva a todos y trae su plano', () => {
+    for (const tipo of ['solista', 'duo', 'banda'] as const) {
+      const m = ministerioDeEjemplo(tipo, 'Prueba', 'es');
+      const e = m.eventos[0];
+      sincronizarPlot(m, e);
+      expect(e.participaciones).toHaveLength(m.integrantes.length);
+      expect(pedidosAlLugar(m, e, 'es').length).toBeGreaterThan(2);
+      expect(inputList(m, e, 'es').length).toBeGreaterThan(0);
+      expect(e.plot.length).toBeGreaterThanOrEqual(m.integrantes.length);
+      // Cómo se escuchan queda por elegir (D-081): todavía no hay mezclas.
+      expect(e.monitoreoSinElegir).toBe(true);
+      expect(calcularMezclas(m, e, 'es')).toHaveLength(0);
+    }
+  });
+  it('empezar vacío deja un evento listo para agregar gente', () => {
+    const m = ministerioDeEjemplo('cero', 'Prueba', 'es');
+    expect(m.integrantes).toHaveLength(0);
+    expect(eventoListo(m, 'X').quienPone.pa).toBe('lugar');
+  });
+});
+
+describe('Ficha del integrante (D-079)', () => {
+  const base = () => {
+    const m = ministerioDeEjemplo('duo', 'Prueba', 'es');
+    const e = m.eventos[0];
+    return { m, e, ana: m.integrantes[0], luis: m.integrantes[1] };
+  };
+  const cuantos = (m: Ministerio, e: Evento, nombre: string) => pedidosAlLugar(m, e, 'es').find((p) => p.nombre === nombre)?.cantidad ?? 0;
+  it('lo que alguien lleva suyo en el evento no se le pide al lugar y aparece en lo que llevamos (D-092)', () => {
+    const { m, e, ana } = base();
+    expect(cuantos(m, e, 'Micrófono de voz')).toBe(2);
+    e.participaciones.find((p) => p.integranteId === ana.id)!.llevaSuyo = { microfono: true };
+    expect(cuantos(m, e, 'Micrófono de voz')).toBe(1);
+    expect(loQueTraeElMinisterio(m, e, 'es').some((x) => x.includes(ana.nombre))).toBe(true);
+    expect(inputList(m, e, 'es').find((f) => f.persona === ana.nombre && f.canal === 'Voz')!.quienPone).toBe('ministerio');
+  });
+  it('la excepción de un canal manda sobre el evento y sobre lo que lleva suyo', () => {
+    const { m, e, ana } = base();
+    e.participaciones.find((p) => p.integranteId === ana.id)!.llevaSuyo = { cajas: true };
+    const di = ana.partes.find((p) => p.tipo === 'guitarra_acustica')!.variantes[0].canales[0];
+    expect(cuantos(m, e, 'Caja directa o entrada de instrumento')).toBe(0);
+    di.loPone = 'lugar';
+    expect(cuantos(m, e, 'Caja directa o entrada de instrumento')).toBe(1);
+  });
+  it('lo que necesita en su lugar se suma a lo que se pide y sale en la tabla por persona', () => {
+    const { m, e, luis } = base();
+    luis.necesidades = [{ tipo: 'soporte_ipad', cantidad: 1 }];
+    expect(cuantos(m, e, 'Soporte para iPad o tableta')).toBe(1);
+    const fila = porPersona(m, e, 'es').find((f) => f.nombre === luis.nombre)!;
+    expect(fila.necesita.join(' ')).toContain('Soporte para iPad');
+  });
+  it('cómo se escuchan se decide en el evento: empieza sin elegir y quien se agrega toma lo del evento (D-080, D-081)', () => {
+    const { m } = base();
+    const e = eventoListo(m, 'Nuevo');
+    // Nada se da por hecho (D-081): queda por elegir y hay aviso.
+    expect(e.monitoreoSinElegir).toBe(true);
+    expect(monitoreoInicial(e)).toBe('ninguno');
+    expect(avisos(m, e, 'es').some((a) => a.texto.includes('cómo se escuchan'))).toBe(true);
+    e.monitoreoSinElegir = undefined;
+    e.monitoreoTodos = undefined;
+    e.participaciones[0].monitoreo = 'inear_propio';
+    expect(monitoreoInicial(e)).toBe('inear_propio');
+    e.monitoreoTodos = 'inear_lugar';
+    expect(monitoreoInicial(e)).toBe('inear_lugar');
+  });
+  it('quien dirige sin micrófono de comunicación genera un aviso', () => {
+    const { m, e, ana } = base();
+    ana.rol = { md: true };
+    expect(avisos(m, e, 'es').some((a) => a.texto.includes('dirige la banda'))).toBe(true);
+  });
+  it('los presets llenan los canales esperados', () => {
+    const cuenta = (tipo: TipoParte, k: number) => canalesDePreset(tipo, k, 'es').reduce((a, c) => a + (c.ancho === 'estereo' ? 2 : 1), 0);
+    expect(presetsDe('bateria', 'es').map((_, k) => cuenta('bateria', k))).toEqual([4, 7, 9, 12, 2]);
+    expect(cuenta('teclado', 2)).toBe(4);
+    expect(canalesDePreset('pistas', 1, 'es').find((c) => c.nombre === 'Guía')!.soloInEar).toBe(true);
+  });
+});
+
+describe('Backline que pide cada quien (D-084)', () => {
+  const base = () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const bajo = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bajo'))!;
+    return { m, e, bat, bajo, parteBat: bat.partes.find((p) => p.tipo === 'bateria')! };
+  };
+  it('si llevamos el backline no se pide nada ni hay aviso', () => {
+    const { m, e } = base();
+    e.quienPone.backline = 'ministerio';
+    expect(backlineDelEvento(m, e, 'es')).toEqual([]);
+    expect(avisos(m, e, 'es').some((a) => a.texto.includes('batería completa'))).toBe(false);
+  });
+  it('si el lugar lo pone y la batería no dice nada, se pide completa y avisa; ya no la "lleva" el baterista', () => {
+    const { m, e, bat } = base();
+    e.quienPone.backline = 'lugar';
+    expect(pedidosAlLugar(m, e, 'es').some((p) => p.nombre.startsWith('Batería completa'))).toBe(true);
+    expect(avisos(m, e, 'es').some((a) => a.texto.includes(bat.nombre) && a.texto.includes('batería completa'))).toBe(true);
+    expect(porPersona(m, e, 'es').find((f) => f.nombre === bat.nombre)!.lleva.join(' ')).not.toContain('batería');
+  });
+  it('lo típico llena la lista; lo que lleva él no se pide y aparece en lo que llevamos', () => {
+    const { m, e, bat, parteBat } = base();
+    e.quienPone.backline = 'lugar';
+    parteBat.backline = { piezas: piezasTipicas('bateria', 'es').map((x, k) => ({ id: `p${k}`, ...x })), marcas: 'DW o Tama' };
+    // En este evento lleva su tarola y sus platillos (D-092).
+    e.participaciones.find((p) => p.integranteId === bat.id)!.llevaSuyo = { piezas: parteBat.backline.piezas.filter((pz) => /Crash|Ride|Tarola$/.test(pz.nombre)).map((pz) => pz.id) };
+    const [b] = backlineDelEvento(m, e, 'es').filter((x) => x.tipo === 'bateria');
+    expect(b.piezas.some((p) => p.nombre === 'Bombo' && p.detalle?.includes('22'))).toBe(true);
+    expect(b.piezas.some((p) => p.nombre === 'Crash')).toBe(false);
+    expect(b.lleva).toEqual(['Tarola', 'Crash', 'Ride']);
+    expect(avisos(m, e, 'es').some((a) => a.texto.includes('batería completa'))).toBe(false);
+    const linea = pedidosAlLugar(m, e, 'es').find((p) => p.nombre.startsWith('Batería para'))!.nombre;
+    expect(linea).toContain('bombo');
+    expect(linea).not.toContain('ride');
+    expect(loQueTraeElMinisterio(m, e, 'es').join(' ')).toContain(`tarola, crash, ride (${bat.nombre})`);
+  });
+  it('el bajista sigue llevando su bajo; el lugar pone su amplificador', () => {
+    const { m, e, bajo } = base();
+    e.quienPone.backline = 'lugar';
+    const parte = bajo.partes.find((p) => p.tipo === 'bajo')!;
+    expect(backlineDelEvento(m, e, 'es').some((b) => b.tipo === 'bajo')).toBe(false);
+    parte.backline = { piezas: piezasTipicas('bajo', 'es').map((x, k) => ({ id: `b${k}`, ...x })) };
+    expect(pedidosAlLugar(m, e, 'es').some((p) => p.nombre.includes('amplificador de bajo'))).toBe(true);
+    expect(porPersona(m, e, 'es').find((f) => f.nombre === bajo.nombre)!.lleva[0]).toContain('bajo');
+  });
+  it('quien lleva su backline completo no pide nada', () => {
+    const { m, e, bat } = base();
+    e.quienPone.backline = 'lugar';
+    e.participaciones.find((p) => p.integranteId === bat.id)!.llevaSuyo = { backline: true };
+    expect(backlineDelEvento(m, e, 'es').some((b) => b.integranteId === bat.id)).toBe(false);
+    expect(loQueTraeElMinisterio(m, e, 'es').join(' ')).toContain(`su backline (${bat.nombre})`);
+  });
+});
+
+describe('Ficha técnica de cada integrante (D-085)', () => {
+  it('su pedazo de escenario se arma solo con lo suyo y guarda cómo lo acomodó', async () => {
+    const { eventoDeFicha } = await import('./Ficha');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const { m: solo, e } = eventoDeFicha(m, bat);
+    expect(solo.integrantes).toHaveLength(1);
+    expect(e.escenarioReal!.ancho).toBeGreaterThanOrEqual(4);
+    sincronizarPlot(solo, e);
+    expect(e.plot.length).toBeGreaterThan(0);
+    expect(e.plot.every((el) => !el.integranteId || el.integranteId === bat.id)).toBe(true);
+    // Lo que acomoda se guarda en su ficha y se vuelve a leer igual.
+    e.plot[0].x = 10;
+    bat.acomodo = { escenario: e.escenarioReal, elementos: e.plot };
+    expect(eventoDeFicha(m, bat).e.plot[0].x).toBe(10);
+  });
+});
+
+describe('Detalles de Live Planner (D-086, D-087)', () => {
+  const banda = () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    return { m, e: m.eventos[0] };
+  };
+  it('el micrófono de comunicación va después de las voces, el de quien dirige primero; luego click, talkbacks y program', () => {
+    const { m, e } = banda();
+    const [a, b] = m.integrantes.filter((i) => i.partes.some((p) => p.tipo !== 'voz'));
+    for (const i of [a, b]) i.partes.push(crearParte('comunicacion', 'es', [0]));
+    b.rol = { md: true };
+    e.avanzado = { talkbackMON: true, program: true };
+    const filas = inputList(m, e, 'es');
+    const pos = (fn: (f: (typeof filas)[number]) => boolean) => filas.findIndex(fn);
+    const ultimaVoz = Math.max(...filas.map((f, k) => (f.familia === 'Voces' ? k : -1)));
+    const ccMD = pos((f) => f.familia === 'Comunicación' && f.persona === b.nombre);
+    const cc = pos((f) => f.familia === 'Comunicación' && f.persona === a.nombre);
+    expect(ccMD).toBeGreaterThan(ultimaVoz);
+    expect(cc).toBe(ccMD + 1);
+    expect(pos((f) => f.canal === 'Talkback MON')).toBeGreaterThan(cc);
+    expect(filas[filas.length - 1].canal).toBe('Program R');
+  });
+  it('micrófonos de palabra: solo con nuestra consola, después de las voces y antes de la comunicación', () => {
+    const { m, e } = banda();
+    e.palabra = { cantidad: 2, inalambricos: true };
+    e.quienPone.consola = 'lugar';
+    expect(inputList(m, e, 'es').some((f) => f.canal === 'MC 1')).toBe(false);
+    e.quienPone.consola = 'ministerio';
+    const filas = inputList(m, e, 'es');
+    const mc = filas.findIndex((f) => f.canal === 'MC 1');
+    expect(filas[mc + 1].canal).toBe('MC 2');
+    expect(filas[mc - 1].familia).toBe('Voces');
+  });
+  it('output list: Main L/R primero y cada in-ear en dos renglones; con nuestra consola, solo lo que va al equipo del lugar', () => {
+    const { m, e } = banda();
+    e.quienPone.consola = 'lugar';
+    e.monitoreoSinElegir = undefined;
+    for (const p of e.participaciones) p.monitoreo = 'inear_lugar';
+    const { filas } = outputList(m, e, 'es');
+    expect(filas.slice(0, 2).map((f) => f.salida)).toEqual(['Main L', 'Main R']);
+    expect(filas.filter((f) => f.salida.startsWith('In-ear')).length).toBe(e.participaciones.length * 2);
+    e.quienPone.consola = 'ministerio';
+    e.quienPone.pa = 'lugar';
+    for (const p of e.participaciones) p.monitoreo = 'inear_propio';
+    expect(outputList(m, e, 'es').filas.map((f) => f.salida)).toEqual(['Main L', 'Main R']);
+    // Opcional (D-095): listar todas las mezclas, aunque salgan de nuestra consola, como Live Planner.
+    e.avanzado = { salidasTodas: true, mezclasSpare: 1 };
+    const todas = outputList(m, e, 'es').filas;
+    expect(todas.filter((f) => f.salida.startsWith('In-ear')).length).toBe((e.participaciones.length + 1) * 2);
+    expect(todas[2].nota).toContain('Desde nuestra consola');
+  });
+  it('Program L/R como salida y canales de reserva antes del click son opcionales (D-095)', () => {
+    const { m, e } = banda();
+    e.quienPone.consola = 'lugar';
+    const sin = outputList(m, e, 'es').filas.map((f) => f.salida);
+    expect(sin).not.toContain('Program L');
+    expect(inputList(m, e, 'es').some((f) => f.canal.startsWith('Spare'))).toBe(false);
+    e.avanzado = { salidaProgram: true, canalesSpare: 1, program: true };
+    const con = outputList(m, e, 'es').filas.map((f) => f.salida);
+    expect(con.slice(0, 4)).toEqual(['Main L', 'Main R', 'Program L', 'Program R']);
+    const filas = inputList(m, e, 'es');
+    const spare = filas.findIndex((f) => f.canal === 'Spare 1');
+    const click = filas.findIndex((f) => f.canal === 'Click');
+    expect(spare).toBeGreaterThan(-1);
+    if (click > -1) expect(spare).toBeLessThan(click);
+    expect(filas[filas.length - 1].canal).toBe('Program R');
+  });
+  it('el stage plot del evento usa el acomodo que guardó cada quien', async () => {
+    const { eventoDeFicha } = await import('./Ficha');
+    const { m, e } = banda();
+    const quien = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'guitarra_acustica') && i.partes.some((p) => p.tipo === 'voz'))!;
+    const f = eventoDeFicha(m, quien);
+    sincronizarPlot(f.m, f.e, true);
+    const main = f.e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    const mic = f.e.plot.find((x) => x.clave === `${quien.id}:mic`)!;
+    // Acomoda el micrófono 1 m más a la izquierda de su guitarra.
+    mic.x = main.x - (1 / dimsPlot(f.m, f.e).W) * 100;
+    mic.movido = true;
+    quien.acomodo = { escenario: f.e.escenarioReal, elementos: f.e.plot };
+    sincronizarPlot(m, e, true);
+    const W = dimsPlot(m, e).W;
+    const g = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    const mm = e.plot.find((x) => x.clave === `${quien.id}:mic`)!;
+    expect(Math.abs(((g.x - mm.x) / 100) * W - 1)).toBeLessThan(0.05);
+  });
+});
+
+describe('Viaje, hospedaje y comitiva (D-088)', () => {
+  it('la comitiva junta a quienes van y al equipo que no toca marcado en el evento', () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    m.equipo = [
+      { id: 'eq1', nombre: 'Alan', funcion: 'MON' },
+      { id: 'eq2', nombre: 'Memo', funcion: 'FOH' },
+    ];
+    e.logistica = { viaja: true, equipo: ['eq2'] };
+    const c = comitiva(m, e, 'es');
+    expect(c.length).toBe(e.participaciones.length + 1);
+    expect(c[c.length - 1]).toEqual({ nombre: 'Memo', rol: 'FOH', equipo: true });
+    expect(c.some((x) => x.nombre === 'Alan')).toBe(false);
+  });
+  it('el equipaje solo sale de quienes van y lo dijeron en su ficha', () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const [a, b] = m.integrantes;
+    a.equipaje = { documentadas: 1, mano: 1, instrumentos: 'guitarra en estuche rígido' };
+    b.equipaje = { documentadas: 2 };
+    e.participaciones = e.participaciones.filter((p) => p.integranteId !== b.id);
+    expect(equipajeDelEvento(m, e)).toEqual([{ nombre: a.nombre, documentadas: 1, mano: 1, instrumentos: 'guitarra en estuche rígido' }]);
+  });
+});
+
+describe('Qué lleva y qué se pide (D-091)', () => {
+  it('lo de su lugar que alguien lleva en este evento no se pide y sale en lo que llevamos (D-092)', () => {
+    const m = ministerioDeEjemplo('duo', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const luis = m.integrantes[1];
+    luis.necesidades = [{ tipo: 'soporte_ipad', cantidad: 1 }];
+    const pedido = () => pedidosAlLugar(m, e, 'es').find((p) => p.nombre === 'Soporte para iPad o tableta')?.cantidad ?? 0;
+    expect(pedido()).toBe(1);
+    e.participaciones.find((p) => p.integranteId === luis.id)!.llevaSuyo = { necesidades: ['soporte_ipad'] };
+    expect(pedido()).toBe(0);
+    expect(loQueTraeElMinisterio(m, e, 'es').join(' ')).toContain(`soporte para iPad o tableta (${luis.nombre})`);
+    expect(porPersona(m, e, 'es').find((f) => f.nombre === luis.nombre)!.lleva.join(' ')).toContain('soporte para iPad');
+  });
+  it('los dos casos en su ficha: con nuestro equipo va todo; con el del lugar se pide todo (sin "siempre", D-092)', () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    bat.propio = { backline: true, microfono: true }; // datos viejos: ya no cuentan
+    const d = dosEscenarios(bat, 'es');
+    expect(d.propio.llevamos.join(' ')).toContain('batería');
+    expect(d.lugar.sePide.join(' ')).toContain('batería completa');
+    expect(d.lugar.sePide.join(' ')).toContain('micrófono de bombo');
+    expect(d.lugar.lleva.join(' ')).not.toContain('batería');
+  });
+  it('lo que alguien lleva suyo es de cada evento: en otro evento se vuelve a pedir', () => {
+    const m = ministerioDeEjemplo('duo', 'Prueba', 'es');
+    const e1 = m.eventos[0];
+    const e2 = eventoListo(m, 'Otro');
+    const ana = m.integrantes[0];
+    e1.participaciones.find((p) => p.integranteId === ana.id)!.llevaSuyo = { microfono: true };
+    const voz = (e: Evento) => pedidosAlLugar(m, e, 'es').find((p) => p.nombre === 'Micrófono de voz')?.cantidad ?? 0;
+    expect(voz(e1)).toBe(1);
+    expect(voz(e2)).toBe(2);
+  });
+  it('octapad y batería electrónica son una sola forma de tocar', () => {
+    expect(PARTES.bateria.variantes.map((v) => v.nombre.es)).toEqual(['Acústica', 'Octapad / batería electrónica']);
+  });
+});
+
+describe('El click va por caja directa (D-098)', () => {
+  it('datos viejos con el click como línea se corrigen al cargar', async () => {
+    const { migrar } = await import('./store');
+    const [, , solista] = ejemplos('es');
+    const click = solista.integrantes[0].partes.find((p) => p.tipo === 'click')!.variantes[0].canales[0];
+    click.conexion = 'linea';
+    const d = migrar({ version: 1, ministerios: [solista], idioma: 'es', modo: 'pro' });
+    expect(d.ministerios[0].integrantes[0].partes.find((p) => p.tipo === 'click')!.variantes[0].canales[0].conexion).toBe('di');
+  });
+  it('la parte se lee como quién lanza el click; los nombres viejos se cambian solos', async () => {
+    const { migrar } = await import('./store');
+    const [, , solista] = ejemplos('es');
+    const parte = solista.integrantes[0].partes.find((p) => p.tipo === 'click')!;
+    expect(nombreParte(parte, 'es')).toBe('Lanza el click');
+    parte.variantes[0].nombre = 'Con click';
+    parte.variantes[1].nombre = 'Sin click';
+    migrar({ version: 1, ministerios: [solista], idioma: 'es', modo: 'pro' });
+    expect(parte.variantes.map((v) => v.nombre)).toEqual(['Sí, lo lanza', 'No en este evento']);
+  });
+});
+
+describe('Nombres de formas traídos de Live Planner (D-099)', () => {
+  it('se limpian al cargar: sin lo técnico ni "+ voz"', async () => {
+    const { migrar } = await import('./store');
+    const [, , solista] = ejemplos('es');
+    const v = solista.integrantes[0].partes[0].variantes[0];
+    v.nombre = 'Guitarra eléctrica estéreo (gear.stereo=true, default) + voz alámbrica';
+    const w = solista.integrantes[0].partes[1].variantes[0];
+    w.nombre = 'Solo shakers (gear.shakers=true, gear.pads=false)';
+    const x = solista.integrantes[0].partes[1].variantes[0];
+    migrar({ version: 1, ministerios: [solista], idioma: 'es', modo: 'pro' });
+    expect(v.nombre).toBe('Guitarra eléctrica estéreo');
+    expect(x.nombre).toBe('Solo shakers');
+  });
+  it('un nombre escrito a mano con "+ voz" no se toca', async () => {
+    const { migrar } = await import('./store');
+    const [, , solista] = ejemplos('es');
+    const v = solista.integrantes[0].partes[0].variantes[0];
+    v.nombre = 'Guitarra + voz';
+    migrar({ version: 1, ministerios: [solista], idioma: 'es', modo: 'pro' });
+    expect(v.nombre).toBe('Guitarra + voz');
+  });
+});
+
+describe('Cláusulas que salen solas y backline por instrumento (D-100)', () => {
+  const base = () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const bajo = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bajo'))!;
+    const parteBajo = bajo.partes.find((p) => p.tipo === 'bajo')!;
+    parteBajo.backline = { piezas: piezasTipicas('bajo', 'es').map((x, k) => ({ id: `b${k}`, ...x })) };
+    e.quienPone.backline = 'lugar';
+    return { m, e, bat, bajo, parteBat: bat.partes.find((p) => p.tipo === 'bateria')!, parteBajo };
+  };
+  it('el instrumento que llevamos en este evento no se pide; los demás sí', () => {
+    const { m, e, bat, parteBat } = base();
+    e.participaciones.find((p) => p.integranteId === bat.id)!.llevaSuyo = { instrumentos: [parteBat.id] };
+    const pedido = backlineDelEvento(m, e, 'es');
+    expect(pedido.some((b) => b.tipo === 'bateria')).toBe(false);
+    expect(pedido.some((b) => b.tipo === 'bajo')).toBe(true);
+    expect(loQueTraeElMinisterio(m, e, 'es').join(' ').toLowerCase()).toContain('batería');
+  });
+  it('"el lugar pone backline" deja de aplicar si llevamos todos los instrumentos', async () => {
+    const { cumpleCondicion } = await import('./calc');
+    const { m, e, bat, bajo, parteBat, parteBajo } = base();
+    expect(cumpleCondicion(m, e, 'backline_lugar')).toBe(true);
+    e.participaciones.find((p) => p.integranteId === bat.id)!.llevaSuyo = { instrumentos: [parteBat.id] };
+    e.participaciones.find((p) => p.integranteId === bajo.id)!.llevaSuyo = { instrumentos: [parteBajo.id] };
+    const quedan = m.integrantes.filter((i) => e.participaciones.some((p) => p.integranteId === i.id && !p.llevaSuyo) && i.partes.some((x) => ['teclado', 'guitarra_electrica', 'bajo', 'bateria'].includes(x.tipo)));
+    for (const i of quedan) e.participaciones.find((p) => p.integranteId === i.id)!.llevaSuyo = { backline: true };
+    expect(cumpleCondicion(m, e, 'backline_lugar')).toBe(false);
+  });
+  it('las cláusulas con condición salen solas y se pueden apagar; las demás se eligen a mano', async () => {
+    const { clausulasDelEvento } = await import('./calc');
+    const { m, e } = base();
+    e.quienPone.consola = 'lugar';
+    m.clausulas = [
+      { id: 'a', titulo: 'Consolas aceptadas', texto: '', aplica: ['consola_lugar'] },
+      { id: 'b', titulo: 'Operación MON', texto: '', aplica: ['consola_nuestra'] },
+      { id: 'c', titulo: 'Grabación', texto: '' },
+    ];
+    expect(clausulasDelEvento(m, e).activas.map((c) => c.id)).toEqual(['a']);
+    e.avanzado = { clausulasFuera: ['a'], clausulas: ['c'] };
+    expect(clausulasDelEvento(m, e).activas.map((c) => c.id)).toEqual(['c']);
+    expect(clausulasDelEvento(m, e).otras.map((c) => c.id)).toEqual(['b', 'c']);
+  });
+  it('las cláusulas de Live Planner reciben su "cuándo aplica" al cargar', async () => {
+    const { migrar } = await import('./store');
+    const { m, e } = base();
+    m.clausulas = [
+      { id: 'cl_8', titulo: 'Backline — batería acústica (rentada)', texto: '' },
+      { id: 'cl_40', titulo: 'Algo que no está en la tabla', texto: '' },
+    ];
+    e.avanzado = { clausulas: ['cl_8', 'cl_40'] };
+    migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro' });
+    expect(m.clausulas[0].aplica).toEqual(['backline_lugar', 'bateria_acustica']);
+    expect(m.clausulas[1].aplica).toEqual([]);
+    expect(e.avanzado.clausulas).toEqual(['cl_40']);
+  });
+});
+
+describe('Live Planner solo rentaba la batería (D-100)', () => {
+  it('al cargar, en eventos con backline del lugar, los demás instrumentos quedan como "lo llevamos" (una sola vez)', async () => {
+    const { migrar } = await import('./store');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    e.quienPone.backline = 'lugar';
+    m.clausulas = [{ id: 'cl_1', titulo: 'Tiempos técnicos', texto: '' }];
+    const bajo = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bajo'))!;
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const d = migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro' });
+    expect(e.participaciones.find((p) => p.integranteId === bajo.id)!.llevaSuyo?.instrumentos).toEqual([bajo.partes.find((p) => p.tipo === 'bajo')!.id]);
+    expect(e.participaciones.find((p) => p.integranteId === bat.id)!.llevaSuyo?.instrumentos ?? []).not.toContain(bat.partes.find((p) => p.tipo === 'bateria')!.id);
+    // Si después se cambia a mano, no se vuelve a tocar.
+    e.participaciones.find((p) => p.integranteId === bajo.id)!.llevaSuyo = undefined;
+    migrar(d);
+    expect(e.participaciones.find((p) => p.integranteId === bajo.id)!.llevaSuyo).toBeUndefined();
+  });
+});
+
+describe('El piano fijo de Live Planner pasa al backline del teclado (D-100)', () => {
+  it('ya no se pide siempre: solo si el lugar pone el teclado en ese evento', async () => {
+    const { migrar } = await import('./store');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const tec = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'teclado'))!;
+    tec.pedidos = [
+      { id: 'p1', cantidad: 1, descripcion: 'piano de tecla pesada 88 teclas', categoria: 'escenario' },
+      { id: 'p2', cantidad: 2, descripcion: 'base de piano', categoria: 'escenario' },
+    ];
+    m.clausulas = [{ id: 'cl_1', titulo: 'Tiempos técnicos', texto: '' }];
+    e.quienPone.backline = 'ministerio';
+    migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro' });
+    expect(tec.pedidos).toBeUndefined();
+    expect(pedidosAlLugar(m, e, 'es').some((p) => /piano/i.test(p.nombre))).toBe(false);
+    e.quienPone.backline = 'lugar';
+    expect(pedidosAlLugar(m, e, 'es').some((p) => /piano de tecla pesada/i.test(p.nombre))).toBe(true);
+  });
+});
+
+describe('Llevar el instrumento no es llevar sus muebles (D-101)', () => {
+  it('si llevamos la batería pero el lugar pone backline, el banco se sigue pidiendo; se quita solo si se marca', () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    e.quienPone.backline = 'lugar';
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const parte = bat.partes.find((p) => p.tipo === 'bateria')!;
+    const v = parte.variantes[0];
+    v.necesidades = [...(v.necesidades ?? []).filter((n) => n.tipo !== 'banco_bateria'), { tipo: 'banco_bateria', cantidad: 1 }];
+    const part = e.participaciones.find((p) => p.integranteId === bat.id)!;
+    part.variantes = { ...part.variantes, [parte.id]: v.id };
+    part.llevaSuyo = { instrumentos: [parte.id] };
+    const banco = () => pedidosAlLugar(m, e, 'es').some((p) => /banco/i.test(p.nombre));
+    expect(banco()).toBe(true);
+    part.llevaSuyo = { instrumentos: [parte.id], necesidades: ['banco_bateria'] };
+    expect(banco()).toBe(false);
+  });
+});
+
+describe('Lo que le pedimos al lugar: una sola lista, hacia los dos lados (D-102)', () => {
+  const base = async () => {
+    const calc = await import('./calc');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const parte = bat.partes.find((p) => p.tipo === 'bateria')!;
+    const v = parte.variantes[0];
+    v.necesidades = [...(v.necesidades ?? []).filter((n) => n.tipo !== 'banco_bateria'), { tipo: 'banco_bateria', cantidad: 1 }];
+    const part = e.participaciones.find((p) => p.integranteId === bat.id)!;
+    part.variantes = { ...part.variantes, [parte.id]: v.id };
+    const item = (clave: string) => calc.loQuePedimos(m, e, 'es').find((f) => f.integrante.id === bat.id)!.items.find((it) => it.clave === clave)!;
+    return { calc, m, e, bat, parte, item };
+  };
+  it('backline nuestro de entrada, pero en este evento el lugar pone la batería y el banco', async () => {
+    const { calc, m, e, parte, item } = await base();
+    e.quienPone.backline = 'ministerio';
+    expect(item(`inst_${parte.id}`).pide).toBe(false);
+    expect(item('n_banco_bateria').pide).toBe(false);
+    item(`inst_${parte.id}`).cambiar(e, true);
+    item('n_banco_bateria').cambiar(e, true);
+    expect(calc.backlineDelEvento(m, e, 'es').some((b) => b.tipo === 'bateria')).toBe(true);
+    expect(pedidosAlLugar(m, e, 'es').some((p) => p.nombre === 'Banco de batería')).toBe(true);
+  });
+  it('backline del lugar de entrada, pero llevamos la batería y aun así se pide el banco', async () => {
+    const { calc, m, e, parte, item } = await base();
+    e.quienPone.backline = 'lugar';
+    item(`inst_${parte.id}`).cambiar(e, false);
+    expect(calc.backlineDelEvento(m, e, 'es').some((b) => b.tipo === 'bateria')).toBe(false);
+    expect(item('n_banco_bateria').pide).toBe(true);
+    item('n_banco_bateria').cambiar(e, false);
+    expect(pedidosAlLugar(m, e, 'es').some((p) => p.nombre === 'Banco de batería')).toBe(false);
+  });
+  it('lo que alguien escribió aparte en su ficha también se puede quitar por evento', async () => {
+    const { calc, m, e, bat } = await base();
+    bat.pedidos = [{ id: 'x1', cantidad: 1, descripcion: 'piano de tecla pesada', categoria: 'escenario' }];
+    const it = calc.loQuePedimos(m, e, 'es').find((f) => f.integrante.id === bat.id)!.items.find((x) => x.clave === 'ped_x1')!;
+    expect(it.pide).toBe(true);
+    it.cambiar(e, false);
+    expect(calc.pedidosExtra(m, e, 'escenario').length).toBe(0);
+  });
+});
+
+describe('El equipo que no toca es parte del ministerio (D-103)', () => {
+  it('quien va del equipo sale en la comitiva aunque no se viaje, y nunca en el escenario', async () => {
+    const { equipoDelEvento } = await import('./calc');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    m.equipo = [
+      { id: 'eq1', nombre: 'Memo', funcion: 'Ingeniero de sala (FOH)' },
+      { id: 'eq2', nombre: 'Alan', funcion: 'Ingeniero de monitores (MON)' },
+    ];
+    e.logistica = { equipo: ['eq1'] };
+    expect(equipoDelEvento(m, e).map((x) => x.nombre)).toEqual(['Memo']);
+    expect(comitiva(m, e, 'es').some((c) => c.nombre === 'Memo' && c.equipo)).toBe(true);
+    expect(inputList(m, e, 'es').some((f) => f.persona === 'Memo')).toBe(false);
+  });
+});
+
+describe('Frecuencias: solo lo que pone el proveedor (D-104)', () => {
+  it('con in-ears nuestros no se pide coordinar frecuencias; con in-ears del lugar sí', () => {
+    const [kayros] = ejemplos('es');
+    const e = kayros.eventos[1];
+    e.quienPone.microfonos = 'ministerio';
+    e.participaciones.forEach((p) => (p.monitoreo = 'inear_propio'));
+    expect(requerimientosTecnicos(kayros, e, 'es').some((r) => /frecuencias/i.test(r))).toBe(false);
+    e.participaciones.forEach((p) => (p.monitoreo = 'inear_lugar'));
+    expect(requerimientosTecnicos(kayros, e, 'es').some((r) => /frecuencias/i.test(r))).toBe(true);
+  });
+});
+
+describe('Condiciones resumidas con datos que pone la app (D-105)', () => {
+  it('pone los datos y quita el renglón que no aplica', async () => {
+    const { renglonesCondicion } = await import('./calc');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    e.fecha = '2026-05-29';
+    e.fin = undefined;
+    m.equipo = [{ id: 'eq1', nombre: 'Memo', funcion: 'Ingeniero de sala (FOH)' }];
+    e.logistica = { equipo: ['eq1'] };
+    const texto = 'Siempre sale.\nEvento de {dias} días.\nMonitores: los opera {mon}.\n{si:avion}Equipaje.\nPlantilla vieja {N}.';
+    expect(renglonesCondicion(m, e, texto, 'es')).toEqual(['Siempre sale.', 'Monitores: los opera Memo, desde la consola de sala.']);
+    e.fin = '2026-05-31';
+    expect(renglonesCondicion(m, e, texto, 'es')).toContain('Evento de 3 días.');
+  });
+  it('las 40 cláusulas de Live Planner se cambian por las 10 y las originales se guardan', async () => {
+    const { migrar } = await import('./store');
+    const { cuandoAplicaLP } = await import('./clausulasLP');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const titulos = ['Alcance de este documento', 'CONDICIÓN OBLIGATORIA PREVIA', 'Tiempos técnicos', 'Posición FOH', 'Prioridad pastoral', 'Eléctrico (declaración', 'UPS / respaldo', 'Gear frío post-show', 'Grabación del show', 'Fotografía / video durante', 'Earphones IEM'];
+    m.clausulas = titulos.map((x, k) => ({ id: `cl_${k}`, titulo: x, texto: 'x', aplica: cuandoAplicaLP(x) }));
+    m.eventos[0].avanzado = { clausulasFuera: ['cl_1'] };
+    migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro' });
+    expect(m.clausulas.length).toBe(11);
+    expect(m.clausulasAnteriores?.length).toBe(11);
+    expect(m.eventos[0].avanzado?.clausulasFuera).toEqual([]);
+  });
+});
+
+describe('Notas de Live Planner: al rider solo lo del organizador (D-106)', () => {
+  it('separa perfil sonoro, pendientes y comentarios; quita lo que ya dicen las condiciones', async () => {
+    const { limpiarNotasLP } = await import('./clausulasLP');
+    const r = limpiarNotasLP(
+      ['Estadio al aire libre.', 'Prioridad pastoral sobre prioridad técnica: se obedece.', 'PENDIENTE confirmar hotel.', 'Perfil sonoro: Concierto', 'Pendiente: ', 'Pendiente: ', 'Comentario del YAML.'].join('\n'),
+    )!;
+    expect(r.notas).toBe('Estadio al aire libre.');
+    expect(r.internas).toBe('PENDIENTE confirmar hotel.\nPerfil sonoro: Concierto\nComentario del YAML.');
+    expect(limpiarNotasLP('Una nota normal.')).toBeUndefined();
+  });
+});
+
+describe('Lo de viaje de cada persona es de avión (D-109)', () => {
+  it('el objeto personal no sale si van en van o es local; sí si vuelan', () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    m.integrantes[0].pedidos = [{ id: 'v1', cantidad: 1, descripcion: 'objeto personal', categoria: 'viaje' }];
+    expect(pedidosExtra(m, e, 'viaje')).toHaveLength(0);
+    e.logistica = { viaja: true };
+    expect(pedidosExtra(m, e, 'viaje')).toHaveLength(0);
+    e.logistica = { viaja: true, aereo: { cubre: 'organizador' } };
+    expect(pedidosExtra(m, e, 'viaje')).toHaveLength(1);
+  });
+});
+
+describe('Un acomodo por forma de tocar (D-112)', () => {
+  it('cada forma usa su propio acomodo; una forma sin acomodo la arma la app', async () => {
+    const { eventoDeFicha } = await import('./Ficha');
+    const { acomodoDe, claveForma, formasDe } = await import('./plotAuto');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const quien = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'guitarra_acustica') && i.partes.some((p) => p.tipo === 'voz'))!;
+    const gtr = quien.partes.find((p) => p.tipo === 'guitarra_acustica')!;
+    // Una segunda forma de tocar la guitarra.
+    gtr.variantes.push({ ...structuredClone(gtr.variantes[0]), id: 'var_otra', nombre: 'Otra forma' });
+    expect(formasDe(quien).length).toBe(2);
+    const claveA = claveForma(quien);
+    const claveB = formasDe(quien).find((f) => f.clave !== claveA)!.clave;
+    // Acomoda la forma A: micrófono 1 m a la izquierda de la guitarra.
+    const f = eventoDeFicha(m, quien, claveA);
+    sincronizarPlot(f.m, f.e, true);
+    const main = f.e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    const mic = f.e.plot.find((x) => x.clave === `${quien.id}:mic`)!;
+    mic.x = main.x - (1 / dimsPlot(f.m, f.e).W) * 100;
+    mic.movido = true;
+    quien.acomodos = { [claveA]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+    expect(acomodoDe(quien, claveB)).toBeUndefined();
+    const distancia = () => {
+      sincronizarPlot(m, e, true);
+      const W = dimsPlot(m, e).W;
+      const g = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+      const mm = e.plot.find((x) => x.clave === `${quien.id}:mic`)!;
+      return ((g.x - mm.x) / 100) * W;
+    };
+    const part = e.participaciones.find((p) => p.integranteId === quien.id)!;
+    part.variantes = { ...part.variantes, [gtr.id]: gtr.variantes[0].id };
+    expect(Math.abs(distancia() - 1)).toBeLessThan(0.05);
+    part.variantes = { ...part.variantes, [gtr.id]: 'var_otra' };
+    expect(Math.abs(distancia() - 1)).toBeGreaterThan(0.2);
+  });
+  it('el acomodo de antes pasa a la forma de siempre al abrir la app', async () => {
+    const { migrar } = await import('./store');
+    const { acomodoDe, claveForma } = await import('./plotAuto');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const i = m.integrantes[0];
+    i.acomodo = { elementos: [{ id: 'x', tipo: 'mic', etiqueta: '', x: 1, y: 1 }] };
+    migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro' });
+    expect(i.acomodo).toBeUndefined();
+    expect(acomodoDe(i, claveForma(i))?.elementos.length).toBe(1);
+  });
+});
+
+describe('Nada se encima aunque se cambie un acomodo después (D-113)', () => {
+  it('si alguien se movió a mano en el evento, el grupo que cambia busca lugar alrededor', async () => {
+    const { eventoDeFicha } = await import('./Ficha');
+    const { claveForma } = await import('./plotAuto');
+    const { specEl } = await import('./plotIconos');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    sincronizarPlot(m, e, true);
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    // Como en Ameca: el bajista y el tecladista se acomodaron a mano en el evento; los demás los acomoda la app.
+    const fijos = m.integrantes.filter((i) => i.partes.some((p) => p.tipo === 'bajo' || p.tipo === 'teclado')).map((i) => i.id);
+    for (const el of e.plot) if (fijos.includes(el.integranteId ?? '')) el.movido = true;
+    // El baterista cambia su acomodo: batería más grande y cosas abiertas a lo ancho.
+    const part = e.participaciones.find((p) => p.integranteId === bat.id)!;
+    const clave = claveForma(bat, part);
+    const f = eventoDeFicha(m, bat, clave);
+    f.e.plot.forEach((el, k) => {
+      el.x = Math.min(85, 5 + k * 20);
+      el.movido = true;
+    });
+    const principal = f.e.plot.find((x) => x.clave?.endsWith(':main'))!;
+    principal.escala = 1.5;
+    bat.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+    sincronizarPlot(m, e);
+    const { W, H } = dimsPlot(m, e);
+    const cajas = e.plot.filter((x) => x.tipo !== 'texto').map((x) => ({ x, s: specEl(x, W, H) }));
+    const choques: string[] = [];
+    for (let a = 0; a < cajas.length; a++)
+      for (let b = a + 1; b < cajas.length; b++) {
+        const A = cajas[a], B = cajas[b];
+        const ox = Math.min(A.x.x + A.s.w, B.x.x + B.s.w) - Math.max(A.x.x, B.x.x);
+        const oy = Math.min(A.x.y + A.s.h, B.x.y + B.s.h) - Math.max(A.x.y, B.x.y);
+        if (ox > 0.3 && oy > 0.3 && (ox * oy) / Math.min(A.s.w * A.s.h, B.s.w * B.s.h) > 0.15) choques.push(`${A.x.clave} ↔ ${B.x.clave}`);
+      }
+    expect(choques).toEqual([]);
+  });
+});
+
+describe('El acomodo pasa al rider tal cual (D-114)', () => {
+  const preparar = async () => {
+    const { eventoDeFicha } = await import('./Ficha');
+    const { claveForma, escenarioPlot } = await import('./plotAuto');
+    const { specEl } = await import('./plotIconos');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    sincronizarPlot(m, e, true);
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const part = e.participaciones.find((p) => p.integranteId === bat.id)!;
+    const clave = claveForma(bat, part);
+    /** Cada pieza de la persona, en metros y relativa a su imagen principal. */
+    const relativas = (mm: typeof m, ev: typeof e) => {
+      const { W, H } = dimsPlot(mm, ev);
+      const esc = escenarioPlot(mm, ev)!;
+      const L = ((W - esc.ancho) / W) * 50;
+      const T = Math.max(0, 92 - (esc.fondo / H) * 100);
+      const met = (el: (typeof ev.plot)[number]) => {
+        const s = specEl(el, W, H);
+        return { x: ((el.x - L) / 100) * W, y: ((el.y - T) / 100) * H, w: (s.w * W) / 100, h: (s.h * H) / 100 };
+      };
+      const lst = ev.plot.filter((x) => x.integranteId === bat.id || (!x.integranteId && x.tipo !== 'texto' && ev.id.startsWith('ficha_')));
+      const main = met(lst.find((x) => x.clave?.endsWith(':main'))!);
+      return lst
+        .map((x) => {
+          const q = met(x);
+          // Al centímetro no: las posiciones se guardan redondeadas (±2 cm).
+          return { k: x.tipo, dx: Math.round((q.x - main.x) * 20) / 20, dy: Math.round((q.y - main.y) * 20) / 20, w: +q.w.toFixed(2), h: +q.h.toFixed(2) };
+        })
+        .sort((a, b) => a.k.localeCompare(b.k) || a.dx - b.dx);
+    };
+    const guardar = (fn: (ev: typeof e) => void) => {
+      const f = eventoDeFicha(m, bat, clave);
+      fn(f.e);
+      bat.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: structuredClone(f.e.plot) } };
+      return f;
+    };
+    return { m, e, bat, guardar, relativas };
+  };
+  it('mismas distancias y tamaños que en su ficha, aunque en el evento se hayan movido sus cosas antes', async () => {
+    const { m, e, bat, guardar, relativas } = await preparar();
+    // Primer acomodo: batería agrandada y girada.
+    guardar((ev) => {
+      const k = ev.plot.find((x) => x.clave?.endsWith(':main'))!;
+      k.escala = 1.3;
+      k.rot = 10;
+      k.movido = true;
+    });
+    sincronizarPlot(m, e);
+    // En el evento alguien movió a mano las cosas del baterista.
+    for (const el of e.plot) if (el.integranteId === bat.id) el.movido = true;
+    // Luego cambia su acomodo: tamaño normal, sin giro, y una mesa agregada a la derecha.
+    const f = guardar((ev) => {
+      const k = ev.plot.find((x) => x.clave?.endsWith(':main'))!;
+      delete k.escala;
+      delete k.rot;
+      k.x = 20;
+      k.movido = true;
+      ev.plot.push({ id: 'mesa1', tipo: 'table_1', etiqueta: 'Mesa', x: 70, y: 40, movido: true });
+    });
+    sincronizarPlot(m, e);
+    expect(relativas(m, e)).toEqual(relativas(f.m, f.e));
+    const k = e.plot.find((x) => x.clave === `${bat.id}:main`)!;
+    expect(k.escala).toBeUndefined();
+    expect(k.rot).toBeUndefined();
+  });
+  it('lo movido a mano en el evento se respeta mientras su acomodo no cambie', async () => {
+    const { m, e, bat, guardar } = await preparar();
+    guardar((ev) => {
+      ev.plot.find((x) => x.clave?.endsWith(':main'))!.movido = true;
+    });
+    sincronizarPlot(m, e);
+    const k = e.plot.find((x) => x.clave === `${bat.id}:main`)!;
+    k.x = 3;
+    k.movido = true;
+    sincronizarPlot(m, e);
+    expect(e.plot.find((x) => x.clave === `${bat.id}:main`)!.x).toBe(3);
+  });
+});
+
+describe('Lo que necesita en su puesto el equipo técnico (D-115)', () => {
+  it('se pide al lugar si va al evento; se quita por evento si ya hay o lo llevan', async () => {
+    const { loQuePedimos } = await import('./calc');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    m.equipo = [{ id: 'eq1', nombre: 'Memo', funcion: 'Ingeniero de sala (FOH)', necesidades: [{ tipo: 'mesa_foh', cantidad: 1 }, { tipo: 'circuito', cantidad: 2 }] }];
+    const mesa = () => pedidosAlLugar(m, e, 'es').some((p) => p.nombre.startsWith('Mesa para sala'));
+    expect(mesa()).toBe(false); // no va
+    e.logistica = { equipo: ['eq1'] };
+    expect(mesa()).toBe(true);
+    const fila = loQuePedimos(m, e, 'es').find((f) => f.integrante.id === 'eq1')!;
+    expect(fila.integrante.nombre).toContain('Memo');
+    fila.items.find((it) => it.clave === 'eq_mesa_foh')!.cambiar(e, false);
+    expect(mesa()).toBe(false);
+    expect(pedidosAlLugar(m, e, 'es').find((p) => p.nombre.startsWith('Circuito'))?.cantidad).toBe(2);
+  });
+});
+
+describe('Colores del ministerio en el rider (D-116)', () => {
+  it('un color claro se oscurece para leerse sobre blanco; uno oscuro se queda igual', async () => {
+    const { contrasteBlanco, legible, estiloMarca } = await import('./marca');
+    expect(contrasteBlanco(legible('#F2B33D'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrasteBlanco(legible('#98D5E0'))).toBeGreaterThanOrEqual(4.5);
+    expect(legible('#1F4E79')).toBe('#1f4e79');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    expect((estiloMarca(m) as Record<string, string>)['--doc-1']).toBe('#FF3D1A');
+    m.marca = { principal: '#2E7D32' };
+    expect((estiloMarca(m) as Record<string, string>)['--doc-1']).toBe('#2E7D32');
+  });
+});
+
+describe('Arreglos de la auditoría (D-119)', () => {
+  const banda = () => {
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    e.quienPone.backline = 'lugar';
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const parteBat = bat.partes.find((p) => p.tipo === 'bateria')!;
+    e.participaciones.find((p) => p.integranteId === bat.id)!.llevaSuyo = { instrumentos: [parteBat.id] };
+    return { m, e, bat };
+  };
+  it('la batería que lleva el baterista sale una sola vez', () => {
+    const { m, e, bat } = banda();
+    const lleva = porPersona(m, e, 'es').find((f) => f.nombre === bat.nombre)!.lleva;
+    expect(lleva.filter((x) => x.toLowerCase().includes('batería')).length).toBe(1);
+    expect(loQueTraeElMinisterio(m, e, 'es').join(' ')).not.toMatch(/Además llevamos: batería/i);
+  });
+  it('"el lugar pone backline" no sale si no se le pide ninguna pieza', async () => {
+    const { cumpleCondicion } = await import('./calc');
+    const { m, e } = banda();
+    expect(backlineDelEvento(m, e, 'es').some((b) => b.piezas.length > 0)).toBe(false);
+    expect(cumpleCondicion(m, e, 'backline_lugar')).toBe(false);
+  });
+  it('los inalámbricos con excepción "lo pone el ministerio" no se le piden coordinar al proveedor', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    const sinMics = equiposInalambricos(k, { ...e2, quienPone: { ...e2.quienPone, microfonos: 'ministerio' } });
+    expect(equiposInalambricos(k, e2)).toBeGreaterThan(sinMics);
+    for (const i of k.integrantes) for (const p of i.partes) for (const v of p.variantes) for (const c of v.canales) if (c.generico === 'mic_voz_inalambrico') c.loPone = 'ministerio';
+    expect(equiposInalambricos(k, e2)).toBe(sinMics);
+  });
+  it('"Micrófonos (n)" cuenta como se piden: un canal estéreo son dos', async () => {
+    const { loQuePedimos } = await import('./calc');
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    for (const fila of loQuePedimos(k, e2, 'es')) {
+      const i = k.integrantes.find((x) => x.id === fila.integrante.id)!;
+      const part = e2.participaciones.find((p) => p.integranteId === i.id)!;
+      const canales = i.partes.flatMap((p) => (p.variantes.find((v) => v.id === part.variantes?.[p.id]) ?? p.variantes[0])?.canales ?? []);
+      const esperado = canales.filter((c) => c.conexion === 'mic' && !c.loPone).reduce((a, c) => a + (c.ancho === 'estereo' ? 2 : 1), 0);
+      const mic = fila.items.find((x) => x.clave === 'mic');
+      if (esperado) expect(mic?.texto).toBe(`Micrófonos (${esperado})`);
+    }
+  });
+  it('el link de Maps solo se usa si es https', async () => {
+    const { urlSegura } = await import('./fecha');
+    expect(urlSegura('javascript:alert(1)')).toBeUndefined();
+    expect(urlSegura('https://maps.google.com/?cid=1')).toBe('https://maps.google.com/?cid=1');
+  });
+  it('las versiones no copian el logo; al verlas se usa el del ministerio', () => {
+    const [k] = ejemplos('es');
+    const ev = k.eventos[1];
+    k.marca = { logo: 'data:image/png;base64,AAAA', principal: '#2E7D32' };
+    ev.versiones.push(nuevaVersion(k, ev, 'es'));
+    expect(ev.versiones[0].ministerio?.marca).toEqual({ principal: '#2E7D32' });
+    expect(cambioDesdeEmision(k, ev)).toBe(false);
+    expect(comoSeEmitio(k, ev, 1)!.min.marca?.logo).toBe('data:image/png;base64,AAAA');
+  });
+});
+
+describe('Pendientes de la auditoría (D-120)', () => {
+  it('el escenario mínimo es al menos tan ancho como el acomodo guardado de alguien', async () => {
+    const pa = await import('./plotAuto');
+    const { eventoDeFicha } = await import('./Ficha');
+    const m = ministerioDeEjemplo('solista', 'X', 'es');
+    const ev = m.eventos[0];
+    const i = m.integrantes[0];
+    const forma = pa.claveForma(i, ev.participaciones[0]);
+    const f = eventoDeFicha(m, i, forma);
+    pa.sincronizarPlot(f.m, f.e, true);
+    // Lo abre a los dos lados de su escenario de 4 m.
+    f.e.plot.forEach((el, k) => Object.assign(el, { x: k === 0 ? 2 : 85, movido: true }));
+    i.acomodos = { [forma]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+    // En el evento, todo su acomodo cae dentro del escenario dibujado (antes el micrófono quedaba afuera).
+    ev.plot = [];
+    pa.sincronizarPlot(m, ev, true);
+    const { W, H } = pa.dimsPlot(m, ev);
+    const esc = pa.escenarioPlot(m, ev)!;
+    const izq = ((W - esc.ancho) / W) * 50;
+    const der = izq + (esc.ancho / W) * 100;
+    for (const el of ev.plot) {
+      const s = specEl(el, W, H);
+      expect(el.x).toBeGreaterThanOrEqual(izq - 0.5);
+      expect(el.x + s.w).toBeLessThanOrEqual(der + 0.5);
+    }
+  });
+  it('el talkback no sale como instrumento que llevamos', () => {
+    const m = ministerioDeEjemplo('banda', 'P', 'es');
+    const e = m.eventos[0];
+    m.integrantes[0].partes.push(crearParte('comunicacion', 'es', [0]));
+    expect(loQueTraeElMinisterio(m, e, 'es').join(' ')).not.toMatch(/talkback/i);
+  });
+  it('"varios días" y {dias} usan la misma regla', async () => {
+    const { cumpleCondicion, datosCondiciones } = await import('./calc');
+    const m = ministerioDeEjemplo('banda', 'P', 'es');
+    const e = m.eventos[0];
+    Object.assign(e, { fecha: '2026-05-29', fin: '2026-05-28' });
+    expect(cumpleCondicion(m, e, 'varios_dias')).toBe(false);
+    expect(datosCondiciones(m, e, 'es').dias).toBeUndefined();
+    e.fin = '2026-05-31';
+    expect(cumpleCondicion(m, e, 'varios_dias')).toBe(true);
+    expect(datosCondiciones(m, e, 'es').dias).toBe('3');
+  });
+  it('una pieza de backline en 0 no se pide en el perfil', () => {
+    const m = ministerioDeEjemplo('banda', 'P', 'es');
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const p = bat.partes.find((x) => x.tipo === 'bateria')!;
+    p.backline = { piezas: [{ id: 'a', cantidad: 1, nombre: 'Tarola' }, { id: 'b', cantidad: 0, nombre: 'Crash' }] };
+    const pide = dosEscenarios(bat, 'es').lugar.sePide.join(' ').toLowerCase();
+    expect(pide).toContain('tarola');
+    expect(pide).not.toContain('crash');
+  });
+});
+
+describe('Reserva de in-ears solo si se marca (D-121)', () => {
+  it('las mezclas de reserva no piden in-ear ni coordinación hasta que se marca en el evento', async () => {
+    const { pedidosAlLugar } = await import('./calc');
+    const [k] = ejemplos('es');
+    const e = k.eventos[1];
+    e.quienPone.consola = 'lugar';
+    const inear = (x: typeof e) => pedidosAlLugar(k, x, 'es').find((p) => p.nombre.startsWith('Sistema de in-ear'))?.cantidad ?? 0;
+    const rf0 = equiposInalambricos(k, e);
+    const in0 = inear(e);
+    e.avanzado = { ...e.avanzado, mezclasSpare: 2 };
+    expect(equiposInalambricos(k, e)).toBe(rf0);
+    expect(inear(e)).toBe(in0);
+    e.avanzado.spareInear = true;
+    expect(equiposInalambricos(k, e)).toBe(rf0 + 2);
+    expect(inear(e)).toBe(in0 + 2);
+  });
+});

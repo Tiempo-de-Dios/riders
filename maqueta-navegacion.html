@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maqueta · Navegación y condiciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --night: #1B1C1A; --flame: #FF3D1A; --baby: #98D5E0; --sea: #457A7F; --sol: #F2B33D;
+    --bg: #1B1C1A; --surface: #242623; --fg: #F5F7F6; --muted: #A3ADAC; --line: #353835; --band: #121311;
+    --flame-soft: #3A2019; --sol-soft: #352B17; --sea-soft: #1F3133;
+    --display: 'Archivo', 'Arial Black', sans-serif; --body: 'Archivo', 'Helvetica Neue', sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0E0F0D; color: var(--fg); font: 15px/1.5 var(--body); }
+  .intro { max-width: 1180px; margin: 0 auto; padding: 32px 20px 8px; }
+  .intro h1 { font: 900 30px var(--display); margin: 0 0 6px; }
+  .intro p { color: var(--muted); margin: 0 0 6px; max-width: 760px; }
+  .etq { display: inline-block; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--flame); margin: 28px 0 10px; }
+  .marco { max-width: 1180px; margin: 0 auto 8px; padding: 0 20px; }
+
+  /* ---------- Escritorio ---------- */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 720px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--bg); }
+  .lado { background: var(--band); padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; }
+  .logo { font: 900 22px var(--display); }
+  .logo small { display: block; font: 500 10px var(--mono); color: var(--flame); letter-spacing: .14em; }
+  .selector { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-weight: 700; }
+  .selector span.k { display: block; font: 500 10px var(--mono); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--fg); text-decoration: none; font-weight: 700; }
+  .nav a .ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; background: #2B2D2A; }
+  .nav a.on { background: var(--flame-soft); }
+  .nav a.on .ic { background: var(--flame); }
+  .evento { margin: 4px 0 6px 18px; padding-left: 12px; border-left: 2px solid var(--flame); display: flex; flex-direction: column; gap: 1px; }
+  .evento .cab { padding: 6px 8px 8px; }
+  .evento .cab strong { display: flex; justify-content: space-between; font: 800 14px var(--display); }
+  .evento .cab span { font: 500 11px var(--mono); color: var(--muted); }
+  .evento a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+  .evento a.on { background: var(--surface); color: var(--fg); }
+  .pt { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; flex: none; }
+  .pt.ok { background: var(--sea); color: #fff; }
+  .pt.aviso { background: var(--sol); color: var(--night); }
+  .pt.op { border: 1.5px solid var(--line); }
+  .evento a.rider { color: var(--flame); margin-top: 4px; }
+  .usuario { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--surface); font-size: 13px; }
+  .usuario .av { width: 30px; height: 30px; border-radius: 50%; background: #7E5BD0; display: grid; place-items: center; font-weight: 800; }
+
+  .main { padding: 22px 40px 30px; }
+  .migas { font: 500 12px var(--mono); color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .migas b { color: var(--fg); font-weight: 500; }
+  .migas .drop { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; color: var(--fg); }
+  .barra { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 10px 0 16px; flex-wrap: wrap; }
+  .barra h2 { font: 900 34px/1.05 var(--display); margin: 0; }
+  .acciones { display: flex; gap: 8px; }
+  .btn { border: 1.5px solid var(--line); background: transparent; color: var(--fg); border-radius: 10px; padding: 8px 14px; font: 700 13px var(--body); }
+  .btn.p { background: var(--flame); border-color: var(--flame); color: #fff; }
+  .btn.a { background: var(--baby); border-color: var(--baby); color: var(--night); }
+  .falta { background: var(--sol-soft); border: 1px solid #5A4A22; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 18px; }
+  .falta b { color: var(--sol); }
+  .col { max-width: 720px; display: flex; flex-direction: column; gap: 18px; }
+  .q { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .q strong { font-size: 15px; }
+  .seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg span { padding: 7px 12px; font: 700 13px var(--body); color: var(--muted); }
+  .seg span.on { background: var(--flame); color: #fff; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .lista { border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; background: var(--surface); }
+  .fila { padding: 10px 0; border-top: 1px dashed var(--line); display: flex; gap: 10px; align-items: flex-start; }
+  .fila:first-child { border-top: 0; }
+  .fila b { width: 70px; flex: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1.5px solid var(--flame); background: var(--flame); color: #fff; border-radius: 99px; padding: 3px 11px; font: 700 12.5px var(--body); }
+  .chip.no { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); font-weight: 600; }
+  .pie { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .pie a { color: var(--fg); text-decoration: none; font-weight: 700; }
+  .pie a.sig { color: var(--flame); }
+
+  /* ---------- Celular ---------- */
+  .dos { display: grid; grid-template-columns: 360px 1fr; gap: 28px; align-items: start; }
+  .tel { width: 360px; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: var(--bg); }
+  .tel-top { background: var(--band); padding: 14px 16px 12px; }
+  .tel-top .ctx { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+  .tel-top .ctx small { display: block; font: 500 10px var(--mono); color: var(--muted); letter-spacing: .08em; }
+  .tel-top .ctx strong { font: 800 15px var(--display); }
+  .hoja-sec { background: var(--surface); border-bottom: 1px solid var(--line); padding: 6px 12px 10px; }
+  .hoja-sec a { display: flex; gap: 8px; align-items: center; padding: 7px 6px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; border-radius: 8px; }
+  .hoja-sec a.on { color: var(--fg); background: var(--bg); }
+  .tel-main { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .tel-main h3 { font: 900 24px var(--display); margin: 0; }
+  .tel-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--band); border-top: 1px solid var(--line); }
+  .tel-tabs span { text-align: center; padding: 10px 0 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .tel-tabs span.on { color: var(--fg); }
+  .notas { font-size: 14px; color: var(--muted); }
+  .notas li { margin-bottom: 6px; }
+  .notas b { color: var(--fg); }
+
+  /* ---------- Condiciones ---------- */
+  .comp { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; align-items: start; }
+  .caja { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); padding: 18px; }
+  .caja h3 { font: 800 18px var(--display); margin: 0 0 4px; }
+  .antes { max-height: 560px; overflow: hidden; position: relative; font-size: 12.5px; color: var(--muted); }
+  .antes::after { content: ''; position: absolute; inset: auto 0 0 0; height: 120px; background: linear-gradient(transparent, var(--bg)); }
+  .antes p { margin: 0 0 8px; }
+  .antes b { color: var(--fg); }
+  .cond { border-top: 1px solid var(--line); padding: 11px 0; }
+  .cond:first-of-type { border-top: 0; }
+  .cond .t { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .cond .t strong { font-size: 15px; }
+  .cuando { font: 500 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+  .cuando.auto { color: var(--baby); border-color: #2E4E54; }
+  .cond ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; }
+  .cond li { margin-bottom: 3px; }
+  .auto-v { color: var(--baby); font-weight: 700; }
+  .off { opacity: .45; }
+  .tog { width: 34px; height: 20px; border-radius: 99px; background: var(--sea); position: relative; flex: none; }
+  .tog::after { content: ''; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .tog.no { background: var(--line); }
+  .tog.no::after { right: auto; left: 3px; }
+  .decidir { max-width: 1180px; margin: 30px auto 60px; padding: 0 20px; }
+  .decidir ol { color: var(--muted); padding-left: 20px; }
+  .decidir li { margin-bottom: 8px; }
+  .decidir b { color: var(--fg); }
+  @media (max-width: 1000px) { .dos, .comp { grid-template-columns: 1fr; } .app { grid-template-columns: 200px 1fr; } .main { padding: 18px; } }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Maqueta · Navegación a la izquierda y condiciones resumidas</h1>
+  <p>Sin código todavía: esto es para que decidas. Datos de ejemplo del Retiro Ameca y de Tapalpa.</p>
+</div>
+
+<!-- ================= 1. Escritorio ================= -->
+<div class="marco"><span class="etq">1 · En computadora: todo se navega desde la izquierda, una sola columna</span></div>
+<div class="marco">
+  <div class="app">
+    <aside class="lado">
+      <div class="logo">Riders<small>TIEMPO DE DIOS</small></div>
+      <div class="selector"><div><span class="k">Ministerio</span>Kayros</div><span>▾</span></div>
+      <nav class="nav">
+        <a class="on" href="#"><span class="ic">▦</span>Eventos</a>
+        <div class="evento">
+          <div class="cab"><strong>Retiro Ameca <span>▾</span></strong><span>26 NOV · AMECA, JAL.</span></div>
+          <a href="#"><span class="pt ok">✓</span>¿Quiénes van?</a>
+          <a href="#"><span class="pt ok">✓</span>Escenario</a>
+          <a class="on" href="#"><span class="pt aviso">!</span>El sonido</a>
+          <a href="#"><span class="pt ok">✓</span>El día</a>
+          <a href="#"><span class="pt op"></span>Viaje y hospedaje</a>
+          <a href="#"><span class="pt ok">✓</span>Condiciones</a>
+          <a class="rider" href="#">→ Ver el rider y emitir</a>
+        </div>
+        <a href="#"><span class="ic">◉</span>Integrantes</a>
+        <a href="#"><span class="ic">⌂</span>Ministerio</a>
+      </nav>
+      <div class="usuario"><span class="av">M</span><div><b>Memo</b><br /><span style="color:var(--muted)">memoreyes@…</span></div></div>
+    </aside>
+    <main class="main">
+      <div class="migas">Kayros › Eventos › <span class="drop">Retiro Ameca ▾</span> › <b>El sonido</b></div>
+      <div class="barra">
+        <h2>El sonido</h2>
+        <div class="acciones"><button class="btn a">✦ Asistente</button><button class="btn">Ver el rider</button><button class="btn p">Emitir versión 1</button></div>
+      </div>
+      <div class="falta"><b>Le falta:</b> elegir cómo se escuchan en el escenario.</div>
+      <div class="col">
+        <div class="q"><strong>¿Quién pone el sonido?</strong><span class="seg"><span>El lugar</span><span class="on">Nosotros</span><span>Parte y parte</span></span></div>
+        <div class="q"><strong>¿Y la batería, amplificadores y teclados?</strong><span class="seg"><span class="on">Nosotros</span><span>El lugar</span></span></div>
+        <div>
+          <strong>Lo que le pedimos al lugar</strong>
+          <div class="hint" style="margin:4px 0 8px">Con ✓ se le pide al lugar. Toca lo que llevamos nosotros, o al revés.</div>
+          <div class="lista">
+            <div class="fila"><b>Manu</b><div class="chips"><span class="chip no">Batería · lo llevamos</span><span class="chip">✓ Banco de batería</span><span class="chip">✓ Contacto eléctrico</span></div></div>
+            <div class="fila"><b>Diego</b><div class="chips"><span class="chip no">Teclado 88 teclas · lo llevamos</span><span class="chip">✓ Base para teclado</span></div></div>
+            <div class="fila"><b>Alfred</b><div class="chips"><span class="chip">✓ Contacto eléctrico</span></div></div>
+          </div>
+        </div>
+        <div class="q"><strong>¿Cómo se escuchan en el escenario?</strong><span class="seg"><span>Piso</span><span>In-ear nuestro</span><span>In-ear del lugar</span><span>Sin monitores</span></span></div>
+        <div class="pie"><a href="#">← Escenario</a><a class="sig" href="#">Siguiente: El día →</a></div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="marco">
+  <ul class="notas">
+    <li><b>Dónde estás:</b> arriba a la izquierda, el ministerio (se cambia con la lista si llevas dos o más). Debajo de "Eventos", el evento abierto con sus secciones y si están listas (✓), les falta algo (!) o son opcionales (○).</li>
+    <li><b>Cambiar de evento:</b> con la flecha junto al nombre del evento, en la barra de la izquierda o en la línea de arriba (Kayros › Eventos › Retiro Ameca ▾).</li>
+    <li><b>Una sola columna:</b> cada sección ocupa toda la pantalla, sin tres columnas. Abajo, "Siguiente" lleva a la que sigue, así se puede llenar todo en orden sin el Asistente.</li>
+    <li><b>El escenario</b> tiene su propia página, grande, en lugar de quedar apretado al centro.</li>
+  </ul>
+</div>
+
+<!-- ================= 2. Celular ================= -->
+<div class="marco"><span class="etq">2 · En celular: el mismo menú, plegado arriba</span></div>
+<div class="marco dos">
+  <div class="tel">
+    <div class="tel-top">
+      <div class="ctx"><div><small>KAYROS › RETIRO AMECA</small><strong>El sonido</strong></div><span>▾</span></div>
+    </div>
+    <div class="hoja-sec">
+      <a href="#"><span class="pt ok">✓</span>¿Quiénes van?</a>
+      <a href="#"><span class="pt ok">✓</span>Escenario</a>
+      <a class="on" href="#"><span class="pt aviso">!</span>El sonido</a>
+      <a href="#"><span class="pt ok">✓</span>El día</a>
+      <a href="#"><span class="pt op"></span>Viaje y hospedaje</a>
+      <a href="#"><span class="pt ok">✓</span>Condiciones</a>
+    </div>
+    <div class="tel-main">
+      <h3>El sonido</h3>
+      <div class="q"><strong>¿Quién pone el sonido?</strong><span class="seg"><span>El lugar</span><span class="on">Nosotros</span><span>Mixto</span></span></div>
+      <div class="hint">…</div>
+    </div>
+    <div class="tel-tabs"><span class="on">Eventos</span><span>Integrantes</span><span>Ministerio</span></div>
+  </div>
+  <ul class="notas">
+    <li>Arriba siempre dice <b>dónde estás</b>: ministerio › evento › sección.</li>
+    <li>Al tocarlo se despliega la lista de secciones con su estado (aquí se ve abierta). Al elegir una, se cierra.</li>
+    <li>Abajo quedan las tres pestañas de siempre: Eventos, Integrantes, Ministerio.</li>
+  </ul>
+</div>
+
+<!-- ================= 3. Condiciones ================= -->
+<div class="marco"><span class="etq">3 · Condiciones: de 40 cláusulas a 10, cortas y sin repetir</span></div>
+<div class="marco comp">
+  <div class="caja">
+    <h3>Hoy (Tapalpa, 19 encendidas)</h3>
+    <div class="antes">
+      <p><b>Alcance de este documento (Scope del Rider — Sección 0)</b> Este rider detalla exclusivamente los requerimientos técnicos de audio, video e hospitality…</p>
+      <p><b>CONDICIÓN OBLIGATORIA PREVIA AL SOUNDCHECK</b> Al momento de la llegada de los músicos al recinto, el sistema de audio debe estar completamente montado…</p>
+      <p><b>Requerimiento operativo: audio montado antes de la llegada</b> Solicitamos coordinar con el proveedor de audio para garantizar que el sistema esté completamente montado… <i>(repetida)</i></p>
+      <p><b>Micrófonos para palabra y programa</b> … NO están incluidos… <i>(ya estaba en Alcance)</i></p>
+      <p><b>Tiempos técnicos Kayros (en eventos con otro nombre: 'Tiempos técnicos')</b> Necesitamos mínimo 5 horas…</p>
+      <p><b>Posición FOH</b> … [Diagrama FOH embebido: 30-Build/assets/foh_diagram.jpg] <i>(nota interna)</i></p>
+      <p><b>Comitiva que viaja</b> {N} personas. <i>(plantilla sin llenar)</i></p>
+      <p><b>Operación MON (Packed)</b> 'Operada por {MON}' | 'Operada por {nombre}…' <i>(plantilla sin llenar)</i></p>
+      <p><b>Evento multi-día — soundcheck</b> Evento multi-día ({N} días)…</p>
+      <p><b>Eléctrico (declaración para el rider v2)</b> Todos los circuitos de audio deben estar eléctricamente aislados…</p>
+      <p><b>UPS / respaldo de emergencia (nota importante)</b> …</p>
+      <p><b>Flujo operativo (declaración para el rider v2)</b> … La banda arriba mínimo 6 h antes… soundcheck de 3 h… <i>(repite y contradice las 5 h)</i></p>
+      <p><b>Gear frío post-show (30 min)</b> …</p>
+      <p><b>Grabación del show — Opción B</b> …</p>
+      <p><b>Fotografía / video durante el show</b> …</p>
+    </div>
+  </div>
+
+  <div class="caja">
+    <h3>Propuesta (Tapalpa)</h3>
+    <div class="hint" style="margin-bottom:8px">Cada una sale sola si aplica al evento. Se puede apagar. Los datos en <span class="auto-v">azul</span> los pone la app con lo que ya sabe del evento.</div>
+
+    <div class="cond"><div class="t"><strong>1 · Qué cubre este rider</strong><span class="cuando">siempre</span></div>
+      <ul><li>Solo la música del ministerio.</li><li>No incluye: sonido de la palabra ni del altar (predicador, maestros de ceremonia, anuncios), iluminación, ni video del evento (cámaras, streaming).</li></ul></div>
+
+    <div class="cond"><div class="t"><strong>2 · Audio listo y tiempos</strong><span class="cuando">siempre</span></div>
+      <ul><li>Al llegar la banda, el audio ya está montado, conectado y probado.</li><li>Necesitamos <span class="auto-v">5 h</span> antes del evento para montar y probar. Los retrasos del montaje se descuentan del soundcheck.</li><li>Evento de <span class="auto-v">3 días</span>: las 5 h son el primer día; los demás se coordinan.</li></ul></div>
+
+    <div class="cond"><div class="t"><strong>3 · Posición de FOH</strong><span class="cuando">siempre</span></div>
+      <ul><li>Al centro de la sala, a 50–70 % del largo, con vista directa al escenario.</li><li>2 × 1.5 m y 2 circuitos de 20 A a menos de 1 m. Cambios: avisar 48 h antes.</li></ul></div>
+
+    <div class="cond"><div class="t"><strong>4 · Llevamos nuestra consola</strong><span class="cuando auto">llevamos consola</span></div>
+      <ul><li>Llegamos con consola de sala, de monitores y stagebox. El proveedor pone el PA, su mezcla para la palabra y un electricista.</li><li>Entregamos Main L/R estéreo para el programa o la transmisión.</li><li>Monitores: los opera <span class="auto-v">Memo, desde FOH</span> (sale de quién del equipo técnico va).</li></ul></div>
+
+    <div class="cond off"><div class="t"><strong>5 · Consola y crew del proveedor</strong><span class="cuando">consola del lugar</span></div>
+      <ul><li>Una consola de 48 entradas / 24 aux estéreo, o dos consolas con stagebox compartido; 6 salidas libres de reserva.</li><li>Crew según aforo; si no consiguen in-ears o micrófonos, avisarnos.</li></ul></div>
+
+    <div class="cond off"><div class="t"><strong>6 · Batería rentada</strong><span class="cuando">el lugar pone batería acústica</span></div>
+      <ul><li>Cualquiera de las marcas aceptadas. Shield acrílico obligatorio.</li><li>No usamos amplificadores: solo se renta lo que dice la lista.</li></ul></div>
+
+    <div class="cond off"><div class="t"><strong>7 · In-ears del lugar</strong><span class="cuando">in-ear del lugar</span></div>
+      <ul><li>El proveedor pone transmisores, bodypacks y antenas (2.5–3 m, con vista al escenario, no detrás del PA). Cada músico lleva sus audífonos.</li></ul></div>
+
+    <div class="cond"><div class="t"><strong>8 · Corriente</strong><span class="cuando">siempre</span></div>
+      <ul><li>Circuitos de audio separados de la iluminación, con tierra física, 120 V ±5 %.</li><li>Recomendado: UPS en FOH (1500 VA) y MON (1000 VA). Al aire libre: generador silencioso con fase propia para audio.</li></ul></div>
+
+    <div class="cond"><div class="t"><strong>9 · Durante y después del evento</strong><span class="cuando">siempre</span></div>
+      <ul><li>Prioridad pastoral: si el líder pide bajar volumen, se baja.</li><li>Fotos sí, sin flash en momentos íntimos y sin subir al escenario. Grabar: con permiso previo, sin fines comerciales y con crédito.</li><li>Al terminar, 30 min sin tocar nuestro equipo.</li></ul></div>
+
+    <div class="cond off"><div class="t"><strong>10 · Viaje</strong><span class="cuando">viajan en avión</span></div>
+      <ul><li>Boletos con equipaje documentado para instrumentos (mínimo 4 maletas grandes, estuches rígidos).</li><li>Hotel de 3★ o más, máximo 2 por cuarto; traslados aeropuerto–hotel–lugar; green room. Comitiva: <span class="auto-v">10 personas</span>.</li></ul></div>
+  </div>
+</div>
+
+<div class="decidir">
+  <span class="etq">Para que decidas</span>
+  <ol>
+    <li><b>Navegación:</b> ¿te gusta así, con el evento abierto y sus secciones en la barra izquierda, y una sección a la vez a lo ancho?</li>
+    <li><b>Condiciones:</b> ¿reemplazo tus 40 cláusulas de Live Planner por estas 10? Las originales quedan guardadas en un archivo y se pueden volver a agregar.</li>
+    <li><b>Lo que no entró</b> porque era interno o ya lo calcula la app: "Alcance (Sección 0)", "Modo de producción", "Perfil sonoro", "Superficie del escenario" (ya sale el tamaño del escenario), "Mixer para el programa" (va en la 4) y "Licencia Waves LV1" (quedaría para elegir a mano en el evento que la use). ¿Algo de eso sí lo quieres?</li>
+    <li><b>Tiempos:</b> Live Planner decía 5 h en un lado y 6 h (con 3 h de soundcheck) en otro. Puse 5 h. ¿Cuál es?</li>
+  </ol>
+</div>
+</body>
+</html>

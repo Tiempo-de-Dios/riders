@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Roster en Pro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a}
+a{color:#1a1a1a}a:hover{color:#000}
+td,th{padding:9px 10px;border-bottom:1px solid #e0e0e0;text-align:left;vertical-align:top;font-size:13px}
+th{font-size:11px;letter-spacing:0.04em;color:#595959;font-weight:600;background:#f7f7f7}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #ffffff; display: flex;">
+  <nav aria-label="Secciones" style="width: 200px; border-right: 1px solid #c8c8c8; padding: 20px 16px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
+    <span style="font-weight: 700; font-size: 18px; margin-bottom: 12px;">Riders</span>
+    <span style="font-size: 12px; color: #595959; letter-spacing: 0.04em;">KAYROS</span>
+    <a href="Pro-Roster.dc.html" style="padding: 10px 12px; border-radius: 6px; background: #1a1a1a; color: #fff; text-decoration: none; font-size: 14px;">Roster</a>
+    <a href="Pro-Evento.dc.html" style="padding: 10px 12px; border-radius: 6px; text-decoration: none; font-size: 14px;">Eventos</a>
+    <a href="Rider-Publico.dc.html" style="padding: 10px 12px; border-radius: 6px; text-decoration: none; font-size: 14px;">Riders emitidos</a>
+  </nav>
+  <div style="flex: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <h1 style="margin: 0; font-size: 24px;">Roster</h1>
+        <span style="font-size: 13px; color: #595959;">14 integrantes · 22 partes · 31 variantes · la misma memoria que en Sencillo</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <div role="group" aria-label="Modo" style="display: flex; border: 1px solid #1a1a1a; border-radius: 6px; overflow: hidden; font-size: 13px;">
+          <button type="button" style="border: 0; padding: 8px 12px; background: #fff; font: inherit; min-height: 36px;">Sencillo</button>
+          <button type="button" style="border: 0; padding: 8px 12px; background: #1a1a1a; color: #fff; font: inherit; min-height: 36px;">Pro</button>
+        </div>
+        <button type="button" style="border: 0; padding: 10px 14px; background: #1a1a1a; color: #fff; border-radius: 6px; font: inherit; font-size: 14px; min-height: 40px;">Agregar integrante</button>
+      </div>
+    </div>
+    <div style="border: 1px solid #c8c8c8; border-radius: 8px; overflow: auto; flex: 1;">
+      <table style="border-collapse: collapse; width: 100%;">
+        <thead><tr><th>INTEGRANTE</th><th>PARTE</th><th>VARIANTE</th><th>CANAL</th><th>ANCHO</th><th>PREFERIDO</th><th>ALTERNATIVAS (DEL CATÁLOGO)</th><th>48V</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Baterista</strong></td><td>Batería</td><td>Acústica</td><td>Kick In</td><td>Mono</td><td>Shure Beta 91A</td><td>Sennheiser e 901</td><td>Sí</td></tr>
+          <tr><td></td><td></td><td></td><td>Kick Out</td><td>Mono</td><td>Shure Beta 52A</td><td>AKG D112 · Audix D6</td><td>No</td></tr>
+          <tr><td></td><td></td><td></td><td>Snare Top</td><td>Mono</td><td>Shure SM57</td><td>Shure Beta 57A · Sennheiser e 905</td><td>No</td></tr>
+          <tr><td></td><td></td><td></td><td>OH</td><td>Estéreo</td><td>Shure SM81 (par)</td><td>AKG C451 B · Neumann KM 184</td><td>Sí</td></tr>
+          <tr><td></td><td></td><td style="color: #595959;">+ 2 variantes</td><td colspan="5" style="color: #595959;">Electrónica (6 canales) · Octapad (6 canales)</td></tr>
+          <tr><td><strong>Bajista</strong></td><td>Bajo</td><td>Directo</td><td>Bass</td><td>Mono</td><td>Caja directa activa (Radial J48)</td><td>BSS AR-133 · Klark Teknik DN100 · entrada de instrumento</td><td>No</td></tr>
+          <tr><td><strong>Eléctrico A</strong></td><td>Guitarra eléctrica</td><td>Estéreo</td><td>Elec A</td><td>Estéreo</td><td>Línea balanceada desde procesador</td><td>Caja directa</td><td>No</td></tr>
+          <tr><td></td><td>Voz</td><td>Alámbrica</td><td>Vox Elec A</td><td>Mono</td><td>Shure Beta 58A</td><td>Shure SM58 · Sennheiser e 935</td><td>No</td></tr>
+          <tr><td><strong>Eléctrico B</strong></td><td>Guitarra eléctrica</td><td>Estéreo · Mono</td><td>Elec B</td><td>Estéreo</td><td>Línea balanceada desde procesador</td><td>Caja directa</td><td>No</td></tr>
+          <tr><td><strong>Eléctrico C</strong></td><td>Guitarra eléctrica</td><td>Estéreo · Mono</td><td>Elec C</td><td>Estéreo</td><td>Línea balanceada desde procesador</td><td>Caja directa</td><td>No</td></tr>
+          <tr><td><strong>Tecladista</strong></td><td>Teclados</td><td>Keys + Synth</td><td>Keys</td><td>Estéreo</td><td>Caja directa activa</td><td>BSS AR-133 · Radial J48 · entrada de instrumento</td><td>No</td></tr>
+          <tr><td></td><td></td><td></td><td>Synth</td><td>Estéreo</td><td>Caja directa activa</td><td>BSS AR-133 · Radial J48 · entrada de instrumento</td><td>No</td></tr>
+          <tr><td colspan="8" style="color: #595959;">+ percusión, guitarras acústicas, voces y técnicos…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <span style="font-size: 12px; color: #595959;">Las alternativas las propone el catálogo según la necesidad; puedes quitar o agregar. El orden por familias no se cambia a mano.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

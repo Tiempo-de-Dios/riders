@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Stage plot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a}
+a{color:#1a1a1a}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #ffffff; display: flex; flex-direction: column;">
+  <div style="padding: 14px 24px; border-bottom: 1px solid #c8c8c8; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <strong style="font-size: 18px;">Stage plot · Evento 2</strong>
+      <span style="font-size: 13px; color: #595959;">Copiado del evento 1. Lo dibujas tú; la app solo revisa que cuadre con quién va.</span>
+    </div>
+    <a href="Pro-Evento.dc.html" style="padding: 10px 14px; border: 1px solid #1a1a1a; border-radius: 6px; text-decoration: none; font-size: 14px;">Volver al evento</a>
+  </div>
+  <div style="flex: 1; display: flex; min-height: 0;">
+    <div style="width: 210px; border-right: 1px solid #c8c8c8; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em;">IMÁGENES</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Batería</div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Teclado</div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Amplificador</div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Micrófono con base</div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Monitor de piso</div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Toma eléctrica</div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Tarima</div>
+        <div style="border: 1px solid #c8c8c8; border-radius: 6px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">Persona</div>
+      </div>
+      <span style="font-size: 12px; color: #595959; line-height: 1.4;">Estilo y realismo de las imágenes: se decide en la Fase 5 (P-10).</span>
+    </div>
+    <div style="flex: 1; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+      <div style="border: 2px solid #1a1a1a; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <span style="font-size: 14px;"><strong>Aviso:</strong> el Eléctrico C va al evento y no está en el plot.</span>
+        <button type="button" style="border: 1px solid #1a1a1a; background: #fff; border-radius: 6px; padding: 8px 12px; font: inherit; font-size: 13px; min-height: 36px;">Colocarlo</button>
+      </div>
+      <div style="position: relative; flex: 1; border: 1px dashed #8a8a8a; border-radius: 8px; background: #fafafa;">
+        <div style="position: absolute; left: 40%; top: 6%; width: 20%; height: 26%; border: 2px solid #1a1a1a; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; text-align: center;">Batería<br>Baterista</div>
+        <div style="position: absolute; left: 64%; top: 10%; width: 12%; height: 16%; border: 1px solid #1a1a1a; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Percusión</div>
+        <div style="position: absolute; left: 22%; top: 12%; width: 13%; height: 16%; border: 1px solid #1a1a1a; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Bajista</div>
+        <div style="position: absolute; left: 4%; top: 40%; width: 15%; height: 18%; border: 3px solid #1a1a1a; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Teclados<br>(seleccionado)</div>
+        <div style="position: absolute; left: 80%; top: 40%; width: 14%; height: 16%; border: 1px solid #1a1a1a; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Eléctrico B</div>
+        <div style="position: absolute; left: 24%; top: 64%; width: 11%; height: 14%; border: 1px solid #1a1a1a; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Acústica 1</div>
+        <div style="position: absolute; left: 38%; top: 66%; width: 10%; height: 13%; border: 1px solid #1a1a1a; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Voz 1</div>
+        <div style="position: absolute; left: 51%; top: 66%; width: 10%; height: 13%; border: 1px solid #1a1a1a; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Voz 2</div>
+        <div style="position: absolute; left: 64%; top: 64%; width: 11%; height: 14%; border: 1px solid #1a1a1a; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center;">Acústica 2</div>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 36px; border-top: 1px solid #8a8a8a; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.08em; color: #595959;">PÚBLICO</div>
+      </div>
+    </div>
+    <aside style="width: 250px; border-left: 1px solid #c8c8c8; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em;">ELEMENTO SELECCIONADO</span>
+      <span style="font-size: 15px; font-weight: 600;">Teclado doble</span>
+      <label for="ligado" style="font-size: 13px; color: #595959;">Ligado a</label>
+      <select id="ligado" style="font: inherit; font-size: 14px; padding: 8px; border: 1px solid #8a8a8a; border-radius: 6px; min-height: 40px;"><option>Tecladista</option><option>Nadie</option></select>
+      <label for="etiqueta" style="font-size: 13px; color: #595959;">Etiqueta</label>
+      <input id="etiqueta" value="Teclados" style="font: inherit; font-size: 14px; padding: 8px; border: 1px solid #8a8a8a; border-radius: 6px; min-height: 40px; box-sizing: border-box;">
+      <span style="font-size: 12px; color: #595959; line-height: 1.4;">Ligar un elemento a una persona es lo que permite avisar si alguien falta o sobra.</span>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

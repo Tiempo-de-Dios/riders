@@ -176,9 +176,11 @@ export function canalesDelEvento(min: Ministerio, ev: Evento, lang: Lang = 'es')
     if (f === 'pistas') return c.canal.generico === 'click' ? 61 : 60;
     return FAMILIAS.indexOf(f);
   };
+  // Dentro de las voces, primero las de los cantantes y después los coros de los músicos que también cantan (D-126).
+  const coro = (c: CanalEnEvento) => (c.canal.familia === 'voces' && !esCantante(c.integrante) ? 1 : 0);
   return out
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => orden(a.c) - orden(b.c) || a.i - b.i)
+    .sort((a, b) => orden(a.c) - orden(b.c) || coro(a.c) - coro(b.c) || a.i - b.i)
     .map((x) => x.c);
 }
 

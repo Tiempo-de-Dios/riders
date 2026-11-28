@@ -406,6 +406,16 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-126 · 2026-11-28 · En el input list, los cantantes antes que los coros
+- **Pedido (Memo):** a mi pregunta "En el input list, ¿las voces de los cantantes van antes que los coros?", respondió "Sí, cantantes primero".
+- **Decisión:**
+  - en la familia de voces del input list van primero las voces de los cantantes, incluidas las invitadas, en el orden de la lista de Integrantes;
+  - después, los coros de quien está marcado como "Músico que también canta" (D-125);
+  - es como en Live Planner, donde Alf era la última voz cableada.
+- Probado:
+  - 1 prueba nueva (105 en total);
+  - con los datos de Memo y Alfred marcado como músico, las voces de Kayros quedan Willy, Gabo, Alfred, y las mezclas no cambian (Manu, Ivan, Alfred, Mani, Diego, Willy, Gabo).
+
 ### D-125 · 2026-11-28 · La voz va antes que el instrumento, y manda el orden de Integrantes
 - **Pedido (Memo):** "el hecho de que sea voz es prioridad antes que el instrumento que toca"; Gabo "sale con los músicos cuando realmente es una voz principal" y "es el último de los cantantes de Kayros". También: "me gusta tener muy bien organizados el orden en el que van las personas, y si quito una, nomás se recorre todo".
 - **Aclaró:** Alfredo es "músico antes que cantante": canta, pero solo arreglos vocales, "más como un instrumento". Pidió "una forma fácil de definir qué músico sí es cantante y qué músico no".

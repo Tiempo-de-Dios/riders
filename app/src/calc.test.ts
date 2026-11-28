@@ -1428,4 +1428,11 @@ describe('Cantantes antes que su instrumento, y el orden de la lista (D-125)', (
     expect(e.participaciones[0].integranteId).not.toBe('i_Bat');
     expect(monitoreoInicial(m, e)).toBe('piso');
   });
+  it('en el input list, las voces de los cantantes van antes que los coros de los músicos (D-126)', () => {
+    const { m, e } = armar();
+    const voces = inputList(m, e, 'es')
+      .filter((f) => f.familia === 'Voces')
+      .map((f) => f.persona);
+    expect(voces).toEqual(['Willy', 'Gabo', 'Invitada', 'Alfredo']);
+  });
 });

@@ -406,6 +406,29 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-124 · 2026-11-28 · Archivar y eliminar ministerios
+- **Pedido (Memo):** poder eliminar un ministerio "que se duplicó y ya no lo estoy usando"; luego: "debe haber ambas, tanto la opción de archivar como de eliminar".
+- **Decisión:**
+  - en **Ministerio**, hasta abajo, una tarjeta aparte, **"Archivar o eliminar este ministerio"**;
+  - **Archivar:**
+    - lo esconde del selector de ministerios sin borrar nada, y se abre otro ministerio activo;
+    - el único ministerio activo no se puede archivar, y la tarjeta dice por qué;
+    - los archivados se ven en **Perfil → Tus ministerios**, marcados "archivado", con "Sacar de archivados" y "Abrir";
+    - si abres uno archivado, su página lo avisa arriba y tiene el mismo botón para sacarlo;
+  - **Eliminar:**
+    - botón en rojo discreto;
+    - pregunta antes, diciendo cuántos eventos e integrantes se borran con él;
+    - antes de borrar, descarga un respaldo de todo; con "Restaurar" se puede recuperar;
+    - después abre otro ministerio activo, o la pantalla de inicio si era el último.
+- Probado en `prueba.localhost` con una copia del respaldo (Kayros y Kayros · Live Planner):
+  - archivar Live Planner: sale del selector y se abre Kayros;
+  - Kayros, como único activo, no se deja archivar;
+  - Live Planner se saca de archivados desde Perfil;
+  - eliminar Kayros: cancelar no borra nada; aceptar descarga el respaldo y abre Live Planner;
+  - eliminar el último lleva a la pantalla de inicio, sin errores;
+  - pasan las 101 pruebas.
+  - La lógica vive en `App.tsx` (`archivarMinisterio`, `eliminarMinisterio`) y no tiene prueba automática; la cubre la prueba en el navegador.
+
 ### D-123 · 2026-11-28 · Listas desplegables con el diseño de TdD
 - **Pedido (Memo):** "que los drop lists que salen, en vez de ser como el genérico de la Mac, fueran o coincidieran con nuestro diseño".
 - **Decisión:**

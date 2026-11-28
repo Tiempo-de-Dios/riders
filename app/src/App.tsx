@@ -119,6 +119,28 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
     setOtro(false);
     abrir(m.eventos[0].id);
   };
+  /** Archivar o sacar de archivados un ministerio (D-124). Al archivar el abierto, se abre otro activo. */
+  const archivarMinisterio = (id: string, si: boolean) => {
+    update((d) => {
+      const m = d.ministerios.find((x) => x.id === id);
+      if (!m) return;
+      m.archivado = si || undefined;
+      if (si && d.actualId === id) d.actualId = d.ministerios.find((x) => !x.archivado)?.id ?? id;
+    });
+    if (si) ir('inicio');
+  };
+  /** Eliminar un ministerio (D-124): pregunta, y antes descarga un respaldo de todo por si hace falta recuperarlo. */
+  const eliminarMinisterio = (id: string) => {
+    const m = data.ministerios.find((x) => x.id === id);
+    if (!m) return;
+    if (!window.confirm(t('eliminarMinSeguro', { n: m.nombre || t('sinNombre'), e: String(m.eventos.length), i: String(m.integrantes.length) }))) return;
+    descargarRespaldo(data);
+    update((d) => {
+      d.ministerios = d.ministerios.filter((x) => x.id !== id);
+      if (d.actualId === id) d.actualId = (d.ministerios.find((x) => !x.archivado) ?? d.ministerios[0])?.id;
+    });
+    ir('inicio');
+  };
   const cargarEjemplos = () => {
     update((d) => {
       const ej = ejemplos(d.idioma);
@@ -206,13 +228,15 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
     { v: 'ministerio', texto: t('ministerio'), icono: 'ministerio', color: 'var(--rosa)' },
   ];
   const actual = (v: Vista) => (!ev && vista === v) || (!!ev && v === 'inicio');
+  // Los archivados (D-124) no salen en el selector, salvo el que esté abierto.
+  const enSelector = data.ministerios.filter((m) => !m.archivado || m.id === min.id);
   const selectorMinisterio =
-    data.ministerios.length > 1 ? (
+    enSelector.length > 1 ? (
       <Desplegable
         className="sel-min"
         label={t('ministerio')}
         value={min.id}
-        opciones={data.ministerios.map((m) => ({ v: m.id, label: m.nombre }))}
+        opciones={enSelector.map((m) => ({ v: m.id, label: m.nombre + (m.archivado ? ` · ${t('archivadoCorto')}` : '') }))}
         onChange={(v) => {
           update((d) => void (d.actualId = v));
           ir('inicio');
@@ -351,6 +375,7 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
                 update((d) => void (d.actualId = id));
                 ir('inicio');
               }}
+              desarchivar={(id) => archivarMinisterio(id, false)}
               nuevoMinisterio={() => setOtro(true)}
               idioma={idioma}
               respaldo={<Respaldo data={data} setData={setData} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />}
@@ -359,6 +384,9 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
           ) : vista === 'ministerio' ? (
             <DatosMinisterio
               min={min}
+              unicoActivo={!data.ministerios.some((m) => m.id !== min.id && !m.archivado)}
+              archivar={(si) => archivarMinisterio(min.id, si)}
+              eliminar={() => eliminarMinisterio(min.id)}
               respaldo={<Respaldo data={data} setData={setData} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />}
             />
           ) : (
@@ -653,12 +681,20 @@ function EventoItem({ min, e, abrir, accion }: { min: Ministerio; e: Evento; abr
   );
 }
 
-function DatosMinisterio({ min, respaldo }: { min: Ministerio; respaldo: ReactNode }) {
+function DatosMinisterio({ min, respaldo, unicoActivo, archivar, eliminar }: { min: Ministerio; respaldo: ReactNode; unicoActivo: boolean; archivar: (si: boolean) => void; eliminar: () => void }) {
   const { t, update } = useApp();
   const edit = (fn: (m: Ministerio) => void) => update((d) => fn(d.ministerios.find((x) => x.id === min.id)!));
   return (
     <Pagina area="rosa" tag={t('ministerio')} titulo={min.nombre || t('ministerio')} sub={min.contacto || t('datosMinisterioTxt')}>
       <div className="stack angosto">
+        {min.archivado && (
+          <p className="aviso archivado-aviso row-between flexwrap" role="status">
+            <span>{t('minArchivadoTxt')}</span>
+            <button type="button" className="btn sm" onClick={() => archivar(false)}>
+              {t('desarchivar')}
+            </button>
+          </p>
+        )}
         <section className="card stack-sm">
           <h2>{t('datosMinisterio')}</h2>
           <p className="muted small">{t('datosMinisterioTxt')}</p>
@@ -688,6 +724,26 @@ function DatosMinisterio({ min, respaldo }: { min: Ministerio; respaldo: ReactNo
           <ClausulasMinisterio min={min} />
         </section>
         {respaldo}
+        {/* Archivar o eliminar (D-124): al final y aparte, para no picarlo por error. */}
+        <section className="card stack-sm zona-baja">
+          <h2>{t('archivarEliminarT')}</h2>
+          <p className="muted small">{t('archivarEliminarTxt')}</p>
+          <div className="row flexwrap">
+            {min.archivado ? (
+              <button type="button" className="btn ghost sm" onClick={() => archivar(false)}>
+                {t('desarchivar')}
+              </button>
+            ) : (
+              <button type="button" className="btn ghost sm" onClick={() => archivar(true)} disabled={unicoActivo} title={unicoActivo ? t('unicoActivoTxt') : undefined}>
+                {t('archivarMinisterio')}
+              </button>
+            )}
+            <button type="button" className="btn ghost sm peligro" onClick={eliminar}>
+              {t('eliminarMinisterio')}
+            </button>
+          </div>
+          {unicoActivo && !min.archivado && <span className="hint">{t('unicoActivoTxt')}</span>}
+        </section>
       </div>
     </Pagina>
   );

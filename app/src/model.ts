@@ -351,6 +351,8 @@ export interface Ministerio {
   equipo?: MiembroEquipo[];
   /** Logo y colores de sus riders (D-116). Sin elegir, los de Riders. */
   marca?: { logo?: string; principal?: string; apoyo?: string };
+  /** Archivado (D-124): no sale en el selector de ministerios; se ve y se recupera en Perfil. */
+  archivado?: boolean;
 }
 
 export interface AppData {

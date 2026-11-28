@@ -9,6 +9,7 @@ export function Perfil({
   data,
   cambiarNombre,
   abrirMinisterio,
+  desarchivar,
   nuevoMinisterio,
   idioma,
   respaldo,
@@ -18,6 +19,7 @@ export function Perfil({
   data: AppData;
   cambiarNombre: (n: string) => void;
   abrirMinisterio: (id: string) => void;
+  desarchivar: (id: string) => void;
   nuevoMinisterio: () => void;
   idioma: ReactNode;
   respaldo: ReactNode;
@@ -69,8 +71,16 @@ export function Perfil({
               <div key={m.id} className={'perfil-min' + (abierto ? ' abierto' : '')}>
                 <span className="grow stack-xs">
                   <strong>{m.nombre || t('sinNombre')}</strong>
-                  <span className="muted small">{t('perfilMinResumen', { i: String(m.integrantes.length), e: String(m.eventos.length) })}</span>
+                  <span className="muted small">
+                    {t('perfilMinResumen', { i: String(m.integrantes.length), e: String(m.eventos.length) })}
+                    {m.archivado ? ` · ${t('archivadoCorto')}` : ''}
+                  </span>
                 </span>
+                {m.archivado && (
+                  <button type="button" className="btn ghost sm" onClick={() => desarchivar(m.id)}>
+                    {t('desarchivar')}
+                  </button>
+                )}
                 {abierto ? (
                   <span className="badge on">{t('perfilAbierto')}</span>
                 ) : (

@@ -6,13 +6,13 @@ import { Documento } from './Documento';
 import type { Categoria, Cubre, Evento as Ev, Integrante, Logistica, Ministerio, Monitoreo, Participacion, QuienPone } from './model';
 import { PlotEditor } from './Plot';
 import { escenarioPlot, plotAutomatico, sincronizarPlot } from './plotAuto';
-import { ListaEquipo } from './equipo';
+import { opciones as opcionesEquipo } from './equipo';
 import { embedMaps, esFechaISO, fechasEvento, linkMaps, urlSegura } from './fecha';
 import { detalleLugar, MAPS_KEY, nuevoToken, sugerencias, type Sugerencia } from './mapsLugar';
 import { ClausulasEvento, EventoAvanzado, SalidasEvento } from './Avanzado';
 import { nuevaPersona, PersonaBasica } from './Roster';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
-import { Field, Pagina, Seg, useApp } from './ui';
+import { ConSugerencias, Desplegable, Field, Pagina, Seg, useApp } from './ui';
 import type { Clave } from './i18n';
 
 /**
@@ -275,14 +275,17 @@ export function EventoView({
         <div className="row no-print papel-barra">
           <label className="row small">
             {t('verVersion')}
-            <select value={viendo ?? ''} onChange={(e) => setViendo(e.target.value ? Number(e.target.value) : undefined)}>
-              <option value="">{cambio || !ultima ? t('borradorActual') : t('versionActual', { n: String(ultima.numero) })}</option>
-              {[...ev.versiones].reverse().map((v) => (
-                <option key={v.numero} value={v.numero}>
-                  {t('versionN', { n: String(v.numero) })} · {new Date(v.fecha).toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </option>
-              ))}
-            </select>
+            <Desplegable
+              value={viendo ? String(viendo) : ''}
+              opciones={[
+                { v: '', label: cambio || !ultima ? t('borradorActual') : t('versionActual', { n: String(ultima.numero) }) },
+                ...[...ev.versiones].reverse().map((v) => ({
+                  v: String(v.numero),
+                  label: `${t('versionN', { n: String(v.numero) })} · ${new Date(v.fecha).toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+                })),
+              ]}
+              onChange={(v) => setViendo(v ? Number(v) : undefined)}
+            />
           </label>
         </div>
       )}
@@ -479,13 +482,12 @@ export function Quien({ min, ev, editP, irRoster }: { min: Ministerio; ev: Ev; e
                     .map((parte) => (
                       <label key={parte.id} className="quien-forma">
                         <span className="muted small">{nombreParte(parte, lang)}</span>
-                        <select value={varianteElegida(parte, p)?.id} onChange={(e) => setP(i.id, (x) => void (x.variantes[parte.id] = e.target.value))}>
-                          {parte.variantes.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.nombre}
-                            </option>
-                          ))}
-                        </select>
+                        <Desplegable
+                          label={nombreParte(parte, lang)}
+                          value={varianteElegida(parte, p)?.id ?? ''}
+                          opciones={parte.variantes.map((v) => ({ v: v.id, label: v.nombre }))}
+                          onChange={(v) => setP(i.id, (x) => void (x.variantes[parte.id] = v))}
+                        />
                       </label>
                     ))
                 ) : (
@@ -760,22 +762,18 @@ export function MonitoreoPorPersona({ ev, van, editP }: { ev: Ev; van: Integrant
         return (
           <label key={i.id} className="row-between flexwrap">
             <span>{i.nombre || '—'}</span>
-            <select
+            <Desplegable<Monitoreo>
               className="corto-select"
+              label={i.nombre || '—'}
               value={p.monitoreo}
-              onChange={(e) =>
+              opciones={MONITOREOS.map((m) => ({ v: m, label: t(`mon_${m}` as Clave) }))}
+              onChange={(v) =>
                 editP((ev2) => {
-                  ev2.participaciones.find((x) => x.integranteId === i.id)!.monitoreo = e.target.value as Monitoreo;
+                  ev2.participaciones.find((x) => x.integranteId === i.id)!.monitoreo = v;
                   ev2.monitoreoSinElegir = undefined;
                 })
               }
-            >
-              {MONITOREOS.map((m) => (
-                <option key={m} value={m}>
-                  {t(`mon_${m}` as Clave)}
-                </option>
-              ))}
-            </select>
+            />
           </label>
         );
       })}
@@ -884,8 +882,7 @@ function Sonido({ min, ev, edit, editP, sonido }: { min: Ministerio; ev: Ev; edi
           {/* Lo que pone el ministerio no se pide ni se describe (D-064): cada bloque aparece solo si lo pone el lugar. */}
           {qp.pa === 'lugar' && (
             <Field id="pro-pa" label={t('proPA')}>
-              <input id="pro-pa" list="eq-pa" value={ev.pro.pa} onChange={(e) => edit((x) => void (x.pro.pa = e.target.value))} />
-              <ListaEquipo id="eq-pa" clave="pa" />
+              <ConSugerencias id="pro-pa" sugerencias={opcionesEquipo('pa')} value={ev.pro.pa} onChange={(v) => edit((x) => void (x.pro.pa = v))} />
             </Field>
           )}
           {qp.consola === 'lugar' && (
@@ -900,8 +897,7 @@ function Sonido({ min, ev, edit, editP, sonido }: { min: Ministerio; ev: Ev; edi
                 {t('consolaUna')}
               </label>
               <Field id="pro-cm" label={t('consolaModelos')}>
-                <input id="pro-cm" list="eq-consola" value={ev.pro.consolaModelos ?? ''} onChange={(e) => edit((x) => void (x.pro.consolaModelos = e.target.value))} />
-                <ListaEquipo id="eq-consola" clave="consola" />
+                <ConSugerencias id="pro-cm" sugerencias={opcionesEquipo('consola')} value={ev.pro.consolaModelos ?? ''} onChange={(v) => edit((x) => void (x.pro.consolaModelos = v))} />
               </Field>
             </>
           )}
@@ -1322,11 +1318,16 @@ function ImprimirBoton() {
   };
   return (
     <span className="row imprimir">
-      <select aria-label={t('queImprimir')} value={que} onChange={(e) => setQue(e.target.value as typeof que)}>
-        <option value="todo">{t('imprimirTodo')}</option>
-        <option value="anfitrion">{t('imprimirAnfitrion')}</option>
-        <option value="tecnica">{t('imprimirTecnica')}</option>
-      </select>
+      <Desplegable<typeof que>
+        label={t('queImprimir')}
+        value={que}
+        opciones={[
+          { v: 'todo', label: t('imprimirTodo') },
+          { v: 'anfitrion', label: t('imprimirAnfitrion') },
+          { v: 'tecnica', label: t('imprimirTecnica') },
+        ]}
+        onChange={setQue}
+      />
       <button type="button" className="btn" onClick={imprimir}>
         {t('imprimir')}
       </button>

@@ -17,7 +17,7 @@ import { descargarRespaldo, leerRespaldo, useStore } from './store';
 import { actualizarUsuario, claveDatos, salir, usuarioActual, type Usuario } from './cuentas';
 import { Perfil } from './Perfil';
 import { Entrar } from './Entrar';
-import { AppCtx, Field, Icono, Pagina, Seg, useApp } from './ui';
+import { AppCtx, Desplegable, Field, Icono, Pagina, Seg, useApp } from './ui';
 import { cambioDesdeEmision } from './versiones';
 
 type Vista = 'inicio' | 'roster' | 'ministerio' | 'perfil';
@@ -208,21 +208,16 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
   const actual = (v: Vista) => (!ev && vista === v) || (!!ev && v === 'inicio');
   const selectorMinisterio =
     data.ministerios.length > 1 ? (
-      <select
+      <Desplegable
         className="sel-min"
-        aria-label={t('ministerio')}
+        label={t('ministerio')}
         value={min.id}
-        onChange={(e) => {
-          update((d) => void (d.actualId = e.target.value));
+        opciones={data.ministerios.map((m) => ({ v: m.id, label: m.nombre }))}
+        onChange={(v) => {
+          update((d) => void (d.actualId = v));
           ir('inicio');
         }}
-      >
-        {data.ministerios.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.nombre}
-          </option>
-        ))}
-      </select>
+      />
     ) : (
       <strong className="nombre-min">{min.nombre}</strong>
     );
@@ -234,15 +229,14 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
     <div className="side-evento">
       <label className="side-evento-cab">
         <span className="sr-only">{t('cambiarEvento')}</span>
-        <select value={ev.id} onChange={(e) => navegar({ ...ruta, eventoId: e.target.value })}>
-          {min.eventos
+        <Desplegable
+          label={t('eventos')}
+          value={ev.id}
+          opciones={min.eventos
             .filter((x) => !x.archivado || x.id === ev.id)
-            .map((x) => (
-              <option key={x.id} value={x.id}>
-                {(x.nombre.trim() || t('eventoSinNombre')) + (x.archivado ? ` · ${t('archivadoCorto')}` : '')}
-              </option>
-            ))}
-        </select>
+            .map((x) => ({ v: x.id, label: (x.nombre.trim() || t('eventoSinNombre')) + (x.archivado ? ` · ${t('archivadoCorto')}` : '') }))}
+          onChange={(v) => navegar({ ...ruta, eventoId: v })}
+        />
         <span className="side-evento-fecha">{[fechasEvento(ev, data.idioma), ev.lugar].filter(Boolean).join(' · ')}</span>
       </label>
       {SECCIONES.map((s) => (
@@ -555,15 +549,7 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
                   >
                     <strong>{t('igualQue')}</strong>
                     <span className="muted small">{t('igualQueTxt')}</span>
-                    {desde && min.eventos.length > 1 && (
-                      <select aria-label={t('igualQue')} value={desde} onChange={(e) => setDesde(e.target.value)} onClick={(e) => e.stopPropagation()}>
-                        {min.eventos.map((e) => (
-                          <option key={e.id} value={e.id}>
-                            {e.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                    {desde && min.eventos.length > 1 && <Desplegable label={t('igualQue')} value={desde} opciones={min.eventos.map((e) => ({ v: e.id, label: e.nombre }))} onChange={setDesde} />}
                     {desde && min.eventos.length === 1 && <span className="small">«{min.eventos[0].nombre}»</span>}
                   </div>
                   <button type="button" className={'opcion-grande' + (!desde ? ' on' : '')} aria-pressed={!desde} onClick={() => setDesde('')}>

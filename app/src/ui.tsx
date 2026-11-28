@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { AppData, Lang, Modo } from './model';
 import { makeT } from './i18n';
 
@@ -165,24 +166,17 @@ export function SelectOtro({ opciones, valor, onChange, label, placeholder }: { 
       </span>
     );
   return (
-    <select
-      aria-label={label}
+    <Desplegable
+      label={label}
       value={opciones.includes(valor) ? valor : ''}
-      onChange={(e) => {
-        if (e.target.value === '__otro') {
+      opciones={[{ v: '', label: placeholder ?? label }, ...opciones.map((o) => ({ v: o, label: o })), { v: '__otro', label: t('personalizar') }]}
+      onChange={(v) => {
+        if (v === '__otro') {
           setLibre(true);
           onChange('');
-        } else onChange(e.target.value);
+        } else onChange(v);
       }}
-    >
-      <option value="">{placeholder ?? label}</option>
-      {opciones.map((o) => (
-        <option key={o} value={o}>
-          {o}
-        </option>
-      ))}
-      <option value="__otro">{t('personalizar')}</option>
-    </select>
+    />
   );
 }
 
@@ -239,5 +233,326 @@ export function FichasOtro({ grupos, valor, onChange, label }: { grupos: { titul
         </button>
       </div>
     </div>
+  );
+}
+
+export interface OpcionD<V extends string> {
+  v: V;
+  label: string;
+  disabled?: boolean;
+}
+
+const sinAcentos = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/**
+ * Dónde va una lista que se abre bajo un campo (D-123): debajo; arriba si no cabe; nunca fuera de la pantalla.
+ * Se recoloca al desplazar la página o cambiar el tamaño de la ventana.
+ */
+function usePosLista(ancla: React.RefObject<HTMLElement | null>, abierta: boolean, n: number): React.CSSProperties {
+  const [pos, setPos] = useState<React.CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!abierta) return;
+    const colocar = () => {
+      const r = ancla.current?.getBoundingClientRect();
+      if (!r) return;
+      const abajo = innerHeight - r.bottom - 12;
+      const arriba = r.top - 12;
+      const alto = Math.min(340, n * 40 + 14);
+      const haciaArriba = abajo < alto && arriba > abajo;
+      const ancho = Math.max(r.width, 200);
+      setPos({
+        left: Math.max(8, Math.min(r.left, innerWidth - ancho - 8)),
+        minWidth: r.width,
+        maxWidth: Math.max(ancho, Math.min(420, innerWidth - 16)),
+        ...(haciaArriba ? { bottom: innerHeight - r.top + 4, maxHeight: Math.min(340, arriba) } : { top: r.bottom + 4, maxHeight: Math.min(340, abajo) }),
+      });
+    };
+    colocar();
+    window.addEventListener('resize', colocar);
+    window.addEventListener('scroll', colocar, true);
+    return () => {
+      window.removeEventListener('resize', colocar);
+      window.removeEventListener('scroll', colocar, true);
+    };
+  }, [ancla, abierta, n]);
+  return pos;
+}
+
+/** Donde se dibujan las listas: encima de todo, también en pantalla completa. */
+const destinoListas = () => (typeof document !== 'undefined' ? (document.fullscreenElement ?? document.body) : null);
+
+/**
+ * Lista desplegable con el diseño de TdD, en lugar del menú del sistema (D-123).
+ * Se usa como un <select>: valor, opciones y onChange. Funciona con mouse, dedo y teclado
+ * (flechas, Inicio/Fin, Enter o espacio, Esc, y escribir la primera letra para saltar).
+ */
+export function Desplegable<V extends string>({
+  value,
+  onChange,
+  opciones,
+  className,
+  id,
+  label,
+}: {
+  value: V;
+  onChange: (v: V) => void;
+  opciones: OpcionD<V>[];
+  className?: string;
+  id?: string;
+  /** Nombre para lectores de pantalla (como aria-label). */
+  label?: string;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [activo, setActivo] = useState(0);
+  const boton = useRef<HTMLButtonElement>(null);
+  const lista = useRef<HTMLUListElement>(null);
+  const buscado = useRef({ texto: '', hasta: 0 });
+  const base = useId();
+  const elegida = opciones.find((o) => o.v === value) ?? opciones[0];
+
+  const pos = usePosLista(boton, abierto, opciones.length);
+  const habilitada = (i: number, paso: 1 | -1) => {
+    for (let k = i; k >= 0 && k < opciones.length; k += paso) if (!opciones[k].disabled) return k;
+    return -1;
+  };
+  const abrir = () => {
+    const i = opciones.findIndex((o) => o.v === value);
+    setActivo(i >= 0 && !opciones[i].disabled ? i : Math.max(0, habilitada(0, 1)));
+    setAbierto(true);
+  };
+  const cerrar = (foco = true) => {
+    setAbierto(false);
+    if (foco) boton.current?.focus();
+  };
+  const elegir = (i: number) => {
+    const o = opciones[i];
+    if (!o || o.disabled) return;
+    cerrar();
+    if (o.v !== value) onChange(o.v);
+  };
+
+  useEffect(() => {
+    if (!abierto) return;
+    lista.current?.focus({ preventScroll: true });
+    const fuera = (e: PointerEvent) => {
+      const n = e.target as Node;
+      if (!lista.current?.contains(n) && !boton.current?.contains(n)) cerrar(false);
+    };
+    document.addEventListener('pointerdown', fuera, true);
+    return () => document.removeEventListener('pointerdown', fuera, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto]);
+  useEffect(() => {
+    if (abierto) lista.current?.querySelector('.activo')?.scrollIntoView({ block: 'nearest' });
+  }, [abierto, activo]);
+
+  const teclaLista = (e: React.KeyboardEvent) => {
+    const mover = (i: number) => i >= 0 && setActivo(i);
+    let hecho = true;
+    if (e.key === 'ArrowDown') mover(habilitada(activo + 1, 1));
+    else if (e.key === 'ArrowUp') mover(habilitada(activo - 1, -1));
+    else if (e.key === 'Home') mover(habilitada(0, 1));
+    else if (e.key === 'End') mover(habilitada(opciones.length - 1, -1));
+    else if (e.key === 'Enter' || e.key === ' ') elegir(activo);
+    else if (e.key === 'Escape') cerrar();
+    else if (e.key === 'Tab') {
+      cerrar(false);
+      hecho = false;
+    } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+      // Escribir salta a la opción que empieza así.
+      const b = buscado.current;
+      b.texto = (Date.now() < b.hasta ? b.texto : '') + sinAcentos(e.key);
+      b.hasta = Date.now() + 700;
+      const n = opciones.length;
+      for (let k = 1; k <= n; k++) {
+        const i = (activo + (b.texto.length > 1 ? 0 : 1) + k - 1) % n;
+        if (
+          !opciones[i].disabled &&
+          sinAcentos(opciones[i].label)
+            .replace(/^[+\s]+/, '')
+            .startsWith(b.texto)
+        ) {
+          setActivo(i);
+          break;
+        }
+      }
+    } else hecho = false;
+    if (hecho) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  const destino = destinoListas();
+  return (
+    <>
+      <button
+        ref={boton}
+        type="button"
+        id={id}
+        className={'despl' + (className ? ` ${className}` : '') + (abierto ? ' abierto' : '')}
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        aria-label={label ? `${label}: ${elegida?.label ?? ''}` : undefined}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (abierto) cerrar();
+          else abrir();
+        }}
+        onKeyDown={(e) => {
+          if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+            e.preventDefault();
+            e.stopPropagation();
+            abrir();
+          }
+        }}
+      >
+        <span className="despl-texto">{elegida?.label}</span>
+        <svg className="despl-flecha" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {abierto &&
+        destino &&
+        createPortal(
+          <ul ref={lista} className="despl-lista" role="listbox" tabIndex={-1} aria-label={label} aria-activedescendant={`${base}-${activo}`} style={pos} onKeyDown={teclaLista}>
+            {opciones.map((o, i) => (
+              <li
+                key={`${o.v}-${i}`}
+                id={`${base}-${i}`}
+                role="option"
+                aria-selected={o.v === value}
+                aria-disabled={o.disabled || undefined}
+                className={'despl-op' + (i === activo ? ' activo' : '') + (o.v === value ? ' elegida' : '')}
+                onPointerEnter={() => !o.disabled && setActivo(i)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  elegir(i);
+                }}
+              >
+                <span>{o.label}</span>
+                {o.v === value && (
+                  <svg className="despl-palomita" viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </li>
+            ))}
+          </ul>,
+          destino,
+        )}
+    </>
+  );
+}
+
+/**
+ * Campo de texto con sugerencias en la lista de TdD (D-123), en lugar de la del sistema (<datalist>).
+ * Se puede escribir cualquier cosa; la lista solo ayuda. Flechas para recorrerla, Enter para elegir, Esc para cerrarla.
+ */
+export function ConSugerencias({
+  value,
+  onChange,
+  sugerencias,
+  onKeyDown,
+  onFocus,
+  onBlur,
+  ...resto
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'list'> & { value: string; onChange: (v: string) => void; sugerencias: string[] }) {
+  const [enfocado, setEnfocado] = useState(false);
+  const [cerrada, setCerrada] = useState(false);
+  const [activo, setActivo] = useState(-1);
+  /** Al entrar al campo se ven todas; ya escribiendo, solo las que coinciden. */
+  const [escribio, setEscribio] = useState(false);
+  const campo = useRef<HTMLInputElement>(null);
+  const lista = useRef<HTMLUListElement>(null);
+  const base = useId();
+  const q = sinAcentos(value.trim());
+  const visibles = escribio && q ? sugerencias.filter((x) => sinAcentos(x).includes(q) && sinAcentos(x) !== q) : sugerencias;
+  const abierta = enfocado && !cerrada && visibles.length > 0;
+  const pos = usePosLista(campo, abierta, visibles.length);
+  useEffect(() => {
+    if (abierta && activo >= 0) lista.current?.children[activo]?.scrollIntoView({ block: 'nearest' });
+  }, [abierta, activo]);
+  const elegir = (x: string) => {
+    onChange(x);
+    setCerrada(true);
+    setActivo(-1);
+  };
+  const destino = destinoListas();
+  return (
+    <>
+      <input
+        {...resto}
+        ref={campo}
+        value={value}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={abierta}
+        aria-controls={abierta ? `${base}-l` : undefined}
+        aria-activedescendant={abierta && activo >= 0 ? `${base}-${activo}` : undefined}
+        autoComplete="off"
+        onChange={(e) => {
+          onChange(e.target.value);
+          setEscribio(true);
+          setCerrada(false);
+          setActivo(-1);
+        }}
+        onFocus={(e) => {
+          setEnfocado(true);
+          setEscribio(false);
+          setCerrada(false);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setEnfocado(false);
+          setActivo(-1);
+          onBlur?.(e);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!abierta) setCerrada(false);
+            else setActivo((a) => (e.key === 'ArrowDown' ? Math.min(visibles.length - 1, a + 1) : Math.max(-1, a - 1)));
+            return;
+          }
+          if (abierta && e.key === 'Enter' && activo >= 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            elegir(visibles[activo]);
+            return;
+          }
+          if (abierta && e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            setCerrada(true);
+            return;
+          }
+          onKeyDown?.(e);
+        }}
+      />
+      {abierta &&
+        destino &&
+        createPortal(
+          <ul ref={lista} id={`${base}-l`} className="despl-lista" role="listbox" style={pos}>
+            {visibles.map((x, i) => (
+              <li
+                key={x}
+                id={`${base}-${i}`}
+                role="option"
+                aria-selected={i === activo}
+                className={'despl-op' + (i === activo ? ' activo' : '') + (x === value ? ' elegida' : '')}
+                // Sin quitarle el foco al campo, para seguir escribiendo.
+                onPointerDown={(e) => e.preventDefault()}
+                onPointerEnter={() => setActivo(i)}
+                onClick={() => elegir(x)}
+              >
+                <span>{x}</span>
+              </li>
+            ))}
+          </ul>,
+          destino,
+        )}
+    </>
   );
 }

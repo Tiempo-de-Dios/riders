@@ -406,6 +406,31 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-123 · 2026-11-28 · Listas desplegables con el diseño de TdD
+- **Pedido (Memo):** "que los drop lists que salen, en vez de ser como el genérico de la Mac, fueran o coincidieran con nuestro diseño".
+- **Decisión:**
+  - las 16 listas desplegables de la app abren una lista propia con el diseño TdD en lugar del menú del sistema:
+    - mismos colores y letra, modo oscuro y una palomita en la opción elegida;
+    - el botón se ve igual que los campos de antes;
+  - los 6 campos con sugerencias (modelo preferido, alternativas, base, función del equipo técnico, PA y consolas) usan la misma lista:
+    - al entrar al campo se ven todas las sugerencias;
+    - al escribir, solo las que coinciden;
+    - se puede escribir cualquier otra cosa;
+  - funcionan con mouse, dedo y teclado:
+    - flechas, Inicio/Fin y Enter o espacio;
+    - Esc cierra sin cambiar nada;
+    - escribir una letra salta a la opción que empieza así;
+  - la lista se abre debajo y, si no cabe, arriba; nunca se sale de la pantalla. También funciona en pantalla completa;
+  - en el stage plot, con una lista enfocada, Borrar y las flechas ya no mueven ni borran imágenes;
+  - código: `Desplegable` y `ConSugerencias` en `app/src/ui.tsx`; los estilos de los campos de antes se aplican también a los nuevos.
+- Probado en `prueba.localhost` con una copia del respaldo:
+  - el monitoreo por persona de Hermosillo, con mouse y con teclado;
+  - las sugerencias del modelo preferido de Manu (filtrar "aud" → Audix D6 y elegir con Enter);
+  - el cambio de ministerio y el cierre al tocar afuera;
+  - en celular, la lista se abrió hacia arriba y quedó dentro de la pantalla;
+  - pasan las 101 pruebas.
+  - No probé la lista "Ligado a" del stage plot en pantalla completa.
+
 ### D-122 · 2026-11-28 · Herramientas de Claude para trabajar en Riders
 - **Pedido (Memo):** revisar con Claude Code Setup qué nos sirve, y luego "Ármalas todas".
 - **Decisión:**

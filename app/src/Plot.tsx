@@ -5,7 +5,7 @@ import type { ElementoPlot, Evento, Ministerio } from './model';
 import { uid } from './model';
 import { dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, plotAutomatico, sincronizarPlot } from './plotAuto';
 import { BIB, CATEGORIAS_BIB, ESENCIALES, IconoPlot, nombreDe, specDe, specEl, subcategoriaDe, subcategorias, TIPOS_ESENCIALES, urlImagen } from './plotIconos';
-import { Field, useApp } from './ui';
+import { Desplegable, Field, useApp } from './ui';
 
 const num = (x: number, lang: string) => x.toLocaleString(lang === 'es' ? 'es-MX' : 'en-US');
 
@@ -515,6 +515,8 @@ export function PlotEditor({
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      // Con una lista desplegable enfocada (D-123), las teclas son suyas: Borrar o las flechas no tocan el escenario.
+      if ((e.target as HTMLElement).closest?.('.despl, [role="listbox"]')) return;
       const hay = sel.length > 0 && !bloqueado && !editando;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -944,24 +946,19 @@ export function PlotEditor({
                       )}
                       {elegido.tipo !== 'texto' && (
                         <Field id="pl-lig" label={t('ligadoA')}>
-                          <select
+                          <Desplegable
                             id="pl-lig"
+                            label={t('ligadoA')}
                             value={elegido.integranteId ?? ''}
-                            onChange={(e) =>
+                            opciones={[{ v: '', label: t('nadie') }, ...van.map(({ integrante }) => ({ v: integrante.id, label: integrante.nombre }))]}
+                            onChange={(v) =>
                               conElegido((el) => {
-                                el.integranteId = e.target.value || undefined;
-                                const persona = min.integrantes.find((i) => i.id === e.target.value);
+                                el.integranteId = v || undefined;
+                                const persona = min.integrantes.find((i) => i.id === v);
                                 if (persona && !el.etiqueta) el.etiqueta = persona.nombre;
                               })
                             }
-                          >
-                            <option value="">{t('nadie')}</option>
-                            {van.map(({ integrante }) => (
-                              <option key={integrante.id} value={integrante.id}>
-                                {integrante.nombre}
-                              </option>
-                            ))}
-                          </select>
+                          />
                         </Field>
                       )}
                       <div className="row flexwrap">

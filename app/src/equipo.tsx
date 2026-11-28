@@ -109,13 +109,3 @@ export const EQUIPO: Record<string, string[]> = {
 export function opciones(clave: string): string[] {
   return EQUIPO[clave] ?? [];
 }
-
-export function ListaEquipo({ id, clave }: { id: string; clave: string }) {
-  return (
-    <datalist id={id}>
-      {opciones(clave).map((o) => (
-        <option key={o} value={o} />
-      ))}
-    </datalist>
-  );
-}

@@ -25,11 +25,11 @@ import {
   variantePersonalizada,
 } from './catalog';
 import { recordatorio } from './calc';
-import { ListaEquipo } from './equipo';
+import { opciones as opcionesEquipo } from './equipo';
 import type { Ancho, BacklineParte, Canal, Integrante, MiembroEquipo, Ministerio, Parte, TipoNecesidad, TipoParte, Variante } from './model';
 import { uid } from './model';
 import { acomodoDe, formasDe } from './plotAuto';
-import { enSuLugar, FichasOtro, Icono, Nota, Pagina, SelectOtro, useApp } from './ui';
+import { ConSugerencias, Desplegable, enSuLugar, FichasOtro, Icono, Nota, Pagina, SelectOtro, useApp } from './ui';
 import { alternarTalkback, FichaTecnica, PasoEscenario, PedirFicha, QuienLoPone, useEditar } from './Ficha';
 
 /** Lo que casi todos hacen va a la vista; lo demás, tras "Más". */
@@ -241,16 +241,17 @@ export function EquipoMinisterio({ min }: { min: Ministerio }) {
     <section className="stack-sm equipo-ministerio">
       <h2 className="seccion-titulo">{t('equipoTecnicoT')}</h2>
       <p className="muted small">{t('equipoTecnicoTxt')}</p>
-      <datalist id="funciones-equipo">
-        {FUNCIONES_EQUIPO.map((f) => (
-          <option key={f.es} value={tx(f, lang)} />
-        ))}
-      </datalist>
       {equipo.map((m) =>
         abierto === m.id ? (
           <div key={m.id} className="card equipo-fila" data-tarjeta={m.id}>
             <input autoFocus aria-label={t('equipoNombre')} placeholder={t('equipoNombre')} value={m.nombre} onChange={(e) => set(m.id, 'nombre', e.target.value)} />
-            <input aria-label={t('equipoFuncionCorta')} placeholder={t('equipoFuncionCorta')} list="funciones-equipo" value={m.funcion} onChange={(e) => set(m.id, 'funcion', e.target.value)} />
+            <ConSugerencias
+              aria-label={t('equipoFuncionCorta')}
+              placeholder={t('equipoFuncionCorta')}
+              sugerencias={FUNCIONES_EQUIPO.map((f) => tx(f, lang))}
+              value={m.funcion}
+              onChange={(v) => set(m.id, 'funcion', v)}
+            />
             <input aria-label={t('equipoTelefono')} placeholder={t('equipoTelefono')} type="tel" value={m.telefono ?? ''} onChange={(e) => set(m.id, 'telefono', e.target.value)} />
             {/* Lo que necesita en su puesto (D-115): mesa de sala o de letras, contactos, silla, luz… */}
             <div className="equipo-puesto stack-xs">
@@ -611,14 +612,12 @@ function VarianteEditor({ parte, v, edit }: { parte: Parte; v: Variante; edit: (
     <div className="variante stack-sm">
       {presets.length > 0 && (
         <div className="row flexwrap presets">
-          <select aria-label={t('usarPreset')} value="" onChange={(e) => e.target.value !== '' && usarPreset(Number(e.target.value))}>
-            <option value="">{t('usarPreset')}…</option>
-            {presets.map((n, k) => (
-              <option key={k} value={k}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <Desplegable
+            label={t('usarPreset')}
+            value=""
+            opciones={[{ v: '', label: `${t('usarPreset')}…` }, ...presets.map((n, k) => ({ v: String(k), label: n }))]}
+            onChange={(v) => v !== '' && usarPreset(Number(v))}
+          />
           {antes && (
             <span className="small">
               {t('presetAplicado')}{' '}
@@ -644,23 +643,27 @@ function VarianteEditor({ parte, v, edit }: { parte: Parte; v: Variante; edit: (
       {v.canales.map((c) => (
         <div key={c.id} className="canal-row pro">
           <input aria-label={t('canal')} value={c.nombre} onChange={(e) => setC(c.id, (x) => void (x.nombre = e.target.value))} />
-          <select aria-label={t('ancho')} value={c.ancho} onChange={(e) => setC(c.id, (x) => void (x.ancho = e.target.value as Ancho))}>
-            <option value="mono">{t('mono')}</option>
-            <option value="estereo">{t('estereo')}</option>
-          </select>
-          <select aria-label={t('tipoCanal')} value={c.generico} onChange={(e) => setC(c.id, (x) => cambiarGenerico(x, e.target.value))}>
-            {GENERICOS_ORDEN.map((g) => (
-              <option key={g} value={g}>
-                {tx(GENERICOS[g].nombre, lang)}
-              </option>
-            ))}
-          </select>
-          <input
+          <Desplegable<Ancho>
+            label={t('ancho')}
+            value={c.ancho}
+            opciones={[
+              { v: 'mono', label: t('mono') },
+              { v: 'estereo', label: t('estereo') },
+            ]}
+            onChange={(v) => setC(c.id, (x) => void (x.ancho = v))}
+          />
+          <Desplegable
+            label={t('tipoCanal')}
+            value={c.generico}
+            opciones={GENERICOS_ORDEN.map((g) => ({ v: g, label: tx(GENERICOS[g].nombre, lang) }))}
+            onChange={(v) => setC(c.id, (x) => cambiarGenerico(x, v))}
+          />
+          <ConSugerencias
             aria-label={t('preferido')}
-            list={`eq-${c.generico}`}
+            sugerencias={opcionesEquipo(c.generico)}
             placeholder={t('preferido')}
             value={c.preferido ?? ''}
-            onChange={(e) => setC(c.id, (x) => void (x.preferido = e.target.value))}
+            onChange={(v) => setC(c.id, (x) => void (x.preferido = v))}
           />
           <Alternativas canal={c} set={(fn) => setC(c.id, fn)} />
           <label className="check small">
@@ -682,21 +685,26 @@ function VarianteEditor({ parte, v, edit }: { parte: Parte; v: Variante; edit: (
               ✕
             </button>
           </div>
-          <ListaEquipo id={`eq-${c.generico}`} clave={c.generico} />
           {abiertos.includes(c.id) && (
             <div className="canal-extra">
-              <input list="lista-bases" aria-label={t('baseCanal')} placeholder={t('baseCanal')} value={c.base ?? ''} onChange={(e) => setC(c.id, (x) => void (x.base = e.target.value))} />
+              <ConSugerencias
+                sugerencias={BASES.map((b) => tx(b, lang))}
+                aria-label={t('baseCanal')}
+                placeholder={t('baseCanal')}
+                value={c.base ?? ''}
+                onChange={(v) => setC(c.id, (x) => void (x.base = v))}
+              />
               <input aria-label={t('notasCanal')} placeholder={t('notasCanal')} value={c.notas ?? ''} onChange={(e) => setC(c.id, (x) => void (x.notas = e.target.value))} />
-              <select aria-label={t('docLoPone')} value={c.loPone ?? ''} onChange={(e) => setC(c.id, (x) => void (x.loPone = (e.target.value || undefined) as Canal['loPone']))}>
-                <option value="">{t('loPoneEvento')}</option>
-                <option value="ministerio">{t('loPoneNosotros')}</option>
-                <option value="lugar">{t('loPoneLugar')}</option>
-              </select>
-              <datalist id="lista-bases">
-                {BASES.map((b) => (
-                  <option key={b.es} value={tx(b, lang)} />
-                ))}
-              </datalist>
+              <Desplegable<'' | NonNullable<Canal['loPone']>>
+                label={t('docLoPone')}
+                value={c.loPone ?? ''}
+                opciones={[
+                  { v: '', label: t('loPoneEvento') },
+                  { v: 'ministerio', label: t('loPoneNosotros') },
+                  { v: 'lugar', label: t('loPoneLugar') },
+                ]}
+                onChange={(v) => setC(c.id, (x) => void (x.loPone = v || undefined))}
+              />
             </div>
           )}
         </div>
@@ -727,12 +735,12 @@ function Alternativas({ canal, set }: { canal: Canal; set: (fn: (c: Canal) => vo
           </button>
         </span>
       ))}
-      <input
+      <ConSugerencias
         aria-label={t('agregarAlternativa')}
-        list={`eq-${canal.generico}`}
+        sugerencias={opcionesEquipo(canal.generico).filter((o) => !(canal.alternativas ?? []).includes(o))}
         placeholder={`+ ${t('agregarAlternativa')}`}
         value={nueva}
-        onChange={(e) => setNueva(e.target.value)}
+        onChange={setNueva}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -748,22 +756,19 @@ function Alternativas({ canal, set }: { canal: Canal; set: (fn: (c: Canal) => vo
 function AgregarForma({ tipo, onAdd }: { tipo: TipoParte; onAdd: (i: number | 'custom') => void }) {
   const { t, lang } = useApp();
   return (
-    <select
-      aria-label={t('agregarVariante')}
+    <Desplegable
+      label={t('agregarVariante')}
       value=""
-      onChange={(e) => {
-        if (e.target.value === 'custom') onAdd('custom');
-        else if (e.target.value !== '') onAdd(Number(e.target.value));
+      opciones={[
+        { v: '', label: `+ ${t('agregarVariante')}` },
+        ...PARTES[tipo].variantes.map((v, i) => ({ v: String(i), label: tx(v.nombre, lang) })),
+        { v: 'custom', label: t('formaPersonalizada') },
+      ]}
+      onChange={(v) => {
+        if (v === 'custom') onAdd('custom');
+        else if (v !== '') onAdd(Number(v));
       }}
-    >
-      <option value="">+ {t('agregarVariante')}</option>
-      {PARTES[tipo].variantes.map((v, i) => (
-        <option key={i} value={i}>
-          {tx(v.nombre, lang)}
-        </option>
-      ))}
-      <option value="custom">{t('formaPersonalizada')}</option>
-    </select>
+    />
   );
 }
 

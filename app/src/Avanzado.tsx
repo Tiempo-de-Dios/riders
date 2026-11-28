@@ -5,7 +5,7 @@ import { clausulasDelEvento, renglonesCondicion } from './calc';
 import type { Clausula, CondicionClausula, Evento, Ministerio, PedidoExtra } from './model';
 import { uid } from './model';
 import type { Clave } from './i18n';
-import { Field, useApp } from './ui';
+import { Desplegable, Field, useApp } from './ui';
 
 export function Avanzado({ titulo, children }: { titulo?: string; children: ReactNode }) {
   const { t } = useApp();
@@ -41,10 +41,15 @@ export function PedidosEditor({
           <input type="number" min={1} aria-label={t('cantidad')} value={p.cantidad} onChange={(e) => set(p.id, (x) => void (x.cantidad = Math.max(1, Number(e.target.value) || 1)))} />
           <input aria-label={t('descripcion2')} placeholder={t('descripcion2')} value={p.descripcion} onChange={(e) => set(p.id, (x) => void (x.descripcion = e.target.value))} />
           {!soloEscenario && (
-            <select aria-label={t('pedidosExtra')} value={p.categoria} onChange={(e) => set(p.id, (x) => void (x.categoria = e.target.value as PedidoExtra['categoria']))}>
-              <option value="escenario">{t('catEscenario')}</option>
-              <option value="viaje">{deAvion ? t('catViajeAvion') : t('catViaje')}</option>
-            </select>
+            <Desplegable<PedidoExtra['categoria']>
+              label={t('pedidosExtra')}
+              value={p.categoria}
+              opciones={[
+                { v: 'escenario', label: t('catEscenario') },
+                { v: 'viaje', label: deAvion ? t('catViajeAvion') : t('catViaje') },
+              ]}
+              onChange={(v) => set(p.id, (x) => void (x.categoria = v))}
+            />
           )}
           <label className="check small">
             <input type="checkbox" checked={!!p.noNegociable} onChange={(e) => set(p.id, (x) => void (x.noNegociable = e.target.checked))} />
@@ -119,21 +124,18 @@ export function ClausulasMinisterio({ min }: { min: Ministerio }) {
         <button type="button" className="btn ghost sm dashed" onClick={() => edit((x) => void x.push({ id: uid('cl'), titulo: '', texto: '' }))}>
           + {t('agregarClausula')}
         </button>
-        <select
-          aria-label={t('agregarSugerida')}
+        <Desplegable
+          label={t('agregarSugerida')}
           value=""
-          onChange={(e) => {
-            const s = CLAUSULAS_SUGERIDAS[Number(e.target.value)];
+          opciones={[
+            { v: '', label: t('agregarSugerida') },
+            ...CLAUSULAS_SUGERIDAS.map((s, i) => ({ v: String(i), label: tx(s.titulo, lang), disabled: cs.some((c) => c.titulo === tx(s.titulo, lang)) })),
+          ]}
+          onChange={(v) => {
+            const s = CLAUSULAS_SUGERIDAS[Number(v)];
             if (s) edit((x) => void x.push({ id: uid('cl'), titulo: tx(s.titulo, lang), texto: tx(s.texto, lang) }));
           }}
-        >
-          <option value="">{t('agregarSugerida')}</option>
-          {CLAUSULAS_SUGERIDAS.map((s, i) => (
-            <option key={i} value={i} disabled={cs.some((c) => c.titulo === tx(s.titulo, lang))}>
-              {tx(s.titulo, lang)}
-            </option>
-          ))}
-        </select>
+        />
       </div>
       {(min.clausulasAnteriores ?? []).length > 0 && (
         <details className="avanzado">

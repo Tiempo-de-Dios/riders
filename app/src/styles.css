@@ -25,16 +25,15 @@
   --body: 'Archivo', 'Helvetica Neue', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #1B1C1A; --surface: #242623; --fg: #F5F7F6; --muted: #A3ADAC; --line: #353835;
-    --band: #121311;
-    --sea-text: #8CC3C8; --baby-ink: #98D5E0; --baby-soft: #203033; --flame-soft: #3A2019;
-    --sea-soft: #1F3133; --sol-ink: #F2B33D; --sol-soft: #352B17;
-    --lav: #9A7BE6; --lav-ink: #B9A3EE; --lav-soft: #2A2440;
-    --rosa: #E06A9C; --rosa-ink: #F08BB7; --rosa-soft: #3A1F2B;
-    color-scheme: dark;
-  }
+/* Oscuro: lo pone tema.ts según lo elegido en Perfil (Automático sigue al sistema). */
+:root[data-theme='dark'] {
+  --bg: #1B1C1A; --surface: #242623; --fg: #F5F7F6; --muted: #A3ADAC; --line: #353835;
+  --band: #121311;
+  --sea-text: #8CC3C8; --baby-ink: #98D5E0; --baby-soft: #203033; --flame-soft: #3A2019;
+  --sea-soft: #1F3133; --sol-ink: #F2B33D; --sol-soft: #352B17;
+  --lav: #9A7BE6; --lav-ink: #B9A3EE; --lav-soft: #2A2440;
+  --rosa: #E06A9C; --rosa-ink: #F08BB7; --rosa-soft: #3A1F2B;
+  color-scheme: dark;
 }
 
 /* Color de área por sección (manual 5): Eventos Flame, Integrantes Deep sea, Ministerio Rosa. */

@@ -406,6 +406,16 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-131 · 2026-11-28 · Elegir modo claro u oscuro
+- **Pedido (Memo):** "Quiero que la aplicación le añadamos la capacidad de elegir modo oscuro o modo día, o sea, blanco o oscuro."
+- **Decisión:**
+  - en **Perfil → Preferencias**, debajo de Idioma, una fila **Apariencia** con tres opciones: **Claro**, **Oscuro** y **Automático**;
+  - **Automático** es lo que la app hacía hasta hoy: sigue al sistema y cambia sola si la Mac o el celular cambian. Por eso empieza en Automático y nadie ve un cambio hasta que elija;
+  - la elección se guarda **en ese navegador** (clave `riders-tema`), no en los datos del ministerio ni en el respaldo: cada quien la elige en su equipo, y un integrante que abre su ficha ve la app como tenga su teléfono;
+  - **la hoja del rider sigue siempre blanca**, también en oscuro, porque es lo que se imprime y se manda (D-083);
+  - código: `app/src/tema.ts` pone `data-theme` en la página; los colores oscuros de `styles.css` ya no dependen del sistema, sino de ese valor.
+- Probado: 106 pruebas pasan, tsc limpio. En `prueba.localhost` con el respaldo de Kayros: Claro, Oscuro y Automático; se recuerda al recargar; Automático cambia en vivo al cambiar el sistema; la hoja del rider queda blanca en oscuro; en celular (375 px) sin desbordes.
+
 ### D-130 · 2026-11-28 · Pulido de diseño con unslop
 - **Pedido (Memo):** un borrador de lo que haría unslop "para darle un mejor diseño", luego "verlo localmente como en una prueba" y al final "Sí, quédatelo".
 - **Diagnóstico de unslop** (`revision-unslop/borrador.md`): poca basura de IA y una marca real (TdD), así que el modo fue **pulido**, no rediseño. Se conservaron la paleta, la letra Archivo, la flama y el orden de las pantallas.

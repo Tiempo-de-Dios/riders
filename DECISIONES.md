@@ -406,6 +406,24 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-127 · 2026-11-28 · Ordenar a las personas en Integrantes
+- **Pedido (Memo):** "en la parte de integrantes poder reordenar el orden para que así, relativamente a su posición como músico, yo pueda elegir cuáles son los que quiero que vayan primero y cuáles después".
+- **Decisión:**
+  - en **Integrantes**, cada persona tiene una **asa (⠿)** a la izquierda de su nombre. Se arrastra con mouse o con el dedo, y se suelta donde va;
+  - con el teclado, con el asa enfocada, las flechas ↑ ↓ la mueven un lugar;
+  - cerca de la orilla de la pantalla la página se desplaza sola, para llegar a los de arriba o abajo;
+  - el orden se guarda una sola vez al soltar;
+  - una línea arriba de la lista explica que ese orden es el que manda en las mezclas, el input list y el escenario (D-125);
+  - los planos de escenario que arma la app se reacomodan con el nuevo orden al abrir cada evento (D-113); lo movido a mano se respeta;
+  - el equipo técnico no se ordena: no entra a mezclas, input list ni escenario.
+- Probado en `prueba.localhost` con una copia del respaldo (Kayros):
+  - arrastrar a Gabo arriba de Willy;
+  - regresarlo con ↓ ↓ ↓ hasta después de Karla, sin que el asa pierda el foco;
+  - en la vista de celular, arrastrar a Mani arriba de Chester;
+  - el orden se guardó cada vez;
+  - pasan las 105 pruebas.
+  - No probé un arrastre largo con desplazamiento automático en un celular real.
+
 ### D-126 · 2026-11-28 · En el input list, los cantantes antes que los coros
 - **Pedido (Memo):** a mi pregunta "En el input list, ¿las voces de los cantantes van antes que los coros?", respondió "Sí, cantantes primero".
 - **Decisión:**

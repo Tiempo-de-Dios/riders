@@ -944,3 +944,11 @@ input[type='number'] { padding-right: 6px; }
 .despl-palomita { width: 14px; height: 14px; flex: none; color: var(--flame); }
 @media (max-width: 767px) { .despl-op { min-height: 44px; } }
 @media print { .despl-flecha { display: none; } }
+
+/* Ordenar a las personas en Integrantes (D-127). */
+.persona-resumen-cabeza { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.asa { flex: none; width: 28px; height: 40px; margin-left: -8px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.asa svg { width: 10px; height: 16px; fill: currentColor; }
+.asa:hover, .asa:focus-visible { background: var(--surface); color: var(--fg); }
+.asa:active { cursor: grabbing; }
+.persona-resumen.arrastrando { position: relative; z-index: 2; border-color: var(--area); box-shadow: 0 10px 28px color-mix(in srgb, #000000 22%, transparent); transform: scale(1.01); transition: none; }

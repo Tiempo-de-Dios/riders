@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Avanzado, PedidosEditor } from './Avanzado';
 import {
   BACKLINE,
@@ -109,6 +109,51 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
   const { t, update, lang } = useApp();
   const [abierta, setAbierta] = useState<string | undefined>();
   const add = () => setAbierta(nuevaPersona(update, min.id, lang));
+
+  // Ordenar a las personas (D-127): este orden manda en las mezclas, el input list y el escenario (D-125).
+  const lista = useRef<HTMLDivElement>(null);
+  /** Mientras se arrastra, el orden se ve aquí y se guarda una sola vez al soltar. */
+  const [vista, setVista] = useState<string[] | null>(null);
+  const [arrastrando, setArrastrando] = useState<string>();
+  const guardarOrden = (ids: string[]) =>
+    update((d) => {
+      const m = d.ministerios.find((x) => x.id === min.id)!;
+      const porId = new Map(m.integrantes.map((i) => [i.id, i]));
+      const ordenados = ids.flatMap((id) => (porId.has(id) ? [porId.get(id)!] : []));
+      m.integrantes = [...ordenados, ...m.integrantes.filter((i) => !ids.includes(i.id))];
+    });
+  const ids = vista ?? min.integrantes.map((i) => i.id);
+  const integrantes = ids.flatMap((id) => min.integrantes.filter((i) => i.id === id));
+  const moverCon = (e: React.PointerEvent, id: string) => {
+    // Cerca de la orilla de la pantalla, la página se desplaza para alcanzar a los de arriba o abajo.
+    if (e.clientY < 90) window.scrollBy(0, -14);
+    else if (e.clientY > innerHeight - 110) window.scrollBy(0, 14);
+    const tarjetas = [...(lista.current?.children ?? [])] as HTMLElement[];
+    const otras = tarjetas.filter((x) => x.dataset.tarjeta !== id);
+    const lugar = otras.filter((x) => {
+      const r = x.getBoundingClientRect();
+      return r.top + r.height / 2 < e.clientY;
+    }).length;
+    const sin = otras.map((x) => x.dataset.tarjeta!);
+    const nuevo = [...sin.slice(0, lugar), id, ...sin.slice(lugar)];
+    if (nuevo.join() !== ids.join()) setVista(nuevo);
+  };
+  const soltar = () => {
+    if (vista && vista.join() !== min.integrantes.map((i) => i.id).join()) guardarOrden(vista);
+    setVista(null);
+    setArrastrando(undefined);
+  };
+  const conTeclado = (e: React.KeyboardEvent, id: string) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const actual = min.integrantes.map((i) => i.id);
+    const k = actual.indexOf(id);
+    const j = k + (e.key === 'ArrowUp' ? -1 : 1);
+    if (j < 0 || j >= actual.length) return;
+    [actual[k], actual[j]] = [actual[j], actual[k]];
+    guardarOrden(actual);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-asa="${id}"]`)?.focus());
+  };
   return (
     <Pagina
       area="sea"
@@ -135,19 +180,45 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
             </button>
           </div>
         )}
-        <div className="lista-personas">
-          {min.integrantes.map((i) =>
+        {min.integrantes.length > 1 && <p className="hint">{t('ordenarTxt')}</p>}
+        <div className="lista-personas" ref={lista}>
+          {integrantes.map((i) =>
             abierta === i.id ? (
               <PersonaCard key={i.id} min={min} integrante={i} onClose={() => enSuLugar(i.id, () => setAbierta(undefined))} onDuplicada={setAbierta} />
             ) : (
-              <div key={i.id} className="card persona-resumen" data-tarjeta={i.id}>
-                <button type="button" className="persona-resumen-abrir" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>
-                  <strong>
-                    {i.nombre || t('sinNombre')}
-                    {i.invitado ? ` · ${t('invitado')}` : ''}
-                  </strong>
-                  <span className="muted small">{i.partes.length ? i.partes.map((p) => nombreParte(p, lang)).join(' · ') : t('sinPartes')}</span>
-                </button>
+              <div key={i.id} className={'card persona-resumen' + (arrastrando === i.id ? ' arrastrando' : '')} data-tarjeta={i.id}>
+                <span className="persona-resumen-cabeza">
+                  {min.integrantes.length > 1 && (
+                    <button
+                      type="button"
+                      className="asa"
+                      data-asa={i.id}
+                      aria-label={t('moverPersona', { n: i.nombre || t('sinNombre') })}
+                      title={t('moverPersona', { n: i.nombre || t('sinNombre') })}
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.setPointerCapture?.(e.pointerId);
+                        setArrastrando(i.id);
+                        setVista(min.integrantes.map((x) => x.id));
+                      }}
+                      onPointerMove={(e) => arrastrando === i.id && moverCon(e, i.id)}
+                      onPointerUp={soltar}
+                      onPointerCancel={soltar}
+                      onKeyDown={(e) => conTeclado(e, i.id)}
+                    >
+                      <svg viewBox="0 0 10 16" aria-hidden="true">
+                        {[3, 8, 13].flatMap((y) => [<circle key={`a${y}`} cx="2.5" cy={y} r="1.4" />, <circle key={`b${y}`} cx="7.5" cy={y} r="1.4" />])}
+                      </svg>
+                    </button>
+                  )}
+                  <button type="button" className="persona-resumen-abrir" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>
+                    <strong>
+                      {i.nombre || t('sinNombre')}
+                      {i.invitado ? ` · ${t('invitado')}` : ''}
+                    </strong>
+                    <span className="muted small">{i.partes.length ? i.partes.map((p) => nombreParte(p, lang)).join(' · ') : t('sinPartes')}</span>
+                  </button>
+                </span>
                 {/* Su ficha se edita completa, o con el Asistente de preguntas (D-090). */}
                 <span className="row persona-resumen-acciones">
                   <button type="button" className="btn ghost sm" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>

@@ -24,12 +24,12 @@ import {
   tx,
   variantePersonalizada,
 } from './catalog';
-import { recordatorio } from './calc';
+import { cantaYToca, esCantante, recordatorio } from './calc';
 import { opciones as opcionesEquipo } from './equipo';
 import type { Ancho, BacklineParte, Canal, Integrante, MiembroEquipo, Ministerio, Parte, TipoNecesidad, TipoParte, Variante } from './model';
 import { uid } from './model';
 import { acomodoDe, formasDe } from './plotAuto';
-import { ConSugerencias, Desplegable, enSuLugar, FichasOtro, Icono, Nota, Pagina, SelectOtro, useApp } from './ui';
+import { ConSugerencias, Desplegable, enSuLugar, FichasOtro, Icono, Nota, Pagina, Seg, SelectOtro, useApp } from './ui';
 import { alternarTalkback, FichaTecnica, PasoEscenario, PedirFicha, QuienLoPone, useEditar } from './Ficha';
 
 /** Lo que casi todos hacen va a la vista; lo demás, tras "Más". */
@@ -74,6 +74,23 @@ export function PersonaBasica({ min, integrante, autoFocus }: { min: Ministerio;
           </button>
         )}
       </div>
+      {/* Si canta y toca (D-125): ¿cantante, o músico que también canta? Decide con quién va en las mezclas. */}
+      {cantaYToca(integrante) && (
+        <div className="row-between flexwrap es-cantante">
+          <span className="small">
+            <strong>{t('esCantanteT')}</strong> <span className="muted">{t('esCantanteTxt')}</span>
+          </span>
+          <Seg<'si' | 'no'>
+            label={t('esCantanteT')}
+            value={esCantante(integrante) ? 'si' : 'no'}
+            options={[
+              { v: 'si', label: t('esCantanteSi') },
+              { v: 'no', label: t('esCantanteNo') },
+            ]}
+            onChange={(v) => edit((i) => void (i.esCantante = v === 'si'))}
+          />
+        </div>
+      )}
     </div>
   );
 }

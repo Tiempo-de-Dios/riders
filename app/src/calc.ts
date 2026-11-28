@@ -74,13 +74,28 @@ export function varianteElegida(parte: Parte, p: Participacion | undefined): Var
   return parte.variantes.find((v) => v.id === id) ?? parte.variantes[0];
 }
 
+/** Quiénes van, en el orden de la lista de Integrantes (D-125), no en el orden en que se agregaron al evento. */
 export function quienesVan(min: Ministerio, ev: Evento): { integrante: Integrante; part: Participacion }[] {
   const out: { integrante: Integrante; part: Participacion }[] = [];
-  for (const part of ev.participaciones) {
-    const integrante = min.integrantes.find((i) => i.id === part.integranteId);
-    if (integrante) out.push({ integrante, part });
+  for (const integrante of min.integrantes) {
+    const part = ev.participaciones.find((p) => p.integranteId === integrante.id);
+    if (part) out.push({ integrante, part });
   }
   return out;
+}
+
+const SIN_INSTRUMENTO: TipoParte[] = ['voz', 'click', 'comunicacion', 'pistas'];
+
+/** ¿Canta y además toca un instrumento? Entonces hay que saber si es cantante o músico que también canta (D-125). */
+export const cantaYToca = (i: Integrante) => i.partes.some((p) => p.tipo === 'voz') && i.partes.some((p) => !SIN_INSTRUMENTO.includes(p.tipo));
+
+/**
+ * ¿Va con los cantantes? (D-125). La voz manda sobre el instrumento: quien canta es cantante,
+ * salvo que en su ficha se marque "Músico que también canta" (coros, arreglos vocales).
+ */
+export function esCantante(i: Integrante): boolean {
+  if (!i.partes.some((p) => p.tipo === 'voz')) return false;
+  return i.esCantante ?? true;
 }
 
 /** Canales que pertenecen al evento y no a un músico: talkbacks de FOH/MON y Program (D-063 B). */
@@ -185,10 +200,11 @@ export function loPoneElLugar(c: CanalEnEvento, ev: Evento): boolean {
  * Cómo se escucha alguien al entrar a un evento (D-080): siempre se decide en el evento.
  * Si el evento dice "todos igual", eso; si no, lo mismo que el primero que ya va, para que solo ajustes al distinto.
  */
-export function monitoreoInicial(ev: Evento): Participacion['monitoreo'] {
+export function monitoreoInicial(min: Ministerio, ev: Evento): Participacion['monitoreo'] {
   if (ev.monitoreoSinElegir) return 'ninguno';
   if (ev.monitoreoTodos !== undefined) return ev.monitoreoTodos;
-  return ev.participaciones[0]?.monitoreo ?? 'piso';
+  // "El primero que ya va" es el primero de la lista de Integrantes (D-125), como se ve en Quién va y en el rider.
+  return quienesVan(min, ev)[0]?.part.monitoreo ?? 'piso';
 }
 
 const esInEar = (m: Participacion['monitoreo']) => m === 'inear_propio' || m === 'inear_lugar';
@@ -239,15 +255,9 @@ export function calcularMezclas(min: Ministerio, ev: Evento, lang: Lang): Mezcla
   const program = !!ev.avanzado?.program;
   const mezclas: Mezcla[] = [];
   let numero = 1;
-  // Una mezcla por PERSONA, no por rol. Orden de Live Planner (D-086): quienes solo tocan, quienes solo cantan,
-  // quienes tocan y cantan, y al final las voces invitadas; dentro de cada grupo, el orden del roster.
-  const grupo = (i: Integrante) => {
-    const canta = i.partes.some((p) => p.tipo === 'voz');
-    const toca = i.partes.some((p) => !['voz', 'click', 'comunicacion'].includes(p.tipo));
-    if (!canta) return 1;
-    if (!toca) return i.invitado ? 4 : 2;
-    return 3;
-  };
+  // Una mezcla por PERSONA, no por rol. Primero los músicos (también quien canta coros o arreglos), luego los cantantes
+  // y al final las voces invitadas; dentro de cada grupo, el orden de la lista de Integrantes (D-086, D-125).
+  const grupo = (i: Integrante) => (!esCantante(i) ? 1 : i.invitado ? 3 : 2);
   const ordenados = quienesVan(min, ev)
     .map((v, k) => ({ v, k }))
     .sort((a, b) => grupo(a.v.integrante) - grupo(b.v.integrante) || a.k - b.k)

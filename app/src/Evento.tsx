@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nombreParte } from './catalog';
-import { avisos, clausulasDelEvento, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, varianteElegida } from './calc';
+import { avisos, clausulasDelEvento, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida } from './calc';
 import { Guiado } from './Guiado';
 import { Documento } from './Documento';
 import type { Categoria, Cubre, Evento as Ev, Integrante, Logistica, Ministerio, Monitoreo, Participacion, QuienPone } from './model';
@@ -418,7 +418,7 @@ export function Quien({ min, ev, editP, irRoster }: { min: Ministerio; ev: Ev; e
   const nueva = (id: string, e: Ev): Participacion => ({
     integranteId: id,
     variantes: {},
-    monitoreo: monitoreoInicial(e),
+    monitoreo: monitoreoInicial(min, e),
   });
   const toggle = (id: string) =>
     editP((e) => {
@@ -782,7 +782,7 @@ export function MonitoreoPorPersona({ ev, van, editP }: { ev: Ev; van: Integrant
 }
 
 /** Pasar de "todos igual" a "cada quien distinto", y de regreso. */
-export function CambiarMonitoreo({ ev, edit, editP }: { ev: Ev; edit: EditFn; editP: EditFn }) {
+export function CambiarMonitoreo({ min, ev, edit, editP }: { min: Ministerio; ev: Ev; edit: EditFn; editP: EditFn }) {
   const { t } = useApp();
   const unificado = monitoreoUnificado(ev);
   return (
@@ -795,7 +795,7 @@ export function CambiarMonitoreo({ ev, edit, editP }: { ev: Ev; edit: EditFn; ed
               e.monitoreoTodos = undefined;
               e.monitoreoSinElegir = undefined;
             })
-          : monitoreoTodos(editP, ev.participaciones[0]?.monitoreo ?? 'piso')
+          : monitoreoTodos(editP, quienesVan(min, ev)[0]?.part.monitoreo ?? 'piso')
       }
     >
       {unificado ? t('monDistinto') : t('monTodosIgual')}
@@ -870,7 +870,7 @@ function Sonido({ min, ev, edit, editP, sonido }: { min: Ministerio; ev: Ev; edi
           <MonitoreoPorPersona ev={ev} van={van} editP={editP} />
         </fieldset>
       )}
-      <CambiarMonitoreo ev={ev} edit={edit} editP={editP} />
+      <CambiarMonitoreo min={min} ev={ev} edit={edit} editP={editP} />
 
       <SalidasEvento ev={ev} edit={edit} />
 

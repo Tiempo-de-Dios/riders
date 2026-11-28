@@ -226,7 +226,7 @@ export function Guiado({
       indispensable: true,
       hecho: !ev.monitoreoSinElegir,
       resumen: ev.monitoreoSinElegir ? '' : ev.monitoreoTodos !== undefined ? t(`mon_${ev.monitoreoTodos}` as Clave) : t('monCadaQuien'),
-      cuerpo: <PasoMonitoreo ev={ev} van={van} edit={edit} editP={editP} />,
+      cuerpo: <PasoMonitoreo min={min} ev={ev} van={van} edit={edit} editP={editP} />,
     },
     {
       id: 'talkback',
@@ -497,7 +497,7 @@ function PasoSonido({ ev, edit, sonido }: { ev: Ev; edit: EditFn; sonido: Sonido
 }
 
 /** ¿Cómo se escuchan? Todos igual, o cada quien distinto. */
-function PasoMonitoreo({ ev, van, edit, editP }: { ev: Ev; van: Integrante[]; edit: EditFn; editP: EditFn }) {
+function PasoMonitoreo({ min, ev, van, edit, editP }: { min: Ministerio; ev: Ev; van: Integrante[]; edit: EditFn; editP: EditFn }) {
   const { t } = useApp();
   const unificado = monitoreoUnificado(ev);
   return (
@@ -516,7 +516,7 @@ function PasoMonitoreo({ ev, van, edit, editP }: { ev: Ev; van: Integrante[]; ed
       ) : (
         <MonitoreoPorPersona ev={ev} van={van} editP={editP} />
       )}
-      <CambiarMonitoreo ev={ev} edit={edit} editP={editP} />
+      <CambiarMonitoreo min={min} ev={ev} edit={edit} editP={editP} />
     </div>
   );
 }

@@ -406,6 +406,34 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-125 · 2026-11-28 · La voz va antes que el instrumento, y manda el orden de Integrantes
+- **Pedido (Memo):** "el hecho de que sea voz es prioridad antes que el instrumento que toca"; Gabo "sale con los músicos cuando realmente es una voz principal" y "es el último de los cantantes de Kayros". También: "me gusta tener muy bien organizados el orden en el que van las personas, y si quito una, nomás se recorre todo".
+- **Aclaró:** Alfredo es "músico antes que cantante": canta, pero solo arreglos vocales, "más como un instrumento". Pidió "una forma fácil de definir qué músico sí es cantante y qué músico no".
+- **Decisión:**
+  - **Orden de las mezclas:** primero los músicos, luego los cantantes y al final las voces invitadas.
+    - Los músicos incluyen a quien canta coros o arreglos.
+    - Ya no existe el grupo aparte de "tocan y cantan".
+  - **La voz manda:** quien canta es cantante, aunque también toque.
+  - En la ficha de quien canta y toca aparece **"¿Es cantante?"**, con **Cantante** o **Músico que también canta (coros, arreglos)**. Empieza en "Cantante".
+  - **El orden es el de la lista de Integrantes**, no el orden en que se agregaron al evento. Aplica a:
+    - las mezclas;
+    - el input list, dentro de cada familia;
+    - la tabla por persona y "Quién va";
+    - "lo mismo que el primero que ya va", al agregar a alguien o al pasar a "todos igual".
+  - Si alguien no va, los demás se recorren.
+- **Cambia:**
+  - D-086, en el orden de las mezclas;
+  - D-095, en cuanto a que el orden de las mezclas y del input list ya no es el de Live Planner, sino el de la lista;
+  - D-080, en cuanto a "el primero que ya va".
+- **Probado:**
+  - 3 pruebas nuevas (104 en total);
+  - con los datos de Memo, Kayros queda Manu, Ivan, Mani, Diego, Alfred, Willy, Gabo: Gabo es el último cantante;
+  - en `prueba.localhost`, la pregunta solo sale a quien canta y toca, y guarda la elección;
+  - lo revisó el subagente `revisor-decisiones`. Con eso se corrigió que la opción por omisión dependía de un orden que no se ve, y "el primero que ya va".
+- **Para Memo:**
+  - marcar a **Alfred** (y a Alf en "Kayros · Live Planner", si lo conserva) como "Músico que también canta";
+  - en "Kayros · Live Planner", la "Guitarra acústica 2 (rotacional)" ahora sale después de las eléctricas en el input list, porque está al final de esa lista; se sube en Integrantes si debe ir junto a Gabo.
+
 ### D-124 · 2026-11-28 · Archivar y eliminar ministerios
 - **Pedido (Memo):** poder eliminar un ministerio "que se duplicó y ya no lo estoy usando"; luego: "debe haber ambas, tanto la opción de archivar como de eliminar".
 - **Decisión:**
@@ -967,7 +995,7 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - las salidas físicas de reserva van como nota debajo, igual que en Live Planner;
   - con consola del lugar va todo;
   - con nuestra consola solo lo que sale hacia equipo del lugar (su PA, sus fills, sus monitores o sus in-ears). Nuestras mezclas propias se describen aparte.
-- **Orden de las mezclas** (de Live Planner): quienes solo tocan, quienes solo cantan, quienes tocan y cantan, y las voces invitadas.
+- **Orden de las mezclas** (de Live Planner): ~~quienes solo tocan, quienes solo cantan, quienes tocan y cantan, y las voces invitadas~~ (cambió en D-125: músicos, cantantes y voces invitadas, en el orden de la lista de Integrantes).
 - **Conteos:** las salidas suman Main L/R. Kayros evento 2: 22. Ministerio chico evento 2: 6. Solista evento A: 4.
 - **Por qué:** Memo: "quiero que el stage plot se arme dependiendo del stage plot que cada integrante guardó", "que cada integrante tenga la opción de ponerle si usa micrófono de comunicación interna… en el orden que funciona el Live Planner" y "que en el output list también estén las salidas del main, fills, etcétera".
 

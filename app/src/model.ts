@@ -142,6 +142,11 @@ export interface Integrante {
   nombre: string;
   partes: Parte[];
   invitado?: boolean;
+  /**
+   * Si canta y además toca (D-125): ¿es cantante (va con las voces en las mezclas) o músico que también canta
+   * (coros, arreglos vocales; va con los músicos)? Sin elegir, es cantante: la voz manda sobre el instrumento.
+   */
+  esCantante?: boolean;
   pedidos?: PedidoExtra[];
   /** Ya no se usa (D-092): lo que alguien lleva suyo se decide en cada evento (`Participacion.llevaSuyo`). Se conserva para datos viejos. */
   propio?: { microfono?: boolean; cajas?: boolean; backline?: boolean };

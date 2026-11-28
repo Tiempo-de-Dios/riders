@@ -478,14 +478,14 @@ describe('Ficha del integrante (D-079)', () => {
     const e = eventoListo(m, 'Nuevo');
     // Nada se da por hecho (D-081): queda por elegir y hay aviso.
     expect(e.monitoreoSinElegir).toBe(true);
-    expect(monitoreoInicial(e)).toBe('ninguno');
+    expect(monitoreoInicial(m, e)).toBe('ninguno');
     expect(avisos(m, e, 'es').some((a) => a.texto.includes('cómo se escuchan'))).toBe(true);
     e.monitoreoSinElegir = undefined;
     e.monitoreoTodos = undefined;
     e.participaciones[0].monitoreo = 'inear_propio';
-    expect(monitoreoInicial(e)).toBe('inear_propio');
+    expect(monitoreoInicial(m, e)).toBe('inear_propio');
     e.monitoreoTodos = 'inear_lugar';
-    expect(monitoreoInicial(e)).toBe('inear_lugar');
+    expect(monitoreoInicial(m, e)).toBe('inear_lugar');
   });
   it('quien dirige sin micrófono de comunicación genera un aviso', () => {
     const { m, e, ana } = base();
@@ -1383,5 +1383,49 @@ describe('Reserva de in-ears solo si se marca (D-121)', () => {
     e.avanzado.spareInear = true;
     expect(equiposInalambricos(k, e)).toBe(rf0 + 2);
     expect(inear(e)).toBe(in0 + 2);
+  });
+});
+
+describe('Cantantes antes que su instrumento, y el orden de la lista (D-125)', () => {
+  const armar = () => {
+    const m = ministerioDeEjemplo('banda', 'P', 'es');
+    const e = m.eventos[0];
+    const mk = (nombre: string, tipos: TipoParte[], extra: Partial<Ministerio['integrantes'][number]> = {}) => ({
+      id: `i_${nombre}`,
+      nombre,
+      partes: tipos.map((t) => crearParte(t, 'es', [0])),
+      ...extra,
+    });
+    m.integrantes = [
+      mk('Bat', ['bateria']),
+      mk('Alfredo', ['guitarra_electrica', 'voz'], { esCantante: false }),
+      mk('Willy', ['voz']),
+      mk('Gabo', ['voz', 'guitarra_acustica']),
+      mk('Invitada', ['voz'], { invitado: true }),
+    ];
+    // Se agregan al evento al revés: el orden debe salir de la lista de Integrantes.
+    const base = e.participaciones[0];
+    e.participaciones = [...m.integrantes].reverse().map((i) => ({ ...base, integranteId: i.id, variantes: {}, monitoreo: 'inear_lugar' as const }));
+    return { m, e };
+  };
+  const orden = (m: Ministerio, e: Evento) => calcularMezclas(m, e, 'es').map((x) => x.persona);
+  it('la voz manda: quien canta y toca va con los cantantes, salvo que se marque músico que también canta', () => {
+    const { m, e } = armar();
+    expect(orden(m, e)).toEqual(['Bat', 'Alfredo', 'Willy', 'Gabo', 'Invitada']);
+  });
+  it('lo que se elige en la ficha manda sobre el orden de "¿Qué hace?"', () => {
+    const { m, e } = armar();
+    m.integrantes.find((i) => i.nombre === 'Gabo')!.esCantante = false;
+    m.integrantes.find((i) => i.nombre === 'Alfredo')!.esCantante = true;
+    expect(orden(m, e)).toEqual(['Bat', 'Gabo', 'Alfredo', 'Willy', 'Invitada']);
+  });
+  it('"lo mismo que el primero que ya va" es el primero de la lista de Integrantes', async () => {
+    const { monitoreoInicial } = await import('./calc');
+    const { m, e } = armar();
+    e.monitoreoSinElegir = undefined;
+    e.monitoreoTodos = undefined;
+    e.participaciones.find((p) => p.integranteId === 'i_Bat')!.monitoreo = 'piso';
+    expect(e.participaciones[0].integranteId).not.toBe('i_Bat');
+    expect(monitoreoInicial(m, e)).toBe('piso');
   });
 });

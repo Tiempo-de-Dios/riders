@@ -215,6 +215,11 @@ input[type='number'] { padding-right: 8px; }
 .band .btn.ghost, .band .btn.en-banda { color: #FFFFFF; border: 1.5px solid #4A4D49; background: transparent; }
 .band .btn.ghost:hover:not(:disabled) { border-color: var(--baby); color: var(--baby); }
 .band .btn:disabled { opacity: 0.55; }
+/* Botón claro/oscuro (D-132): mismo alto y borde que el control de idioma. */
+.btn-tema { width: 36px; height: 36px; flex: none; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--muted); }
+.btn-tema:hover { color: var(--fg); }
+.band .btn-tema, .movil-top .btn-tema { background: transparent; border-color: #4A4D49; color: #C9D2D1; }
+.band .btn-tema:hover, .movil-top .btn-tema:hover { color: #FFFFFF; }
 .band .seg { background: transparent; border-color: #4A4D49; }
 .band .seg button { color: #C9D2D1; }
 .band .seg button.on { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }

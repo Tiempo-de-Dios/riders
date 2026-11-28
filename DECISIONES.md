@@ -406,6 +406,18 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-132 · 2026-11-28 · Claro u oscuro con un botón siempre a la mano
+- **Pedido (Memo):** "No me encanta que esté en mi perfil, me gustaría que fuera simplemente un botoncito que le puedo picar siempre, sin importar en qué parte de la página esté."
+- **Decisión:**
+  - un **botón de luna o sol** que cambia entre claro y oscuro con un toque. Muestra el modo al que vas a cambiar: luna en claro, sol en oscuro;
+  - está en todas las pantallas: en computadora, abajo en la barra lateral junto a ES/EN; en celular, arriba junto a tu inicial; y en las páginas sin barra (primer uso y la ficha que llena cada integrante), junto al idioma;
+  - se quitó la fila **Apariencia** de Perfil;
+  - hasta el primer toque la app sigue al sistema, como antes. Ya no hay botón para regresar a "Automático": una vez elegido, se queda en lo elegido;
+  - sigue guardándose en ese navegador (`riders-tema`), y la hoja del rider sigue siempre blanca;
+  - código: `BotonTema` en `ui.tsx`; `tema.ts` avisa a todos los botones al cambiar y arranca desde `main.tsx`.
+- **Cambia:** D-131 en cuanto a dónde se elige (ya no en Perfil) y a que "Automático" ya no se puede elegir.
+- Probado: 106 pruebas pasan, tsc limpio. En `prueba.localhost` con el respaldo de Kayros: el botón pasa de claro a oscuro, se guarda, los dos botones (barra lateral y celular) cambian juntos de ícono, y en celular (375 px) queda arriba sin desbordes. No probé la página de la ficha del integrante.
+
 ### D-131 · 2026-11-28 · Elegir modo claro u oscuro
 - **Pedido (Memo):** "Quiero que la aplicación le añadamos la capacidad de elegir modo oscuro o modo día, o sea, blanco o oscuro."
 - **Decisión:**

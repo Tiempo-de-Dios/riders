@@ -17,7 +17,7 @@ import { descargarRespaldo, leerRespaldo, useStore } from './store';
 import { actualizarUsuario, claveDatos, salir, usuarioActual, type Usuario } from './cuentas';
 import { Perfil } from './Perfil';
 import { Entrar } from './Entrar';
-import { AppCtx, Desplegable, Field, Ico, Icono, Pagina, Seg, useApp } from './ui';
+import { AppCtx, BotonTema, Desplegable, Field, Ico, Icono, Pagina, Seg, useApp } from './ui';
 import { cambioDesdeEmision } from './versiones';
 
 type Vista = 'inicio' | 'roster' | 'ministerio' | 'perfil';
@@ -185,6 +185,7 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
                   </button>
                 )}
                 {idioma}
+                <BotonTema />
               </div>
             </div>
           </header>
@@ -211,7 +212,10 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
               <span className="marca">
                 {t('app')} <span className="marca-sub">{`${t('fxFichaTecnica')} · ${min.nombre}`}</span>
               </span>
-              {idioma}
+              <div className="row">
+                {idioma}
+                <BotonTema />
+              </div>
             </div>
           </header>
           <main className="wrap contenido">
@@ -305,7 +309,10 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
           </nav>
           <div className="side-pie">
             {sync}
-            {idioma}
+            <div className="row">
+              {idioma}
+              <BotonTema />
+            </div>
             {/* Mi perfil (D-096): se entra tocando tu nombre. */}
             <button type="button" className="usuario" aria-current={vista === 'perfil' && !ev ? 'page' : undefined} onClick={() => ir('perfil')} title={t('miPerfil')}>
               <span className="avatar" aria-hidden="true">
@@ -326,6 +333,7 @@ function AppUsuario({ usuario: inicial, onSalir }: { usuario: Usuario; onSalir: 
             </button>
             {selectorMinisterio}
             {/* El idioma se cambia en Mi perfil: aquí arriba solo estorba al nombre del ministerio (D-110). */}
+            <BotonTema />
             <button type="button" className="avatar en-banda" onClick={() => ir('perfil')} title={t('miPerfil')} aria-label={t('miPerfil')}>
               {usuario.nombre.trim().charAt(0).toUpperCase()}
             </button>

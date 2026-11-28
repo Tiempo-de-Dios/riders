@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { alCambiarTema, guardarTema, temaActual } from './tema';
 import { createPortal } from 'react-dom';
 import type { AppData, Lang, Modo } from './model';
 import { makeT } from './i18n';
@@ -586,6 +587,13 @@ const ICONOS = {
   deshacer: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   rehacer: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
   rearmar: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />,
+  sol: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </>
+  ),
+  luna: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />,
   maximizar: <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />,
   panel: (
     <>
@@ -598,6 +606,26 @@ const ICONOS = {
   flechaIzq: <path d="M19 12H5M12 19l-7-7 7-7" />,
   asistente: <path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />,
 } as const;
+
+/** Botón de claro u oscuro (D-132), siempre a la mano. Muestra el modo al que cambia. */
+export function BotonTema() {
+  const { t } = useApp();
+  const oscuro = useSyncExternalStore(alCambiarTema, temaActual) === 'oscuro';
+  const texto = t(oscuro ? 'temaAClaro' : 'temaAOscuro');
+  return (
+    <button
+      type="button"
+      className="btn-tema"
+      title={texto}
+      aria-label={texto}
+      onClick={() => {
+        guardarTema(oscuro ? 'claro' : 'oscuro');
+      }}
+    >
+      <Ico n={oscuro ? 'sol' : 'luna'} />
+    </button>
+  );
+}
 
 export function Ico({ n, lleno }: { n: keyof typeof ICONOS; lleno?: boolean }) {
   return (

@@ -2,8 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Usuario } from './cuentas';
 import type { AppData } from './model';
-import { guardarTema, leerTema } from './tema';
-import { Pagina, Seg, useApp } from './ui';
+import { Pagina, useApp } from './ui';
 
 export function Perfil({
   usuario,
@@ -28,7 +27,6 @@ export function Perfil({
 }) {
   const { t, lang } = useApp();
   const [nombre, setNombre] = useState(usuario.nombre);
-  const [tema, setTema] = useState(leerTema);
   const desde = new Date(usuario.creado).toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   const actual = data.ministerios.find((m) => m.id === data.actualId) ?? data.ministerios[0];
   return (
@@ -100,22 +98,6 @@ export function Perfil({
           <div className="row-between flexwrap">
             <span>{t('perfilIdioma')}</span>
             {idioma}
-          </div>
-          <div className="row-between flexwrap">
-            <span>{t('perfilTema')}</span>
-            <Seg
-              label={t('perfilTema')}
-              value={tema}
-              options={[
-                { v: 'claro', label: t('temaClaro') },
-                { v: 'oscuro', label: t('temaOscuro') },
-                { v: 'auto', label: t('temaAuto') },
-              ]}
-              onChange={(v) => {
-                guardarTema(v);
-                setTema(v);
-              }}
-            />
           </div>
         </section>
 

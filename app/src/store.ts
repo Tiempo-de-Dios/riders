@@ -142,14 +142,38 @@ export function leer(raw: string | null): AppData | null {
   }
 }
 
-function cargar(KEY: string): AppData {
+/** Datos guardados que no se pudieron abrir (D-135). `clave` es dónde quedó la copia; null si el navegador no dejó copiarla. */
+export type Rescate = { raw: string; clave: string | null };
+
+/**
+ * Abre los datos guardados. Si hay algo guardado que no se puede abrir (JSON roto, otra versión, una migración que falla),
+ * se copia aparte antes de que nada escriba encima (D-135); si ni la copia se pudo, `useStore` no vuelve a escribir.
+ */
+export function cargar(KEY: string): { data: AppData; rescate: Rescate | null } {
+  const vacio: AppData = { version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' };
+  let raw: string | null = null;
   try {
-    const d = leer(localStorage.getItem(KEY));
-    if (d) return d;
+    raw = localStorage.getItem(KEY);
   } catch {
-    /* sin datos */
+    return { data: vacio, rescate: null }; /* almacenamiento bloqueado: tampoco se podrá escribir */
   }
-  return { version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' };
+  const d = leer(raw);
+  if (d || !raw) return { data: d ?? vacio, rescate: null };
+  const clave = `${KEY}:rescate:${new Date().toISOString()}`;
+  try {
+    localStorage.setItem(clave, raw);
+    return { data: vacio, rescate: { raw, clave } };
+  } catch {
+    return { data: vacio, rescate: { raw, clave: null } };
+  }
+}
+
+export function descargarRescate(r: Rescate) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([r.raw], { type: 'application/json' }));
+  a.download = `riders-rescate-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function escribir(KEY: string, d: AppData): string | null {
@@ -164,7 +188,10 @@ function escribir(KEY: string, d: AppData): string | null {
 
 /** Los datos de un usuario (D-093): cada cuenta guarda en su propia clave del navegador. */
 export function useStore(KEY: string) {
-  const [data, setDataState] = useState<AppData>(() => cargar(KEY));
+  const [inicio] = useState(() => cargar(KEY));
+  const [data, setDataState] = useState<AppData>(inicio.data);
+  /** Lo guardado no se abrió y tampoco se pudo copiar: escribir lo borraría, así que no se escribe (D-135). */
+  const sinCopia = !!inicio.rescate && !inicio.rescate.clave;
   /** Datos que otra pestaña guardó mientras esta tenía cambios sin guardar. */
   const [otra, setOtra] = useState<AppData | null>(null);
   /** ¿Lo que se ve ya está guardado en el navegador? Se muestra como "Guardado" (D-078). */
@@ -173,7 +200,7 @@ export function useStore(KEY: string) {
   const [fallo, setFallo] = useState(false);
   /** Escribe y dice la verdad sobre si quedó guardado. */
   const guardar = (d: AppData) => {
-    const ok = escribir(KEY, d) !== null;
+    const ok = !sinCopia && escribir(KEY, d) !== null;
     setFallo(!ok);
     setGuardado(ok);
   };
@@ -261,7 +288,7 @@ export function useStore(KEY: string) {
     [otra],
   );
 
-  return { data, setData, update, choque: !!otra, resolverChoque, guardado, fallo };
+  return { data, setData, update, choque: !!otra, resolverChoque, guardado, fallo, rescate: inicio.rescate };
 }
 
 // ───────────── Modo servidor (Management, "Riders con el servidor") ─────────────

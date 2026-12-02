@@ -406,6 +406,21 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-135 · 2026-12-02 · Riders ya no borra datos guardados que no puede abrir
+- **Pedido (Memo):** "Sí, R1". Es el primer paso para dejar Riders lista para juntar su base con la de Management (`proyectos/ECOSISTEMA.md` §6).
+- **Antes:** si los datos guardados no se podían abrir (archivo dañado, otra versión o un arreglo de datos viejos que falla), la app arrancaba vacía y a los 400 ms guardaba encima. Los datos se perdían sin aviso.
+- **Decisión:**
+  - antes de que nada escriba, la app copia lo guardado aparte, en la clave `<clave del usuario>:rescate:<fecha>`;
+  - sale un aviso arriba con **Descargar la copia** (baja `riders-rescate-AAAA-MM-DD.json`, idéntico a lo guardado) y **OK** para cerrarlo;
+  - el aviso sale también en la primera página ("Dile al lugar qué necesitas…"), que es a donde llega quien perdió sus datos;
+  - si el navegador está lleno y no deja hacer la copia, la app **no vuelve a escribir** en esa clave: lo original queda intacto, la barra dice "No se pudo guardar" y el aviso no tiene OK, para que nadie lo pase por alto;
+  - el modo servidor no cambia (que las migraciones lleguen al servidor es R2, otro paso).
+- Código: `cargar()`, `Rescate` y `descargarRescate()` en `store.ts`; `avisoRescate` en `App.tsx`.
+- Probado:
+  - 123 pruebas pasan, 3 de ellas nuevas en `calc.test.ts`; la prueba `riders-ida-y-vuelta` de Management también pasa;
+  - en `prueba.localhost`, con la mitad del respaldo de Memo como datos dañados: la copia quedó idéntica (63 241 caracteres), la descarga también, el aviso se ve bien en escritorio y a 375 px, y OK lo cierra;
+  - con el almacenamiento lleno a propósito: no se hizo copia, lo original siguió intacto aunque se creó un grupo nuevo, y la barra dijo "No se pudo guardar".
+
 ### D-134 · 2026-12-02 · Arreglos de la auditoría: modo servidor más seguro y un servidor de desarrollo que no se cae
 - **Pedido (Memo):** después de `/ponytail-audit`, "Todo, del 1 al 5".
 - **Decisión:**

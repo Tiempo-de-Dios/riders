@@ -29,6 +29,7 @@ import { anchoPlot, dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, pi
 import { BIB, specDe, specEl } from './plotIconos';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
 import { nombreImagen, normalizar, textoBusqueda } from './bibliotecaNombres';
+import { cargar } from './store';
 
 const [kayros, chico, solista] = ejemplos('es');
 
@@ -1488,5 +1489,43 @@ describe('invitados de un solo evento (Management)', () => {
     const m = ejemplos('es')[0];
     expect(dePlanta(m)).toEqual(m.integrantes);
     expect(visiblesEn(m.integrantes, 'x')).toEqual(m.integrantes);
+  });
+});
+
+describe('D-135: lo guardado que no abre no se borra', () => {
+  const KEY = 'riders-v0:u:prueba';
+  /** localStorage de mentira; con `lleno`, el navegador no deja escribir. */
+  function almacen(inicial: Record<string, string>, lleno = false) {
+    const m = new Map(Object.entries(inicial));
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (lleno) throw new Error('QuotaExceededError');
+        m.set(k, v);
+      },
+    };
+    return m;
+  }
+
+  it('guarda una copia aparte y deja lo original sin tocar', () => {
+    const m = almacen({ [KEY]: '{"version":2,"ministerios":[' });
+    const r = cargar(KEY);
+    expect(r.data.ministerios).toEqual([]);
+    expect(r.rescate?.raw).toBe('{"version":2,"ministerios":[');
+    expect(r.rescate?.clave?.startsWith(`${KEY}:rescate:`)).toBe(true);
+    expect(m.get(r.rescate!.clave!)).toBe('{"version":2,"ministerios":[');
+    expect(m.get(KEY)).toBe('{"version":2,"ministerios":[');
+  });
+
+  it('si no se puede copiar, lo dice (y useStore ya no escribe)', () => {
+    almacen({ [KEY]: 'no es json' }, true);
+    expect(cargar(KEY).rescate).toEqual({ raw: 'no es json', clave: null });
+  });
+
+  it('datos buenos o sin datos: no hay rescate', () => {
+    almacen({ [KEY]: JSON.stringify({ version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' }) });
+    expect(cargar(KEY).rescate).toBeNull();
+    almacen({});
+    expect(cargar(KEY)).toEqual({ data: { version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' }, rescate: null });
   });
 });

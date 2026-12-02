@@ -14,7 +14,7 @@ import { uid } from './model';
 import { sincronizarPlot } from './plotAuto';
 import { Roster } from './Roster';
 import { ejemplos, eventoListo, ministerioDeEjemplo, type TipoGrupo } from './seed';
-import { descargarRespaldo, leerRespaldo, useStore, useStoreServidor } from './store';
+import { descargarRescate, descargarRespaldo, leerRespaldo, useStore, useStoreServidor } from './store';
 import { avisosDelEvento, hayServidor, subirAlServidor } from './nube';
 import { buscarDatosLocales, cambiarNombreNube, elegirModo, modoElegido, salirNube, useSesionNube, type CuentaNube } from './sesion';
 import { EntrarNube } from './EntrarNube';
@@ -188,7 +188,7 @@ function AppServidor({ cuenta, alSinCuenta }: { cuenta: CuentaNube; alSinCuenta:
     <AppUsuario
       usuario={{ id: cuenta.id, nombre: cuenta.nombre, correo: cuenta.correo, creado: cuenta.creado }}
       onSalir={salirDeLaCuenta}
-      store={{ ...st, data: st.data }}
+      store={{ ...st, data: st.data, rescate: null }}
       nube={{
         indice: st.indice,
         choqueDe: st.choqueDe,
@@ -221,7 +221,9 @@ const textoSubida = (t: ReturnType<typeof makeT>, r: ResultadoSubida) =>
 
 function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuario; onSalir: () => void; store: ReturnType<typeof useStore>; nube?: Nube }) {
   const [usuario, setUsuario] = useState(inicial);
-  const { data, setData, update, choque, resolverChoque, guardado, fallo } = store;
+  const { data, setData, update, choque, resolverChoque, guardado, fallo, rescate } = store;
+  /** D-135: lo guardado no se abrió; se avisa hasta que la persona lo cierre. */
+  const [verRescate, setVerRescate] = useState(!!rescate);
   /** En modo servidor, solo el líder puede eliminar un ministerio (las reglas del servidor lo impiden de todos modos). */
   const puedeEliminar = (refMin: string) => !nube || nube.indice.ministerios[refMin]?.rol === 'lider';
   const t = useMemo(() => makeT(data.idioma), [data.idioma]);
@@ -328,6 +330,23 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
     </span>
   );
 
+  /** D-135: lo guardado no se abrió. Sale también en la primera página, que es donde cae quien perdió sus datos. */
+  const avisoRescate = rescate && verRescate && (
+    <div className="choque" role="alert">
+      <span>{t(rescate.clave ? 'rescateTxt' : 'rescateSinCopiaTxt')}</span>
+      <span className="row flexwrap">
+        <button type="button" className="btn sm" onClick={() => descargarRescate(rescate)}>
+          {t('rescateDescargar')}
+        </button>
+        {rescate.clave && (
+          <button type="button" className="btn ghost sm" onClick={() => setVerRescate(false)}>
+            OK
+          </button>
+        )}
+      </span>
+    </div>
+  );
+
   if (!min || otro)
     return (
       <AppCtx.Provider value={ctx}>
@@ -349,6 +368,7 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
             </div>
           </header>
           <main className="wrap contenido ancho">
+            {avisoRescate}
             <PrimerUso empezar={empezar} />
             {!min && (
               <div className="primer-pie">
@@ -521,6 +541,7 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
               </div>
             </div>
           )}
+          {avisoRescate && <div className="wrap no-print">{avisoRescate}</div>}
           {choque && (
             <div className="wrap no-print">
               <div className="choque" role="alert">

@@ -1,7 +1,7 @@
 import type { AvisoRider } from './nube';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nombreParte } from './catalog';
-import { avisos, clausulasDelEvento, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida, visiblesEn } from './calc';
+import { avisos, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida, visiblesEn } from './calc';
 import { Guiado } from './Guiado';
 import { Documento } from './Documento';
 import type { Categoria, Cubre, Evento as Ev, Integrante, Logistica, Ministerio, Monitoreo, Participacion, QuienPone } from './model';
@@ -11,50 +11,27 @@ import { opciones as opcionesEquipo } from './equipo';
 import { embedMaps, esFechaISO, fechasEvento, linkMaps, urlSegura } from './fecha';
 import { detalleLugar, MAPS_KEY, nuevoToken, sugerencias, type Sugerencia } from './mapsLugar';
 import { ClausulasEvento, EventoAvanzado, SalidasEvento } from './Avanzado';
-import { nuevaPersona, PersonaBasica } from './Roster';
+import { PersonaBasica } from './Roster';
+import { nuevaPersona } from './personas';
+import {
+  DE_SONIDO,
+  estadosEvento,
+  MONITOREOS,
+  monitoreoTodos,
+  monitoreoUnificado,
+  ponerPalabra,
+  ponerSonido,
+  sonidoDe,
+  TITULO,
+  type EditFn,
+  SECCIONES,
+  type Seccion,
+  type Sonido,
+  type Tab,
+} from './secciones';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
 import { ConSugerencias, Desplegable, Field, Ico, Pagina, Seg, useApp } from './ui';
 import type { Clave } from './i18n';
-
-/**
- * El evento se navega por secciones desde la barra izquierda (D-105): una a la vez, a lo ancho,
- * y "rider" es la página del documento para ver, imprimir y emitir.
- */
-export type Seccion = 'quien' | 'escenario' | 'sonido' | 'dia' | 'viaje' | 'clausulas';
-export const SECCIONES: Seccion[] = ['quien', 'escenario', 'sonido', 'dia', 'viaje', 'clausulas'];
-export type Tab = Seccion | 'rider';
-export const TABS: Tab[] = [...SECCIONES, 'rider'];
-export const TITULO: Record<Seccion, Clave> = {
-  quien: 'secQuien',
-  sonido: 'secSonido',
-  dia: 'secDia',
-  viaje: 'secViaje',
-  clausulas: 'secClausulas',
-  escenario: 'secEscenario',
-};
-export type Estado = 'ok' | 'falta' | 'aviso' | 'opc';
-
-/** Cómo va cada sección del evento: lista, le falta algo, tiene un aviso u opcional sin llenar. */
-export function estadosEvento(min: Ministerio, ev: Ev, lang: 'es' | 'en'): Record<Seccion, Estado> {
-  const conAviso = new Set(
-    avisos(min, ev, lang)
-      .map((a) => a.ir)
-      .filter(Boolean),
-  );
-  return {
-    quien: conAviso.has('quien') ? 'aviso' : ev.participaciones.length ? 'ok' : 'falta',
-    escenario: conAviso.has('plot') ? 'aviso' : ev.plot.length ? 'ok' : 'falta',
-    sonido: ev.monitoreoSinElegir ? 'falta' : conAviso.has('equipo') ? 'aviso' : 'ok',
-    dia: ev.nombre.trim() && ev.fecha && ev.lugar.trim() ? (conAviso.has('datos') ? 'aviso' : 'ok') : 'falta',
-    // Viaje y condiciones son opcionales (D-088): no quedan pendientes.
-    viaje: ev.logistica?.viaja ? 'ok' : 'opc',
-    clausulas: clausulasDelEvento(min, ev).activas.length ? 'ok' : 'opc',
-  };
-}
-export type EditFn = (fn: (e: Ev) => void) => void;
-export const MONITOREOS: Monitoreo[] = ['piso', 'inear_propio', 'inear_lugar', 'ninguno'];
-/** "El sonido" son estas cuatro cosas; los instrumentos grandes (backline) se preguntan aparte. */
-export const DE_SONIDO: Categoria[] = ['pa', 'consola', 'microfonos', 'cajas'];
 
 export function EventoView({
   min,
@@ -679,24 +656,6 @@ export function LoQuePedimos({ min, ev, edit }: { min: Ministerio; ev: Ev; edit:
 }
 
 /** 2 · El sonido (D-100, D-102): pocas preguntas de una línea y una sola lista de lo que se le pide al lugar. */
-/*
- * Piezas del sonido que usan igual la vista del evento y el Asistente (D-120): una sola versión de cada una,
- * para que no se queden distintas. Cada pantalla pone sus propias preguntas y textos alrededor.
- */
-export type Sonido = 'lugar' | 'nosotros' | 'mixto';
-export const sonidoDe = (qp: Ev['quienPone']): Sonido => (DE_SONIDO.every((c) => qp[c] === 'lugar') ? 'lugar' : DE_SONIDO.every((c) => qp[c] !== 'lugar') ? 'nosotros' : 'mixto');
-export const ponerSonido = (edit: EditFn, v: Sonido) => {
-  if (v !== 'mixto') edit((e) => void DE_SONIDO.forEach((c) => (e.quienPone[c] = v === 'lugar' ? 'lugar' : 'ministerio')));
-};
-export const ponerPalabra = (edit: EditFn, v: 'si' | 'no') =>
-  edit((e) => void (e.palabra = v === 'si' ? { cantidad: e.palabra?.cantidad || 2, inalambricos: e.palabra?.inalambricos ?? true } : undefined));
-export const monitoreoTodos = (editP: EditFn, m: Monitoreo) =>
-  editP((e) => {
-    e.monitoreoTodos = m;
-    e.monitoreoSinElegir = undefined;
-    for (const p of e.participaciones) p.monitoreo = m;
-  });
-export const monitoreoUnificado = (ev: Ev) => !!ev.monitoreoSinElegir || ev.monitoreoTodos !== undefined;
 
 /** "Parte y parte": quién pone cada cosa del sonido. */
 export function QuienPoneSonido({ ev, edit }: { ev: Ev; edit: EditFn }) {
@@ -1379,8 +1338,7 @@ function AvisosNube({ min, ev, editP }: { min: Ministerio; ev: Ev; editP: EditFn
         const ids = (l.equipo ?? []).filter((x) => x !== a.ref_riders_persona);
         l.equipo = agregar ? [...ids, a.ref_riders_persona] : ids.length ? ids : undefined;
       } else if (agregar) {
-        if (!e.participaciones.some((p) => p.integranteId === a.ref_riders_persona))
-          e.participaciones.push({ integranteId: a.ref_riders_persona, variantes: {}, monitoreo: monitoreoInicial(min, e) });
+        if (!e.participaciones.some((p) => p.integranteId === a.ref_riders_persona)) e.participaciones.push({ integranteId: a.ref_riders_persona, variantes: {}, monitoreo: monitoreoInicial(min, e) });
       } else e.participaciones = e.participaciones.filter((p) => p.integranteId !== a.ref_riders_persona);
     });
   return (

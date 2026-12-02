@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { AppData } from './model';
 import { ejemplos, eventoVacio } from './seed';
 import { nuevaVersion } from './versiones';
-import { agregarNuevos, armarAppData, baseEvento, cambiosParaGuardar, type Filas } from './servidor';
+import { alinearConServidor, armarAppData, baseEvento, cambiosParaGuardar, type Filas } from './servidor';
 
 const datos = (): AppData => ({ version: 1, ministerios: ejemplos('es'), idioma: 'es', modo: 'pro' });
 const ops = (a: AppData, b: AppData) => cambiosParaGuardar(a, b).map((l) => `${l.op}${'ref' in l ? `:${l.ref}` : ''}`);
@@ -169,11 +169,41 @@ describe('renovar lo confirmado sin borrar lo de otros', () => {
     const nueva = structuredClone(vieja);
     nueva.ministerios[0].eventos.push({ ...eventoVacio('De Management'), id: 'ev_de_otro' });
     nueva.ministerios[0].integrantes.push({ id: 'int_de_otro', nombre: 'Otro', partes: [] });
-    const r = agregarNuevos(vieja, nueva, pantalla);
+    const r = alinearConServidor(vieja, nueva, pantalla);
     expect(r.ministerios[0].eventos.some((e) => e.id === 'ev_de_otro')).toBe(true);
     expect(r.ministerios[0].eventos[0].lugar).toBe('Cambio sin guardar');
     const llamadas = cambiosParaGuardar(nueva, r);
     expect(llamadas.map((l) => l.op)).toEqual(['guardar_evento']); // solo lo propio, nada de borrar
+  });
+
+  test('lo que otra persona borró no regresa con el siguiente guardado', () => {
+    const vieja = datos();
+    const [juan] = vieja.ministerios[0].integrantes;
+    const [ev0] = vieja.ministerios[0].eventos;
+    const pantalla = structuredClone(vieja);
+    pantalla.ministerios[0].eventos[1].lugar = 'Cambio sin guardar';
+    pantalla.ministerios[0].integrantes.push({ id: 'int_mio', nombre: 'Mía, sin guardar', partes: [] });
+    const nueva = structuredClone(vieja);
+    nueva.ministerios[0].integrantes.shift(); // otra persona borró a Juan
+    nueva.ministerios[0].eventos.shift(); // y un evento
+    const r = alinearConServidor(vieja, nueva, pantalla);
+    expect(r.ministerios[0].integrantes.some((i) => i.id === juan.id)).toBe(false);
+    expect(r.ministerios[0].eventos.some((e) => e.id === ev0.id)).toBe(false);
+    expect(r.ministerios[0].integrantes.some((i) => i.id === 'int_mio')).toBe(true);
+    expect(
+      cambiosParaGuardar(nueva, r)
+        .map((l) => `${l.op}${'ref' in l ? `:${l.ref}` : ''}`)
+        .sort(),
+    ).toEqual([`guardar_evento:${pantalla.ministerios[0].eventos[1].id}`, 'crear_membresia:int_mio'].sort());
+  });
+
+  test('un ministerio que otra persona borró no se vuelve a crear', () => {
+    const vieja = datos();
+    const nueva = structuredClone(vieja);
+    const borrado = nueva.ministerios.shift()!;
+    const r = alinearConServidor(vieja, nueva, structuredClone(vieja));
+    expect(r.ministerios.some((m) => m.id === borrado.id)).toBe(false);
+    expect(cambiosParaGuardar(nueva, r)).toEqual([]);
   });
 
   test('reordenar la lista no manda a guardar a los invitados de un evento', () => {

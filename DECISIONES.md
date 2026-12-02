@@ -406,6 +406,19 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-134 · 2026-12-02 · Arreglos de la auditoría: modo servidor más seguro y un servidor de desarrollo que no se cae
+- **Pedido (Memo):** después de `/ponytail-audit`, "Todo, del 1 al 5".
+- **Decisión:**
+  - **Choque con otra persona (modo servidor):** mientras el aviso de "¿con cuál te quedas?" está en pantalla, no se guarda nada. Antes, seguir escribiendo mandaba lo propio encima y borraba lo de la otra persona antes de elegir.
+  - **Lo que otra persona borró no regresa:** cuando Riders vuelve a leer el servidor sin tocar la pantalla (después de un choque o de una falla de red), ahora también quita lo que otros borraron, no solo agrega lo que crearon. Lo creado aquí y aún sin guardar se queda. Antes, un integrante o evento borrado por otro se volvía a crear con el siguiente guardado.
+  - **Sin internet, un solo reintento:** se reintenta cada 10 segundos con un solo reloj, sin importar cuántos cambios se hagan sin red. Antes, cada cambio empezaba su propio ciclo de reintentos.
+  - **El servidor de desarrollo ya no se atora:** las funciones sueltas salieron de las pantallas a dos archivos sin pantallas: `secciones.ts` (secciones del evento y piezas del sonido) y `personas.ts` (`nuevaPersona`, `alternarTalkback`, `eventoDeFicha`, `useEditar`). Evento, Ficha, Roster y Guiado ahora solo exportan pantallas, y la recarga en caliente las acepta sin ciclos.
+  - **Se quitó `modo` del contexto:** los modos se quitaron en D-090 y nadie lo leía. El campo se queda en los datos guardados para no romper respaldos viejos.
+  - El modo local, el de todos los días, no cambia.
+- **Cambia:** D-133 en cuanto a cómo se resuelve un choque y qué pasa con lo borrado por otros.
+- Probado: 120 pruebas pasan (2 nuevas: lo borrado por otro no regresa, y un ministerio borrado por otro no se vuelve a crear), tsc limpio. Al tocar cinco pantallas a la vez con la página abierta, el servidor hace cinco recargas limpias, sin ciclos. En `prueba.localhost` con el respaldo de Kayros · Live Planner: El sonido de Hermosillo 2026 se ve, "+ Agregar persona" crea a alguien con voz, el micrófono de comunicación se prende y apaga, y el Asistente abre, sin errores en la consola.
+- **Sin probar:** los arreglos 1 y 3 viven en el guardado contra el servidor, que solo se puede probar con un Supabase desplegado; no tienen prueba automática porque son parte del hook. Quedan en la lista de revisión de quien despliegue.
+
 ### D-133 · 2026-11-28 · Riders se puede conectar al servidor de Management, sin cambiar el modo de siempre
 - **Pedido (Memo):** en la etapa 4 del diseño de Management eligió que Riders guarde en piezas, "siendo muy cuidadosos de no romper nada que ya me funciona en Riders".
 - **Decisión:**

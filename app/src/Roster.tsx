@@ -30,7 +30,8 @@ import type { Ancho, BacklineParte, Canal, Integrante, MiembroEquipo, Ministerio
 import { uid } from './model';
 import { acomodoDe, formasDe } from './plotAuto';
 import { ConSugerencias, Desplegable, enSuLugar, FichasOtro, Ico, Icono, Nota, Pagina, Seg, SelectOtro, useApp } from './ui';
-import { alternarTalkback, FichaTecnica, PasoEscenario, PedirFicha, QuienLoPone, useEditar } from './Ficha';
+import { FichaTecnica, PasoEscenario, PedirFicha, QuienLoPone } from './Ficha';
+import { alternarTalkback, nuevaPersona, useEditar } from './personas';
 import { useOrdenar } from './ordenar';
 
 /** Lo que casi todos hacen va a la vista; lo demás, tras "Más". */
@@ -94,16 +95,6 @@ export function PersonaBasica({ min, integrante, autoFocus }: { min: Ministerio;
       )}
     </div>
   );
-}
-
-/** Agrega una persona nueva al ministerio y devuelve su id. */
-export function nuevaPersona(update: ReturnType<typeof useApp>['update'], minId: string, lang: 'es' | 'en'): string {
-  const id = uid('int');
-  update((d) => {
-    const m = d.ministerios.find((x) => x.id === minId)!;
-    m.integrantes.push({ id, nombre: '', partes: [crearParte('voz', lang, [0])] });
-  });
-  return id;
 }
 
 export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void }) {

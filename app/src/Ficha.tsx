@@ -5,60 +5,10 @@ import { BACKLINE, crearParte, GENERICOS, NECESIDADES, nombreParte, PARTES, tx }
 import { dosEscenarios, recordatorio } from './calc';
 import type { Evento, Integrante, Lang, Ministerio, Parte, TipoNecesidad, TipoParte } from './model';
 import { PlotEditor, PlotView } from './Plot';
-import { acomodoDe, claveForma, dimsPlot, escenarioMinimo, formasDe, plotAutomatico, sincronizarPlot } from './plotAuto';
+import { acomodoDe, claveForma, dimsPlot, formasDe, sincronizarPlot } from './plotAuto';
 import { BacklineEditor, NecesidadesPersona, PersonaBasica } from './Roster';
-import { eventoListo } from './seed';
+import { alternarTalkback, eventoDeFicha, useEditar } from './personas';
 import { Ico, Nota, useApp } from './ui';
-
-/** Pone o quita el micrófono de comunicación interna de una persona (D-086). */
-export function alternarTalkback(i: Integrante, lang: Lang) {
-  if (i.partes.some((p) => p.tipo === 'comunicacion')) i.partes = i.partes.filter((p) => p.tipo !== 'comunicacion');
-  else i.partes.push(crearParte('comunicacion', lang, [0]));
-}
-
-/**
- * Un evento de mentira con solo esta persona, para dibujar y editar su pedazo del escenario.
- * Con `clave`, en esa forma de tocar (D-112): cada forma tiene su propio acomodo.
- */
-export function eventoDeFicha(min: Ministerio, i: Integrante, clave = claveForma(i)): { m: Ministerio; e: Evento } {
-  const m: Ministerio = { ...min, integrantes: [i], eventos: [] };
-  const e = eventoListo(m, i.nombre || 'ficha');
-  e.id = `ficha_${i.id}`;
-  e.monitoreoSinElegir = undefined;
-  e.participaciones[0].monitoreo = 'ninguno';
-  const forma = formasDe(i).find((f) => f.clave === clave);
-  if (forma) e.participaciones[0].variantes = { ...e.participaciones[0].variantes, ...forma.variantes };
-  const ac = acomodoDe(i, clave);
-  if (ac) {
-    e.plot = structuredClone(ac.elementos);
-    e.plotOmitidos = [...(ac.omitidos ?? [])];
-    if (ac.escenario) e.escenarioReal = { ...ac.escenario };
-  }
-  // Su pedazo de escenario: el mínimo para lo suyo, con un metro más de ancho para que haya espacio para acomodar.
-  if (!e.escenarioReal) {
-    const em = escenarioMinimo(m, e);
-    if (em) e.escenarioReal = { ancho: em.ancho + 1, fondo: em.fondo };
-  }
-  // Sin acomodo guardado, se muestra el que arma la app, sin guardarlo: solo se guarda si la persona mueve algo (D-112).
-  if (!ac) sincronizarPlot(m, e);
-  return { m, e };
-}
-
-/**
- * Edita a la persona en vivo; si cambia lo que hace, se reacomodan los plots automáticos de sus eventos.
- * La usan la ficha, Integrantes y el acomodo (D-120: antes había tres copias).
- */
-export function useEditar(min: Ministerio, integrante: Integrante) {
-  const { update } = useApp();
-  return (fn: (i: Integrante) => void) =>
-    update((d) => {
-      const m = d.ministerios.find((x) => x.id === min.id)!;
-      const i = m.integrantes.find((x) => x.id === integrante.id);
-      if (!i) return;
-      fn(i);
-      for (const ev of m.eventos) if (plotAutomatico(ev) && ev.participaciones.some((pp) => pp.integranteId === i.id)) sincronizarPlot(m, ev);
-    });
-}
 
 /** La pregunta del backline, según lo que pone el lugar en cada instrumento. */
 const PREGUNTA_BACKLINE: Partial<Record<TipoParte, Record<Lang, string>>> = {

@@ -1,14 +1,13 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { alCambiarTema, guardarTema, temaActual } from './tema';
 import { createPortal } from 'react-dom';
-import type { AppData, Lang, Modo } from './model';
+import type { AppData, Lang } from './model';
 import type { AvisoRider } from './nube';
 import { makeT } from './i18n';
 
 export interface Ctx {
   t: ReturnType<typeof makeT>;
   lang: Lang;
-  modo: Modo;
   favoritos: string[];
   /** Lo que se ve ya está guardado en el navegador. */
   guardado: boolean;

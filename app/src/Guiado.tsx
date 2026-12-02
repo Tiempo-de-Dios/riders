@@ -3,27 +3,9 @@
 import { useState, type ReactNode } from 'react';
 import { avisos, backlineDelEvento, instrumentoSePide, loQuePedimos } from './calc';
 import { BACKLINE } from './catalog';
-import {
-  BacklineQuien,
-  CambiarMonitoreo,
-  LoQuePedimos,
-  Lugar,
-  MONITOREOS,
-  MonitoreoPorPersona,
-  monitoreoTodos,
-  monitoreoUnificado,
-  Opciones,
-  PalabraDetalle,
-  ponerPalabra,
-  ponerSonido,
-  Quien,
-  QuienPoneSonido,
-  sonidoDe,
-  Viaje,
-  type EditFn,
-  type Sonido,
-} from './Evento';
-import { alternarTalkback } from './Ficha';
+import { BacklineQuien, CambiarMonitoreo, LoQuePedimos, Lugar, MonitoreoPorPersona, Opciones, PalabraDetalle, Quien, QuienPoneSonido, Viaje } from './Evento';
+import { MONITOREOS, monitoreoTodos, monitoreoUnificado, ponerPalabra, ponerSonido, sonidoDe, type EditFn, type Sonido } from './secciones';
+import { alternarTalkback } from './personas';
 import { esFechaISO, fechasEvento } from './fecha';
 import type { Clave } from './i18n';
 import type { Evento as Ev, Integrante, Ministerio, Parte } from './model';

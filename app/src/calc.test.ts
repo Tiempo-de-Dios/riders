@@ -563,7 +563,7 @@ describe('Backline que pide cada quien (D-084)', () => {
 
 describe('Ficha técnica de cada integrante (D-085)', () => {
   it('su pedazo de escenario se arma solo con lo suyo y guarda cómo lo acomodó', async () => {
-    const { eventoDeFicha } = await import('./Ficha');
+    const { eventoDeFicha } = await import('./personas');
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
     const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
     const { m: solo, e } = eventoDeFicha(m, bat);
@@ -646,7 +646,7 @@ describe('Detalles de Live Planner (D-086, D-087)', () => {
     expect(filas[filas.length - 1].canal).toBe('Program R');
   });
   it('el stage plot del evento usa el acomodo que guardó cada quien', async () => {
-    const { eventoDeFicha } = await import('./Ficha');
+    const { eventoDeFicha } = await import('./personas');
     const { m, e } = banda();
     const quien = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'guitarra_acustica') && i.partes.some((p) => p.tipo === 'voz'))!;
     const f = eventoDeFicha(m, quien);
@@ -1047,7 +1047,7 @@ describe('Lo de viaje de cada persona es de avión (D-109)', () => {
 
 describe('Un acomodo por forma de tocar (D-112)', () => {
   it('cada forma usa su propio acomodo; una forma sin acomodo la arma la app', async () => {
-    const { eventoDeFicha } = await import('./Ficha');
+    const { eventoDeFicha } = await import('./personas');
     const { acomodoDe, claveForma, formasDe } = await import('./plotAuto');
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
     const e = m.eventos[0];
@@ -1094,7 +1094,7 @@ describe('Un acomodo por forma de tocar (D-112)', () => {
 
 describe('Nada se encima aunque se cambie un acomodo después (D-113)', () => {
   it('si alguien se movió a mano en el evento, el grupo que cambia busca lugar alrededor', async () => {
-    const { eventoDeFicha } = await import('./Ficha');
+    const { eventoDeFicha } = await import('./personas');
     const { claveForma } = await import('./plotAuto');
     const { specEl } = await import('./plotIconos');
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
@@ -1133,7 +1133,7 @@ describe('Nada se encima aunque se cambie un acomodo después (D-113)', () => {
 
 describe('El acomodo pasa al rider tal cual (D-114)', () => {
   const preparar = async () => {
-    const { eventoDeFicha } = await import('./Ficha');
+    const { eventoDeFicha } = await import('./personas');
     const { claveForma, escenarioPlot } = await import('./plotAuto');
     const { specEl } = await import('./plotIconos');
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
@@ -1314,7 +1314,7 @@ describe('Arreglos de la auditoría (D-119)', () => {
 describe('Pendientes de la auditoría (D-120)', () => {
   it('el escenario mínimo es al menos tan ancho como el acomodo guardado de alguien', async () => {
     const pa = await import('./plotAuto');
-    const { eventoDeFicha } = await import('./Ficha');
+    const { eventoDeFicha } = await import('./personas');
     const m = ministerioDeEjemplo('solista', 'X', 'es');
     const ev = m.eventos[0];
     const i = m.integrantes[0];

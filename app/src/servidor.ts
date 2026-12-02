@@ -275,27 +275,30 @@ export function paraSubir(d: AppData) {
 }
 
 /**
- * Al renovar lo confirmado (base) sin tocar la pantalla: lo que otra persona creó mientras tanto (un ministerio,
- * un integrante, un evento) se agrega a la pantalla. Si no, al comparar saldría como "borrado" y se mandaría a borrar.
+ * Al renovar lo confirmado (base) sin tocar la pantalla, la pantalla se alinea con lo que otras personas hicieron mientras tanto:
+ * - lo que crearon (un ministerio, un integrante, un evento) se agrega; si no, al comparar saldría como "borrado" y se mandaría a borrar;
+ * - lo que borraron (estaba confirmado y ya no está en el servidor) se quita; si no, se volvería a crear sin que nadie lo pidiera.
+ * Lo creado aquí y aún sin guardar no estaba confirmado, así que se queda.
  */
-export function agregarNuevos(viejaBase: AppData, nuevaBase: AppData, pantalla: AppData): AppData {
+export function alinearConServidor(viejaBase: AppData, nuevaBase: AppData, pantalla: AppData): AppData {
   const out = structuredClone(pantalla);
+  const alinear = <T extends { id: string }>(nueva: T[], vieja: T[], aqui: T[]): T[] => {
+    const enServidor = new Set(nueva.map((x) => x.id));
+    const confirmados = new Set(vieja.map((x) => x.id));
+    const quedan = aqui.filter((x) => !confirmados.has(x.id) || enServidor.has(x.id));
+    const ya = new Set([...vieja, ...quedan].map((x) => x.id));
+    for (const x of nueva) if (!ya.has(x.id)) quedan.push(structuredClone(x));
+    return quedan;
+  };
+  out.ministerios = alinear(nuevaBase.ministerios, viejaBase.ministerios, out.ministerios);
   const viejos = new Map(viejaBase.ministerios.map((m) => [m.id, m]));
   for (const nm of nuevaBase.ministerios) {
     const vm = viejos.get(nm.id);
     const pm = out.ministerios.find((m) => m.id === nm.id);
-    if (!vm) {
-      if (!pm) out.ministerios.push(structuredClone(nm));
-      continue;
-    }
-    if (!pm) continue; // se borró aquí: se respeta
-    const agregar = <T extends { id: string }>(nueva: T[], vieja: T[], aqui: T[]) => {
-      const ya = new Set([...vieja, ...aqui].map((x) => x.id));
-      for (const x of nueva) if (!ya.has(x.id)) aqui.push(structuredClone(x));
-    };
-    agregar(nm.integrantes, vm.integrantes, pm.integrantes);
-    agregar(nm.eventos, vm.eventos, pm.eventos);
-    if (nm.equipo?.length) agregar(nm.equipo, vm.equipo ?? [], (pm.equipo ??= []));
+    if (!vm || !pm) continue; // nuevo de otro (ya se agregó entero) o borrado aquí (se respeta)
+    pm.integrantes = alinear(nm.integrantes, vm.integrantes, pm.integrantes);
+    pm.eventos = alinear(nm.eventos, vm.eventos, pm.eventos);
+    if (nm.equipo?.length || pm.equipo?.length) pm.equipo = alinear(nm.equipo ?? [], vm.equipo ?? [], pm.equipo ?? []);
   }
   return out;
 }

@@ -3,7 +3,7 @@
 // abiertas de la app se mantienen al día entre sí; si chocan, se pregunta cuál conservar.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cargarDelServidor, guardarEnServidor, reconfirmarian } from './nube';
-import { agregarNuevos, baseEvento, cambiosParaGuardar, type Indice, type Preferencias } from './servidor';
+import { alinearConServidor, baseEvento, cambiosParaGuardar, type Indice, type Preferencias } from './servidor';
 import type { AppData } from './model';
 import { BACKLINE } from './catalog';
 import { claveForma } from './plotAuto';
@@ -303,6 +303,17 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
   const deFuera = useRef(false);
   /** Hubo un fallo de red y hay cambios sin guardar: no se recarga encima de ellos. */
   const falloRef = useRef(false);
+  /** Hay un choque sin resolver: no se guarda nada hasta que la persona elija con cuál quedarse. */
+  const choqueRef = useRef(false);
+  /** Un solo reintento programado a la vez, aunque haya muchos cambios sin red. */
+  const reintento = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const programarReintento = (fn: () => void) => {
+    if (reintento.current) clearTimeout(reintento.current);
+    reintento.current = setTimeout(() => {
+      reintento.current = null;
+      fn();
+    }, 10_000);
+  };
   actual.current = data;
 
   /** Trae lo del servidor. Con `conservarPantalla`, solo renueva lo confirmado (base e índice) y deja lo que se ve. */
@@ -319,7 +330,7 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
           setDataState(r.data);
         } else if (vieja && actual.current) {
           // Lo que otra persona creó mientras tanto se agrega a la pantalla: así no sale como "borrado" al comparar.
-          const conNuevos = agregarNuevos(vieja, r.data, actual.current);
+          const conNuevos = alinearConServidor(vieja, r.data, actual.current);
           if (JSON.stringify(conNuevos) !== JSON.stringify(actual.current)) {
             deFuera.current = true;
             actual.current = conNuevos;
@@ -341,7 +352,7 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
     if (pendiente.current) clearTimeout(pendiente.current);
     pendiente.current = null;
     const ahora = actual.current;
-    if (!ahora || !base.current) return;
+    if (!ahora || !base.current || choqueRef.current) return;
     if (enVuelo.current) {
       pendiente.current = setTimeout(() => void guardarYa(), RETRASO_MS);
       return;
@@ -372,7 +383,7 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
         enVuelo.current = false;
         falloRef.current = true;
         setFallo(true);
-        setTimeout(() => void guardarYa(), 10_000);
+        programarReintento(() => void guardarYa());
         return;
       }
       if (n > 0 && !preguntar(n)) {
@@ -402,6 +413,7 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
       setGuardado(actual.current === ahora);
       if (actual.current !== ahora) void guardarYa();
     } else if ('choque' in r) {
+      choqueRef.current = true;
       setChoqueDe(r.choque);
       await cargar(true);
     } else if (r.permiso) {
@@ -413,10 +425,10 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
       // Sin red: no dice "Guardado", y reintenta contra lo que el servidor tenga.
       falloRef.current = true;
       setFallo(true);
-      setTimeout(async () => {
+      programarReintento(async () => {
         await cargar(true);
         void guardarYa();
-      }, 10_000);
+      });
     }
   }, [cargar]);
 
@@ -468,6 +480,7 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
   /** El mismo contrato que el modo local: `true` toma lo de la otra persona; `false` guarda lo propio encima. */
   const resolverChoque = useCallback(
     async (usarLaOtra: boolean) => {
+      choqueRef.current = false;
       setChoqueDe('');
       if (usarLaOtra) await cargar();
       else void guardarYa();

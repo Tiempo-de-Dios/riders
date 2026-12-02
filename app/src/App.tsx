@@ -5,7 +5,8 @@ import { ClausulasMinisterio } from './Avanzado';
 import { MarcaEditor } from './MarcaEditor';
 import { avisos, dePlanta } from './calc';
 import { Documento } from './Documento';
-import { estadosEvento, EventoView, SECCIONES, TABS, TITULO, type Estado, type Tab } from './Evento';
+import { EventoView } from './Evento';
+import { estadosEvento, SECCIONES, TABS, TITULO, type Estado, type Tab } from './secciones';
 import { fechasEvento } from './fecha';
 import { makeT } from './i18n';
 import type { AppData, Evento, Ministerio } from './model';
@@ -216,9 +217,7 @@ interface Nube {
 type ResultadoSubida = { subidos: string[]; ya_estaban: string[] };
 /** "Se subieron: X. Ya estaban en el servidor: Y." */
 const textoSubida = (t: ReturnType<typeof makeT>, r: ResultadoSubida) =>
-  [r.subidos.length ? t('nubeSubidos', { s: r.subidos.join(', ') }) : '', r.ya_estaban.length ? t('nubeYaEstaban', { s: r.ya_estaban.join(', ') }) : '']
-    .filter(Boolean)
-    .join(' ');
+  [r.subidos.length ? t('nubeSubidos', { s: r.subidos.join(', ') }) : '', r.ya_estaban.length ? t('nubeYaEstaban', { s: r.ya_estaban.join(', ') }) : ''].filter(Boolean).join(' ');
 
 function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuario; onSalir: () => void; store: ReturnType<typeof useStore>; nube?: Nube }) {
   const [usuario, setUsuario] = useState(inicial);
@@ -253,7 +252,6 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
   const ctx = {
     t,
     lang: data.idioma,
-    modo: data.modo,
     favoritos: data.favoritos ?? [],
     guardado,
     update,
@@ -526,7 +524,11 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
           {choque && (
             <div className="wrap no-print">
               <div className="choque" role="alert">
-                <span>{nube?.choqueDe ? t('nubeChoque', { c: t(nube.choqueDe === 'evento' ? 'nubeChoqueEvento' : nube.choqueDe === 'integrante' ? 'nubeChoqueIntegrante' : 'nubeChoqueMinisterio') }) : t('choqueTxt')}</span>
+                <span>
+                  {nube?.choqueDe
+                    ? t('nubeChoque', { c: t(nube.choqueDe === 'evento' ? 'nubeChoqueEvento' : nube.choqueDe === 'integrante' ? 'nubeChoqueIntegrante' : 'nubeChoqueMinisterio') })
+                    : t('choqueTxt')}
+                </span>
                 <span className="row flexwrap">
                   <button type="button" className="btn sm" onClick={() => resolverChoque(true)}>
                     {t('choqueOtra')}
@@ -563,7 +565,14 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
               idioma={idioma}
               respaldo={
                 <>
-                  <Respaldo data={data} setData={setData} subir={nube?.subir} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />
+                  <Respaldo
+                    data={data}
+                    setData={setData}
+                    subir={nube?.subir}
+                    onRestaurado={() => ir('inicio')}
+                    nuevoMinisterio={() => setOtro(true)}
+                    cargarEjemplos={demo ? cargarEjemplos : undefined}
+                  />
                   {nube && <SubirLocales subir={nube.subir} />}
                 </>
               }
@@ -575,7 +584,16 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
               unicoActivo={!data.ministerios.some((m) => m.id !== min.id && !m.archivado)}
               archivar={(si) => archivarMinisterio(min.id, si)}
               eliminar={puedeEliminar(min.id) ? () => eliminarMinisterio(min.id) : undefined}
-              respaldo={<Respaldo data={data} setData={setData} subir={nube?.subir} onRestaurado={() => ir('inicio')} nuevoMinisterio={() => setOtro(true)} cargarEjemplos={demo ? cargarEjemplos : undefined} />}
+              respaldo={
+                <Respaldo
+                  data={data}
+                  setData={setData}
+                  subir={nube?.subir}
+                  onRestaurado={() => ir('inicio')}
+                  nuevoMinisterio={() => setOtro(true)}
+                  cargarEjemplos={demo ? cargarEjemplos : undefined}
+                />
+              }
             />
           ) : (
             <Inicio min={min} abrir={abrir} />
@@ -723,11 +741,7 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
       area="flame"
       tag={t('eventos')}
       titulo={min.nombre}
-      sub={[
-        t('eventosCorto', { n: String(activos.length) }),
-        archivados.length ? t('archivadosCorto', { n: String(archivados.length) }) : '',
-        t('personasCorto', { n: String(dePlanta(min).length) }),
-      ]
+      sub={[t('eventosCorto', { n: String(activos.length) }), archivados.length ? t('archivadosCorto', { n: String(archivados.length) }) : '', t('personasCorto', { n: String(dePlanta(min).length) })]
         .filter(Boolean)
         .join(' · ')}
       acciones={

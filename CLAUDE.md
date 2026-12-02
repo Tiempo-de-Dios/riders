@@ -13,6 +13,7 @@ App web de riders técnicos de Tiempo de Dios. Plan en `PLAN.md`, **lo decidido 
 
 - React 18 + Vite 5 + TypeScript estricto + Vitest. Servidor de desarrollo en el puerto 5178 (`.claude/launch.json` de Sol, nombre `riders`).
 - Datos en el navegador (`localStorage`, clave `riders-v0:u:<usuario>`). Arreglos a datos viejos en `migrar()` de `app/src/store.ts`, con marca en `d.migraciones` si deben correr una sola vez.
+  - Las de una sola vez no corren en el modo servidor (D-136). Un arreglo que deba llegar a los datos del servidor tiene que poder correr en cada carga, sin marca.
 - Reglas del rider en `app/src/calc.ts`. **Una regla, un lugar:** si dos pantallas necesitan el mismo cálculo, sale de una sola función.
 - Formato: Prettier con `app/.prettierrc`. Un hook lo aplica solo al editar `.ts` y `.tsx`.
 

@@ -5,6 +5,7 @@ import type { AppData } from './model';
 import { ejemplos, eventoVacio } from './seed';
 import { nuevaVersion } from './versiones';
 import { alinearConServidor, armarAppData, baseEvento, cambiosParaGuardar, type Filas } from './servidor';
+import { migrar } from './store';
 
 const datos = (): AppData => ({ version: 1, ministerios: ejemplos('es'), idioma: 'es', modo: 'pro' });
 const ops = (a: AppData, b: AppData) => cambiosParaGuardar(a, b).map((l) => `${l.op}${'ref' in l ? `:${l.ref}` : ''}`);
@@ -215,5 +216,26 @@ describe('renovar lo confirmado sin borrar lo de otros', () => {
     const inv = l.pop()!;
     l.splice(1, 0, inv); // el invitado cambia de lugar
     expect(cambiosParaGuardar(a, b).some((x) => 'ref' in x && x.ref === 'int_inv')).toBe(false);
+  });
+});
+
+describe('D-136: las migraciones llegan a los datos del servidor', () => {
+  test('las de cada carga se aplican y suben con el siguiente guardado, y no vuelven a cambiar nada', () => {
+    const crudo = datos();
+    const dueno = crudo.ministerios[0].integrantes[0];
+    dueno.partes[0].variantes[0].nombre = 'Sencilla (gear.stereo=true, default)'; // como lo traía Live Planner, antes de D-099
+    const migrada = migrar(structuredClone(crudo), true);
+    expect(migrada.ministerios[0].integrantes[0].partes[0].variantes[0].nombre).toBe('Sencilla');
+    expect(ops(crudo, migrada)).toEqual([`guardar_membresia:${dueno.id}`]);
+    expect(cambiosParaGuardar(migrada, migrar(structuredClone(migrada), true))).toEqual([]);
+  });
+
+  test('las de una sola vez no corren en el servidor (sus marcas viven en cada navegador)', () => {
+    const d = datos();
+    d.ministerios[0].clausulas = [{ id: 'cl_1', titulo: 'Earphones IEM del proveedor', texto: '', aplica: ['inear'] }];
+    expect(migrar(structuredClone(d)).ministerios[0].clausulas?.[0].aplica).toEqual(['inear_lugar']); // en el navegador sí (D-104)
+    const s = migrar(structuredClone(d), true);
+    expect(s.ministerios[0].clausulas?.[0].aplica).toEqual(['inear']);
+    expect(s.migraciones).toBeUndefined();
   });
 });

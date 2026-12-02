@@ -21,7 +21,13 @@ export function valido(d: unknown): d is AppData {
  * D-098: el click ya no es una línea directa, va por caja directa (y XLR), así que se pide como caja;
  * y sus formas se llaman "Sí, lo lanza" / "No en este evento".
  */
-export function migrar(d: AppData): AppData {
+export function migrar(d: AppData, servidor = false): AppData {
+  /**
+   * ¿Falta correr esta migración de una sola vez? En el servidor nunca (D-136): ahí todo se escribió con la app al día,
+   * y las marcas viven en cada navegador, así que correrla podría repetirla. Por eso una migración que deba llegar
+   * a los datos del servidor tiene que poder correr en cada carga, sin marca.
+   */
+  const falta = (marca: string) => !servidor && !d.migraciones?.includes(marca);
   for (const m of d.ministerios)
     for (const i of m.integrantes) for (const p of i.partes) for (const v of p.variantes) for (const c of v.canales) if (c.generico === 'click' && c.conexion === 'linea') c.conexion = 'di';
   // D-099: nombres de formas traídos de Live Planner con lo técnico adentro ("(gear.stereo=true, default) + voz alámbrica").
@@ -48,7 +54,7 @@ export function migrar(d: AppData): AppData {
     if (nuevas.size) for (const e of m.eventos) if (e.avanzado?.clausulas) e.avanzado.clausulas = e.avanzado.clausulas.filter((id) => !nuevas.has(id));
     // Lo traído de Live Planner: allá solo se rentaba la batería, así que los demás instrumentos los llevamos nosotros.
     // Corre una sola vez por usuario (marca "d100-instrumentos").
-    const deLP = !d.migraciones?.includes('d100-instrumentos') && (m.clausulas ?? []).some((c) => /^cl_\d+$/.test(c.id));
+    const deLP = falta('d100-instrumentos') && (m.clausulas ?? []).some((c) => /^cl_\d+$/.test(c.id));
     // El "piano de tecla pesada" que Live Planner pedía como necesidad fija pasa al backline del teclado,
     // para pedirse solo en los eventos donde el lugar pone backline; las "bases de piano" ya las piden sus formas.
     if (deLP)
@@ -70,11 +76,11 @@ export function migrar(d: AppData): AppData {
             if (ids.length) p.llevaSuyo = { ...p.llevaSuyo, instrumentos: ids };
           }
   }
-  if (!d.migraciones?.includes('d100-instrumentos')) d.migraciones = [...(d.migraciones ?? []), 'd100-instrumentos'];
+  if (falta('d100-instrumentos')) d.migraciones = [...(d.migraciones ?? []), 'd100-instrumentos'];
 
   // D-104: "Earphones IEM" y "Reglas de antenas IEM" de Live Planner hablan del sistema del proveedor:
   // aplican solo cuando el lugar pone los in-ears, no cuando llevamos los nuestros.
-  if (!d.migraciones?.includes('d104-inear')) {
+  if (falta('d104-inear')) {
     for (const m of d.ministerios)
       for (const c of m.clausulas ?? [])
         if (/^cl_\d+$/.test(c.id) && c.aplica?.length === 1 && c.aplica[0] === 'inear' && /^(Earphones IEM|Reglas de antenas IEM)/.test(c.titulo)) c.aplica = ['inear_lugar'];
@@ -82,7 +88,7 @@ export function migrar(d: AppData): AppData {
   }
 
   // D-105: las 40 cláusulas de Live Planner se cambian por 10 condiciones resumidas; las originales se guardan aparte.
-  if (!d.migraciones?.includes('d105-condiciones')) {
+  if (falta('d105-condiciones')) {
     for (const m of d.ministerios) {
       if (!tieneClausulasLP(m.clausulas)) continue;
       const lp = (m.clausulas ?? []).filter((c) => /^cl_\d+$/.test(c.id));
@@ -99,7 +105,7 @@ export function migrar(d: AppData): AppData {
   }
 
   // D-106: las notas de los eventos traídos de Live Planner se separan: al rider lo del organizador; lo demás, a notas internas.
-  if (!d.migraciones?.includes('d106-notas')) {
+  if (falta('d106-notas')) {
     for (const m of d.ministerios)
       for (const e of m.eventos) {
         const r = limpiarNotasLP(e.notas ?? '');
@@ -350,14 +356,17 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
       try {
         const r = await cargarDelServidor(uid, actual.current ? prefsDe(actual.current) : leerPrefs(uid));
         const vieja = base.current;
+        // D-136: lo confirmado se queda tal cual está en el servidor y la pantalla va migrada; así lo que cambió la migración
+        // sube con el siguiente guardado (no se guarda solo al abrir: un rechazo recargaría y volvería a intentarlo).
+        const migrada = migrar(structuredClone(r.data), true);
         base.current = structuredClone(r.data);
         indice.current = r.indice;
         if (!conservarPantalla) {
           deFuera.current = true;
-          setDataState(r.data);
+          setDataState(migrada);
         } else if (vieja && actual.current) {
           // Lo que otra persona creó mientras tanto se agrega a la pantalla: así no sale como "borrado" al comparar.
-          const conNuevos = alinearConServidor(vieja, r.data, actual.current);
+          const conNuevos = alinearConServidor(vieja, migrada, actual.current);
           if (JSON.stringify(conNuevos) !== JSON.stringify(actual.current)) {
             deFuera.current = true;
             actual.current = conNuevos;

@@ -406,6 +406,22 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-136 · 2026-12-02 · Las migraciones de Riders llegan a los datos del servidor
+- **Pedido (Memo):** "Sí, R2". Es el segundo paso para dejar Riders lista para juntar su base con la de Management (`proyectos/ECOSISTEMA.md` §6).
+- **Antes:** en modo servidor, los datos no pasaban por los arreglos de datos viejos (`migrar()`). Si un cambio futuro de la app cambiaba la forma de los datos, lo guardado en el servidor se quedaba con la forma vieja.
+- **Decisión:**
+  - al abrir en modo servidor, los arreglos que corren en cada carga (por ejemplo D-099, D-107, D-112) se aplican a lo que se ve;
+  - lo que cambiaron sube al servidor con el siguiente guardado; no se guarda solo al abrir, para que un guardado rechazado no recargue y vuelva a intentarlo sin fin;
+  - los arreglos de una sola vez (D-100, D-104, D-105, D-106) **no** corren en el servidor: sus marcas viven en cada navegador, así que otro navegador podría repetirlos, y todo lo que está en el servidor se escribió con la app ya al día;
+  - **regla nueva:** un arreglo de datos que deba llegar al servidor tiene que poder correr en cada carga, sin marca (anotado en `CLAUDE.md`);
+  - el modo local no cambia.
+- Código: `migrar(d, servidor)` con `falta(marca)` en `store.ts`; la carga de `useStoreServidor`.
+- Probado:
+  - 125 pruebas pasan, 2 de ellas nuevas en `servidor.test.ts`: un nombre de forma traído de Live Planner se limpia y sube como un solo guardado del integrante, sin volver a cambiar nada; D-104 no corre en el servidor y en el navegador sí;
+  - la prueba `riders-ida-y-vuelta` de Management pasa;
+  - en `prueba.localhost`, el modo local abre y guarda igual, con sus 4 marcas y sin errores;
+  - **sin probar contra un Supabase real**, porque todavía no existe.
+
 ### D-135 · 2026-12-02 · Riders ya no borra datos guardados que no puede abrir
 - **Pedido (Memo):** "Sí, R1". Es el primer paso para dejar Riders lista para juntar su base con la de Management (`proyectos/ECOSISTEMA.md` §6).
 - **Antes:** si los datos guardados no se podían abrir (archivo dañado, otra versión o un arreglo de datos viejos que falla), la app arrancaba vacía y a los 400 ms guardaba encima. Los datos se perdían sin aviso.

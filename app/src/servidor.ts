@@ -183,7 +183,10 @@ function piezasMinisterio(m: Ministerio) {
 function piezaIntegrante(i: Integrante, orden: number) {
   const { soloEventoId: _s, ...ficha } = i;
   // Un invitado de un solo evento no tiene lugar en la lista del ministerio: su orden no se manda (el servidor lo pone al final).
-  return { tipo: 'musico', nombre_mostrar: i.nombre, instrumento_funcion: rolDe(i, 'es'), contacto: null, orden: i.soloEventoId ? undefined : orden, ficha };
+  // El teléfono de un músico vive solo en Management (7B): la llave `contacto` no se manda, o lo borraría (E1).
+  // El instrumento sale de sus partes si tiene (6C); sin partes no se manda y se queda el que escribieron en Management.
+  const instrumento = rolDe(i, 'es');
+  return { tipo: 'musico', nombre_mostrar: i.nombre, instrumento_funcion: instrumento || undefined, orden: i.soloEventoId ? undefined : orden, ficha };
 }
 function piezaEquipo(e: MiembroEquipo, orden: number) {
   const { soloEventoId: _s, ...ficha } = e;
@@ -204,7 +207,8 @@ export function baseEvento(ev: Evento, orden: number) {
     notas_internas: ev.notasInternas ?? '',
     archivado: !!ev.archivado,
     orden,
-    fecha_por_revisar: !!ev.fecha && !fecha,
+    // Sin fecha no se manda la marca: la pudo poner la contratación con una fecha del cliente que no se entendió (RC-5).
+    fecha_por_revisar: ev.fecha ? !fecha : undefined,
   };
 }
 const riderEvento = (ev: Evento) => {
@@ -267,6 +271,19 @@ export function cambiosParaGuardar(antes: AppData, despues: AppData): Llamada[] 
   return out;
 }
 
+/**
+ * Las versiones del evento después de guardarlo. Solo se adopta la de la parte que se mandó: la de la otra no se leyó,
+ * y adoptarla dejaría regresar en silencio un cambio hecho en Management (E2).
+ */
+export function versionesTrasGuardar(
+  e: Indice['eventos'][string] | undefined,
+  l: { nuevo: boolean; base: unknown; rider: unknown },
+  g: { id?: string; version_base?: number; version_rider?: number },
+): Indice['eventos'][string] {
+  if (l.nuevo || !e) return { id: g.id!, base: g.version_base!, rider: g.version_rider!, versiones: e?.versiones ?? 0 };
+  return { ...e, base: l.base ? g.version_base! : e.base, rider: l.rider ? g.version_rider! : e.rider };
+}
+
 /** Lo que se manda a `subir_riders`: los ministerios tal cual y el instrumento de cada integrante (para Management). */
 export function paraSubir(d: AppData) {
   const instrumentos: Record<string, Record<string, string>> = {};
@@ -277,28 +294,60 @@ export function paraSubir(d: AppData) {
 /**
  * Al renovar lo confirmado (base) sin tocar la pantalla, la pantalla se alinea con lo que otras personas hicieron mientras tanto:
  * - lo que crearon (un ministerio, un integrante, un evento) se agrega; si no, al comparar saldría como "borrado" y se mandaría a borrar;
- * - lo que borraron (estaba confirmado y ya no está en el servidor) se quita; si no, se volvería a crear sin que nadie lo pidiera.
+ * - lo que borraron (estaba confirmado y ya no está en el servidor) se quita; si no, se volvería a crear sin que nadie lo pidiera;
+ * - lo que cambiaron y aquí no se tocó se toma del servidor; si no, el siguiente guardado lo pisaría (E3).
  * Lo creado aquí y aún sin guardar no estaba confirmado, así que se queda.
+ * Lo que cambiaron las dos personas es un choque: se queda lo de la pantalla (o lo del servidor con `preferirServidor`)
+ * y se anota en `choques` qué fue ('ministerio', 'integrante' o 'evento'). Lo que se cambió aquí y la otra persona borró
+ * se quita y se anota en `borrados`.
+ * Se compara pieza por pieza: los datos del ministerio, cada integrante, cada persona del equipo y cada evento.
  */
-export function alinearConServidor(viejaBase: AppData, nuevaBase: AppData, pantalla: AppData): AppData {
+export function alinearConServidor(
+  viejaBase: AppData,
+  nuevaBase: AppData,
+  pantalla: AppData,
+  opciones: { preferirServidor?: boolean; choques?: string[]; borrados?: string[] } = {},
+): AppData {
   const out = structuredClone(pantalla);
-  const alinear = <T extends { id: string }>(nueva: T[], vieja: T[], aqui: T[]): T[] => {
-    const enServidor = new Set(nueva.map((x) => x.id));
-    const confirmados = new Set(vieja.map((x) => x.id));
-    const quedan = aqui.filter((x) => !confirmados.has(x.id) || enServidor.has(x.id));
+  const choques = opciones.choques ?? [];
+  /** Lo que queda en pantalla de una pieza que existe en los tres lados. */
+  const pieza = <T>(aqui: T, vieja: T | undefined, nueva: T | undefined, tipo: string): T => {
+    if (vieja === undefined || nueva === undefined || igual(nueva, vieja)) return aqui; // nadie más la cambió
+    if (igual(aqui, vieja) || igual(aqui, nueva)) return structuredClone(nueva); // solo la cambió la otra persona
+    choques.push(tipo);
+    return opciones.preferirServidor ? structuredClone(nueva) : aqui;
+  };
+  /** `tipo` null: solo agrega y quita (la lista de ministerios; lo de adentro se compara aparte). */
+  const alinear = <T extends { id: string }>(nueva: T[], vieja: T[], aqui: T[], tipo: string | null): T[] => {
+    const enServidor = new Map(nueva.map((x) => [x.id, x]));
+    const confirmados = new Map(vieja.map((x) => [x.id, x]));
+    const quedan = aqui
+      .filter((x) => {
+        if (!confirmados.has(x.id) || enServidor.has(x.id)) return true;
+        // Otra persona lo borró: se quita. Si aquí se había cambiado, se avisa que esos cambios no se guardaron (CI-4).
+        if (tipo && !igual(x, confirmados.get(x.id))) opciones.borrados?.push(tipo);
+        return false;
+      })
+      .map((x) => (tipo ? pieza(x, confirmados.get(x.id), enServidor.get(x.id), tipo) : x));
     const ya = new Set([...vieja, ...quedan].map((x) => x.id));
     for (const x of nueva) if (!ya.has(x.id)) quedan.push(structuredClone(x));
     return quedan;
   };
-  out.ministerios = alinear(nuevaBase.ministerios, viejaBase.ministerios, out.ministerios);
+  const sinListas = (m: Ministerio) => {
+    const { integrantes: _i, eventos: _e, equipo: _q, ...resto } = m;
+    return resto;
+  };
+  out.ministerios = alinear(nuevaBase.ministerios, viejaBase.ministerios, out.ministerios, null);
   const viejos = new Map(viejaBase.ministerios.map((m) => [m.id, m]));
-  for (const nm of nuevaBase.ministerios) {
-    const vm = viejos.get(nm.id);
-    const pm = out.ministerios.find((m) => m.id === nm.id);
-    if (!vm || !pm) continue; // nuevo de otro (ya se agregó entero) o borrado aquí (se respeta)
-    pm.integrantes = alinear(nm.integrantes, vm.integrantes, pm.integrantes);
-    pm.eventos = alinear(nm.eventos, vm.eventos, pm.eventos);
-    if (nm.equipo?.length || pm.equipo?.length) pm.equipo = alinear(nm.equipo ?? [], vm.equipo ?? [], pm.equipo ?? []);
-  }
+  out.ministerios = out.ministerios.map((pm) => {
+    const nm = nuevaBase.ministerios.find((m) => m.id === pm.id);
+    const vm = viejos.get(pm.id);
+    if (!vm || !nm) return pm; // nuevo de otro (ya se agregó entero) o creado aquí
+    const m: Ministerio = { ...pieza(sinListas(pm), sinListas(vm), sinListas(nm), 'ministerio'), integrantes: [], eventos: [] };
+    m.integrantes = alinear(nm.integrantes, vm.integrantes, pm.integrantes, 'integrante');
+    m.eventos = alinear(nm.eventos, vm.eventos, pm.eventos, 'evento');
+    if (nm.equipo?.length || pm.equipo?.length) m.equipo = alinear(nm.equipo ?? [], vm.equipo ?? [], pm.equipo ?? [], 'integrante');
+    return m;
+  });
   return out;
 }

@@ -1503,9 +1503,23 @@ describe('D-135: lo guardado que no abre no se borra', () => {
         if (lleno) throw new Error('QuotaExceededError');
         m.set(k, v);
       },
+      get length() {
+        return m.size;
+      },
+      key: (i: number) => [...m.keys()][i] ?? null,
     };
     return m;
   }
+
+  it('RC-7: el aviso vuelve a salir en las siguientes cargas mientras la copia no se descargue', () => {
+    const m = almacen({ [KEY]: 'roto' });
+    const primera = cargar(KEY).rescate!;
+    m.set(KEY, JSON.stringify({ version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' })); // la app ya escribió encima
+    expect(cargar(KEY).rescate).toEqual({ raw: 'roto', clave: primera.clave });
+    m.set(`${primera.clave}:descargada`, '1');
+    expect(cargar(KEY).rescate).toBeNull();
+    expect(m.get(primera.clave!)).toBe('roto'); // la copia se queda
+  });
 
   it('guarda una copia aparte y deja lo original sin tocar', () => {
     const m = almacen({ [KEY]: '{"version":2,"ministerios":[' });

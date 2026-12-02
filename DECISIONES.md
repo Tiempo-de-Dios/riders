@@ -406,6 +406,23 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-138 · 2026-12-02 · Modo servidor: ya no se pisa lo que escribió Management ni lo que cambió otra persona
+- **Pedido (Memo):** "Sí, empieza". Es la Etapa 0 de la auditoría (`proyectos/AUDITORIA-2026-12-02.md`): arreglos que no necesitaban decisión.
+- **Decisión:**
+  - al guardar a un músico, Riders ya no manda su teléfono: el que escribió Management se queda. El instrumento solo se manda si Riders tiene uno (E1, 6C, 7B);
+  - después de guardar un evento, Riders recuerda la versión nueva solo de la parte que guardó (datos o rider); así el siguiente guardado no choca solo (E2);
+  - si al volver a cargar hay cambios de otra persona, se juntan pieza por pieza: un músico, un evento o un dato del ministerio. Lo que solo cambió la otra persona se toma de ella; solo si los dos cambiaron lo mismo sale el aviso de choque (E3);
+  - si otra persona borró algo que yo estaba editando, sale el aviso "Otra persona borró algo que estabas editando aquí…" con OK;
+  - en el aviso de choque ("¿Con cuál te quedas?"), quedarse con lo de la otra persona solo cambia lo que chocó; lo demás de la pantalla se queda;
+  - un evento sin fecha ya no se marca "fecha por revisar" (RC-5);
+  - si dos personas emiten versión a la vez, la segunda ve el aviso de choque en lugar de un error (CI-5);
+  - no se guarda mientras se escribe el lugar, la fecha o la hora de llegada; se guarda al salir del campo (RC-6);
+  - una copia de rescate que no se ha descargado vuelve a avisar al abrir la app (RC-7);
+  - modo sin cuenta: si otra pestaña cambió los datos y aquí hay cambios sin guardar, se deja de guardar hasta escoger cuál queda (RC-4).
+- Probado:
+  - 132 pruebas pasan (nuevas para E1, E2, E3, RC-5, RC-7 y borrados), y la prueba de ida y vuelta de Management con un teléfono escrito allá: el teléfono y el instrumento siguen después de que Riders reordena y renombra;
+  - en el ensayo local (`localhost:5180`, con la base de Management de prueba) la app carga sin errores. No probé a mano el choque pieza por pieza con dos navegadores: la cuenta del ensayo que entra en Riders no tiene ministerios; queda para la lista de revisión del despliegue.
+
 ### D-137 · 2026-12-02 · El link de "Pedir su ficha" abre la ficha
 - **Pedido (Memo):** "Sí, R3". Es el tercer paso para dejar Riders lista para la fusión con Management (`proyectos/ECOSISTEMA.md` §6).
 - **Antes:** el link estaba escrito a mano como `https://riders.tiempodedios.mx/ficha/<id>`. Le faltaba el `#`, así que no abría la ficha (la ruta que entiende la app es `#/ficha/<id>`), y apuntaba a ese dominio aunque la app corriera en otro.

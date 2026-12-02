@@ -164,7 +164,7 @@ export function cargar(KEY: string): { data: AppData; rescate: Rescate | null } 
     return { data: vacio, rescate: null }; /* almacenamiento bloqueado: tampoco se podrá escribir */
   }
   const d = leer(raw);
-  if (d || !raw) return { data: d ?? vacio, rescate: null };
+  if (d || !raw) return { data: d ?? vacio, rescate: rescateSinBajar(KEY) };
   const clave = `${KEY}:rescate:${new Date().toISOString()}`;
   try {
     localStorage.setItem(clave, raw);
@@ -174,12 +174,37 @@ export function cargar(KEY: string): { data: AppData; rescate: Rescate | null } 
   }
 }
 
+/**
+ * Una copia de rescate que sigue sin descargarse (RC-7). El aviso sale en cada carga mientras exista,
+ * no solo la primera vez: después de esa carga lo guardado ya abre (vacío) y sin esto el aviso no volvía a salir.
+ */
+function rescateSinBajar(KEY: string): Rescate | null {
+  try {
+    const claves: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(`${KEY}:rescate:`) && !k.endsWith(':descargada') && !localStorage.getItem(`${k}:descargada`)) claves.push(k);
+    }
+    const clave = claves.sort()[claves.length - 1];
+    const raw = clave ? localStorage.getItem(clave) : null;
+    return clave && raw !== null ? { raw, clave } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function descargarRescate(r: Rescate) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([r.raw], { type: 'application/json' }));
   a.download = `riders-rescate-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+  // Ya descargada, el aviso deja de salir al abrir; la copia se queda en el navegador.
+  try {
+    if (r.clave) localStorage.setItem(`${r.clave}:descargada`, '1');
+  } catch {
+    /* sin almacenamiento: el aviso seguirá saliendo, que es lo seguro */
+  }
 }
 
 function escribir(KEY: string, d: AppData): string | null {
@@ -214,6 +239,8 @@ export function useStore(KEY: string) {
   const actual = useRef(data);
   /** El cambio de estado viene de otra pestaña: no hay que volver a escribirlo. */
   const deFuera = useRef(false);
+  /** Otra pestaña guardó y aquí había cambios: no se escribe nada hasta elegir con cuál quedarse (RC-4). */
+  const hayOtra = useRef(false);
   actual.current = data;
 
   const guardarYa = useCallback(() => {
@@ -233,6 +260,7 @@ export function useStore(KEY: string) {
     }
     if (pendiente.current) clearTimeout(pendiente.current);
     setGuardado(false);
+    if (hayOtra.current) return;
     pendiente.current = setTimeout(() => {
       pendiente.current = null;
       guardar(actual.current);
@@ -256,7 +284,11 @@ export function useStore(KEY: string) {
       if (e.key !== KEY) return;
       const d = leer(e.newValue);
       if (!d) return;
-      if (pendiente.current) {
+      if (pendiente.current || hayOtra.current) {
+        // Lo pendiente de aquí ya no se escribe solo: pisaría lo de la otra pestaña antes de que se elija.
+        if (pendiente.current) clearTimeout(pendiente.current);
+        pendiente.current = null;
+        hayOtra.current = true;
         setOtra(d);
         return;
       }
@@ -289,6 +321,7 @@ export function useStore(KEY: string) {
         pendiente.current = null;
         guardar(actual.current);
       }
+      hayOtra.current = false;
       setOtra(null);
     },
     [otra],
@@ -318,6 +351,8 @@ const prefsDe = (d: AppData): Preferencias => ({ idioma: d.idioma, modo: d.modo,
  * Guarda un momento después del último cambio, mandando solo lo que cambió contra lo último que el servidor confirmó.
  */
 const CAMPOS_RECONFIRMAR = ['fecha', 'fecha_fin', 'lugar', 'hora_llegada'] as const;
+/** Los campos de la pantalla que los editan (en el evento y en el modo guiado). */
+const CAMPOS_CON_FOCO = ['ev-lugar', 'ev-fecha', 'ev-fin', 'h-llegada', 'g-fecha', 'g-fin', 'g-h-llegada'];
 
 /** `preguntar(n)`: si cambiar fecha, lugar u hora de llegada pediría reconfirmar a n personas, ¿se guarda? */
 export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean) {
@@ -328,6 +363,8 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
   const [fallo, setFallo] = useState(false);
   const [choqueDe, setChoqueDe] = useState('');
   const [aviso, setAviso] = useState('');
+  /** Otra persona borró algo que se estaba editando aquí: se quitó y esos cambios no se guardaron. */
+  const [borradoPorOtro, setBorradoPorOtro] = useState(false);
   const base = useRef<AppData | null>(null); // lo último que el servidor confirmó
   const indice = useRef<Indice>({ ministerios: {}, membresias: {}, eventos: {} });
   const actual = useRef<AppData | null>(null);
@@ -349,10 +386,17 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
   };
   actual.current = data;
 
-  /** Trae lo del servidor. Con `conservarPantalla`, solo renueva lo confirmado (base e índice) y deja lo que se ve. */
+  /** La última vez que se alineó la pantalla: con esto, "Usar lo de la otra" toma solo lo que chocó (E3). */
+  const ultimaAlineacion = useRef<{ vieja: AppData; nueva: AppData } | null>(null);
+
+  /**
+   * Trae lo del servidor. Con `conservarPantalla`, solo renueva lo confirmado (base e índice) y alinea lo que se ve:
+   * toma lo que otra persona cambió y aquí no se tocó. Regresa lo que cambiaron las dos personas (los choques).
+   */
   const cargar = useCallback(
-    async (conservarPantalla = false) => {
+    async (conservarPantalla = false): Promise<string[]> => {
       setErrorCarga('');
+      const choques: string[] = [];
       try {
         const r = await cargarDelServidor(uid, actual.current ? prefsDe(actual.current) : leerPrefs(uid));
         const vieja = base.current;
@@ -365,8 +409,13 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
           deFuera.current = true;
           setDataState(migrada);
         } else if (vieja && actual.current) {
-          // Lo que otra persona creó mientras tanto se agrega a la pantalla: así no sale como "borrado" al comparar.
-          const conNuevos = alinearConServidor(vieja, migrada, actual.current);
+          // Lo que otra persona creó o cambió mientras tanto llega a la pantalla: así no sale como "borrado" ni se pisa al guardar.
+          // Lo confirmado de antes se compara migrado, igual que la pantalla, para que una migración no parezca un cambio propio.
+          const viejaMigrada = migrar(structuredClone(vieja), true);
+          ultimaAlineacion.current = { vieja: viejaMigrada, nueva: migrada };
+          const borrados: string[] = [];
+          const conNuevos = alinearConServidor(viejaMigrada, migrada, actual.current, { choques, borrados });
+          if (borrados.length) setBorradoPorOtro(true);
           if (JSON.stringify(conNuevos) !== JSON.stringify(actual.current)) {
             deFuera.current = true;
             actual.current = conNuevos;
@@ -377,6 +426,7 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
         setErrorCarga((e as Error).message);
       }
       setCargando(false);
+      return choques;
     },
     [uid],
   );
@@ -393,8 +443,9 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
       pendiente.current = setTimeout(() => void guardarYa(), RETRASO_MS);
       return;
     }
-    // Mientras se escribe el lugar no se guarda: se pregunta al salir del campo, no con cada tecla.
-    if (document.activeElement?.id === 'ev-lugar') {
+    // Mientras se escribe el lugar, la fecha o la hora de llegada no se guarda: se pregunta al salir del campo, no a la mitad
+    // de lo que se teclea (RC-6). Son los campos que piden reconfirmar.
+    if (CAMPOS_CON_FOCO.includes(document.activeElement?.id ?? '')) {
       pendiente.current = setTimeout(() => void guardarYa(), RETRASO_MS);
       return;
     }
@@ -450,8 +501,12 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
       if (actual.current !== ahora) void guardarYa();
     } else if ('choque' in r) {
       choqueRef.current = true;
-      setChoqueDe(r.choque);
-      await cargar(true);
+      if ((await cargar(true)).length) setChoqueDe(r.choque);
+      else {
+        // Lo de la otra persona no tocó lo mismo que lo propio: ya se tomó y lo propio se vuelve a guardar encima de eso.
+        choqueRef.current = false;
+        void guardarYa();
+      }
     } else if (r.permiso) {
       // Un cambio que esta cuenta no puede hacer (por ejemplo, borrar el ministerio siendo coordinador): se regresa.
       setAviso(r.error);
@@ -462,7 +517,13 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
       falloRef.current = true;
       setFallo(true);
       programarReintento(async () => {
-        await cargar(true);
+        const choques = await cargar(true);
+        // Si mientras tanto otra persona cambió lo mismo, se pregunta en vez de guardar encima (E3).
+        if (choques.length) {
+          choqueRef.current = true;
+          setChoqueDe(choques[0]);
+          return;
+        }
         void guardarYa();
       });
     }
@@ -518,7 +579,10 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
     async (usarLaOtra: boolean) => {
       choqueRef.current = false;
       setChoqueDe('');
-      if (usarLaOtra) await cargar();
+      const u = ultimaAlineacion.current;
+      // "Usar lo de la otra" toma lo del servidor solo en lo que chocó; lo demás que se cambió aquí se queda y se guarda (E3).
+      if (usarLaOtra && u && actual.current) setDataState(alinearConServidor(u.vieja, u.nueva, actual.current, { preferirServidor: true }));
+      else if (usarLaOtra) await cargar();
       else void guardarYa();
     },
     [cargar, guardarYa],
@@ -538,6 +602,8 @@ export function useStoreServidor(uid: string, preguntar?: (n: number) => boolean
     reintentar: () => void cargar(),
     aviso,
     quitarAviso: () => setAviso(''),
+    borradoPorOtro,
+    quitarBorradoPorOtro: () => setBorradoPorOtro(false),
     indice: indice.current,
   };
 }

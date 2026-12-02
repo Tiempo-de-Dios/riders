@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { AppData } from './model';
 import { ejemplos, eventoVacio } from './seed';
 import { nuevaVersion } from './versiones';
-import { alinearConServidor, armarAppData, baseEvento, cambiosParaGuardar, type Filas } from './servidor';
+import { alinearConServidor, armarAppData, baseEvento, cambiosParaGuardar, versionesTrasGuardar, type Filas } from './servidor';
 import { migrar } from './store';
 
 const datos = (): AppData => ({ version: 1, ministerios: ejemplos('es'), idioma: 'es', modo: 'pro' });
@@ -82,6 +82,33 @@ describe('qué se manda al guardar', () => {
     expect(ops(a, b)).toEqual(['borrar_ministerio']);
     expect(ops(b, a)[0]).toBe('crear_ministerio');
     expect(ops(b, a).filter((o) => o.startsWith('crear_membresia')).length).toBe(nuevo.integrantes.length);
+  });
+
+  test('E1: guardar a un músico no manda su teléfono, y sin partes no manda instrumento', () => {
+    const a = datos();
+    const b = structuredClone(a);
+    const l = b.ministerios[0].integrantes;
+    [l[0], l[1]] = [l[1], l[0]]; // reordenar manda a los dos
+    l.push({ id: 'int_sin_partes', nombre: 'Nuevo', partes: [] });
+    const pz = cambiosParaGuardar(a, b).filter((x) => x.op === 'guardar_membresia' || x.op === 'crear_membresia');
+    expect(pz.length).toBe(3);
+    for (const x of pz) expect(JSON.parse(JSON.stringify(x.p))).not.toHaveProperty('contacto');
+    const conPartes = pz.find((x) => x.op === 'guardar_membresia')!;
+    expect(conPartes.p.instrumento_funcion).toBeTruthy();
+    expect(JSON.parse(JSON.stringify(pz.find((x) => x.op === 'crear_membresia')!.p))).not.toHaveProperty('instrumento_funcion');
+  });
+
+  test('RC-5: un evento sin fecha no manda la marca de "fecha por revisar"', () => {
+    const base = JSON.parse(JSON.stringify(baseEvento({ ...eventoVacio('X'), fecha: '' }, 0)));
+    expect(base).not.toHaveProperty('fecha_por_revisar');
+  });
+
+  test('E2: tras guardar una parte, solo se adopta la versión de esa parte', () => {
+    const e = { id: 'u', base: 3, rider: 5, versiones: 1 };
+    const g = { id: 'u', version_base: 9, version_rider: 6 }; // Management ya había subido la base a 9
+    expect(versionesTrasGuardar(e, { nuevo: false, base: null, rider: {} }, g)).toEqual({ id: 'u', base: 3, rider: 6, versiones: 1 });
+    expect(versionesTrasGuardar(e, { nuevo: false, base: {}, rider: null }, { ...g, version_base: 4 })).toEqual({ id: 'u', base: 4, rider: 5, versiones: 1 });
+    expect(versionesTrasGuardar(undefined, { nuevo: true, base: {}, rider: {} }, g)).toEqual({ id: 'u', base: 9, rider: 6, versiones: 0 });
   });
 
   test('una fecha que no es fecha se manda vacía y marcada; el texto queda en lo técnico', () => {
@@ -205,6 +232,51 @@ describe('renovar lo confirmado sin borrar lo de otros', () => {
     const r = alinearConServidor(vieja, nueva, structuredClone(vieja));
     expect(r.ministerios.some((m) => m.id === borrado.id)).toBe(false);
     expect(cambiosParaGuardar(nueva, r)).toEqual([]);
+  });
+
+  test('E3: lo que otra persona cambió y aquí no se tocó se toma del servidor, y el guardado no lo pisa', () => {
+    const vieja = datos();
+    const pantalla = structuredClone(vieja);
+    pantalla.ministerios[0].eventos[1].lugar = 'Lo mío';
+    const nueva = structuredClone(vieja);
+    nueva.ministerios[0].eventos[0].lugar = 'Lo de Management';
+    nueva.ministerios[0].integrantes[0].nombre = 'Juan (corregido en Management)';
+    nueva.ministerios[0].contacto = 'Contacto nuevo';
+    const choques: string[] = [];
+    const r = alinearConServidor(vieja, nueva, pantalla, { choques });
+    expect(choques).toEqual([]);
+    expect(r.ministerios[0].eventos[0].lugar).toBe('Lo de Management');
+    expect(r.ministerios[0].eventos[1].lugar).toBe('Lo mío');
+    expect(r.ministerios[0].integrantes[0].nombre).toBe('Juan (corregido en Management)');
+    expect(r.ministerios[0].contacto).toBe('Contacto nuevo');
+    expect(ops(nueva, r)).toEqual([`guardar_evento:${vieja.ministerios[0].eventos[1].id}`]); // solo lo propio
+  });
+
+  test('E3: si las dos personas cambiaron lo mismo es choque; se queda lo mío, o lo de la otra si se elige', () => {
+    const vieja = datos();
+    const pantalla = structuredClone(vieja);
+    pantalla.ministerios[0].eventos[0].lugar = 'Lo mío';
+    pantalla.ministerios[0].eventos[1].notas = 'Nota mía, sin choque';
+    const nueva = structuredClone(vieja);
+    nueva.ministerios[0].eventos[0].lugar = 'Lo de la otra';
+    const choques: string[] = [];
+    expect(alinearConServidor(vieja, nueva, pantalla, { choques }).ministerios[0].eventos[0].lugar).toBe('Lo mío');
+    expect(choques).toEqual(['evento']);
+    const otra = alinearConServidor(vieja, nueva, pantalla, { preferirServidor: true });
+    expect(otra.ministerios[0].eventos[0].lugar).toBe('Lo de la otra');
+    expect(otra.ministerios[0].eventos[1].notas).toBe('Nota mía, sin choque'); // lo que no chocó se queda
+  });
+
+  test('CI-4: si otra persona borró un evento que aquí se cambió, se quita y se anota para avisar', () => {
+    const vieja = datos();
+    const pantalla = structuredClone(vieja);
+    pantalla.ministerios[0].eventos[0].lugar = 'Cambio sin guardar';
+    const nueva = structuredClone(vieja);
+    nueva.ministerios[0].eventos.shift();
+    const borrados: string[] = [];
+    const r = alinearConServidor(vieja, nueva, pantalla, { borrados });
+    expect(r.ministerios[0].eventos.some((e) => e.id === vieja.ministerios[0].eventos[0].id)).toBe(false);
+    expect(borrados).toEqual(['evento']);
   });
 
   test('reordenar la lista no manda a guardar a los invitados de un evento', () => {

@@ -3,7 +3,7 @@
 // No se puede probar en esta Mac sin un Supabase desplegado: está en la lista de revisión de DESPLIEGUE.md de Management.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AppData } from './model';
-import { armarAppData, paraSubir, type Filas, type Indice, type Llamada, type Preferencias } from './servidor';
+import { armarAppData, paraSubir, versionesTrasGuardar, type Filas, type Indice, type Llamada, type Preferencias } from './servidor';
 
 const URL_SB = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 export const hayServidor = !!URL_SB;
@@ -97,21 +97,27 @@ export async function guardarEnServidor(llamadas: Llamada[], indice: Indice): Pr
             }) as never,
           );
           r = g;
-          if (g.ok) indice.eventos[k] = { id: g.id!, base: g.version_base!, rider: g.version_rider!, versiones: e?.versiones ?? 0 };
+          if (g.ok) indice.eventos[k] = versionesTrasGuardar(e, l, g);
           break;
         }
         case 'borrar_evento':
           await ok(sb().rpc('borrar_evento', { p_id: idEv(l.refMin, l.ref) }) as never);
           break;
         case 'emitir_version':
-          await ok(
-            sb()
-              .from('evento_versiones')
-              .insert({ evento_id: idEv(l.refMin, l.ref), numero: l.numero, emitida_en: l.datos.fecha, datos: l.datos }) as never,
-          );
+          try {
+            await ok(
+              sb()
+                .from('evento_versiones')
+                .insert({ evento_id: idEv(l.refMin, l.ref), numero: l.numero, emitida_en: l.datos.fecha, datos: l.datos }) as never,
+            );
+          } catch (e) {
+            // 23505: otra persona ya emitió ese número. Es un choque, no un fallo de red que se reintenta para siempre (CI-5).
+            if ((e as { codigo?: string }).codigo !== '23505') throw e;
+            r = { choque: true };
+          }
           break;
       }
-      if (r?.choque) return { choque: l.op === 'guardar_evento' ? 'evento' : l.op === 'guardar_membresia' ? 'integrante' : 'ministerio' };
+      if (r?.choque) return { choque: l.op === 'guardar_evento' || l.op === 'emitir_version' ? 'evento' : l.op === 'guardar_membresia' ? 'integrante' : 'ministerio' };
     }
     return { ok: true };
   } catch (e) {

@@ -194,6 +194,8 @@ function AppServidor({ cuenta, alSinCuenta }: { cuenta: CuentaNube; alSinCuenta:
         choqueDe: st.choqueDe,
         aviso: st.aviso,
         quitarAviso: st.quitarAviso,
+        borradoPorOtro: st.borradoPorOtro,
+        quitarBorradoPorOtro: st.quitarBorradoPorOtro,
         cambiarNombre: cambiarNombreNube,
         subir: async (d) => {
           const r = await subirAlServidor(d);
@@ -211,6 +213,8 @@ interface Nube {
   choqueDe: string;
   aviso: string;
   quitarAviso: () => void;
+  borradoPorOtro: boolean;
+  quitarBorradoPorOtro: () => void;
   cambiarNombre: (n: string) => Promise<void>;
   subir: (d: AppData) => Promise<ResultadoSubida>;
 }
@@ -536,6 +540,16 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
               <div className="choque" role="alert">
                 <span>{t('nubeSinPermiso', { m: nube.aviso })}</span>
                 <button type="button" className="btn ghost sm" onClick={nube.quitarAviso}>
+                  OK
+                </button>
+              </div>
+            </div>
+          )}
+          {nube?.borradoPorOtro && (
+            <div className="wrap no-print">
+              <div className="choque" role="alert">
+                <span>{t('nubeBorradoPorOtro')}</span>
+                <button type="button" className="btn ghost sm" onClick={nube.quitarBorradoPorOtro}>
                   OK
                 </button>
               </div>

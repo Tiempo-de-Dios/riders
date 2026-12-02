@@ -465,7 +465,8 @@ export function FichaTecnica({ min, integrante }: { min: Ministerio; integrante:
 export function PedirFicha({ integrante, onClose, onAbrir }: { integrante: Integrante; onClose: () => void; onAbrir: () => void }) {
   const { t } = useApp();
   const [copiado, setCopiado] = useState(false);
-  const link = `https://riders.tiempodedios.mx/ficha/${integrante.id}`;
+  // D-137: la dirección donde corre Riders y la ruta que entiende la app (#/ficha/<id>, como `hashDe` en App.tsx).
+  const link = `${location.origin}${location.pathname}#/ficha/${encodeURIComponent(integrante.id)}`;
   const nombre = integrante.nombre || t('sinNombre');
   return (
     <div className="modal-fondo" role="dialog" aria-modal="true" aria-label={t('fxPedir')} onClick={onClose}>

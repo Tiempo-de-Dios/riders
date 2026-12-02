@@ -406,6 +406,16 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-137 · 2026-12-02 · El link de "Pedir su ficha" abre la ficha
+- **Pedido (Memo):** "Sí, R3". Es el tercer paso para dejar Riders lista para la fusión con Management (`proyectos/ECOSISTEMA.md` §6).
+- **Antes:** el link estaba escrito a mano como `https://riders.tiempodedios.mx/ficha/<id>`. Le faltaba el `#`, así que no abría la ficha (la ruta que entiende la app es `#/ficha/<id>`), y apuntaba a ese dominio aunque la app corriera en otro.
+- **Decisión:**
+  - el link se arma con la dirección donde corre Riders más `#/ficha/<id>`, igual que las demás rutas de la app y que el regreso del inicio de sesión;
+  - sigue siendo maqueta: hoy el link solo funciona en el navegador donde están los datos. Que le sirva a otra persona depende de la fusión (cuentas ligadas al link del ministerio, ECOSISTEMA.md).
+- Probado:
+  - 125 pruebas pasan;
+  - en `prueba.localhost`, en Integrantes → Chester → Editar → Pedir su ficha, el link sale como `http://prueba.localhost:5178/#/ficha/int_g8u7e88vmu`, y al abrirlo aparece "Hola, Chester: Kayros · Live Planner te pide tu ficha técnica".
+
 ### D-136 · 2026-12-02 · Las migraciones de Riders llegan a los datos del servidor
 - **Pedido (Memo):** "Sí, R2". Es el segundo paso para dejar Riders lista para juntar su base con la de Management (`proyectos/ECOSISTEMA.md` §6).
 - **Antes:** en modo servidor, los datos no pasaban por los arreglos de datos viejos (`migrar()`). Si un cambio futuro de la app cambiaba la forma de los datos, lo guardado en el servidor se quedaba con la forma vieja.

@@ -406,6 +406,18 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-139 · 2026-12-02 · Logo de Riders en la pestaña y al compartir el link
+- **Pedido (Memo):** "hazme un logo para riders para que me aparezca cuando comparto la app y en las pestañas". De tres opciones escogió la A.
+- **Decisión:**
+  - ícono: fondo noche, R naranja flama (Archivo 900, ancha como la palabra "Riders" de la app) y la raya naranja corta arriba, como en los logos de TdD;
+  - sale en la pestaña (`icono-32.png`, `icono-192.png`) y al guardar la app en el teléfono (`apple-touch-icon.png`, cuadrado: el iPhone redondea las esquinas solo);
+  - al compartir el link (WhatsApp, iMessage, redes) sale `og.png`: "RIDERS" en naranja con la raya, la frase del inicio ("Guarda una vez quiénes son y qué necesitan…"), `RIDER.TIEMPODEDIOS.MX` y "TIEMPO DE DIOS";
+  - las etiquetas están en `app/index.html`. La imagen al compartir apunta a `https://rider.tiempodedios.mx/og.png`: si cambia el dominio, hay que cambiarla ahí.
+- Probado:
+  - 132 pruebas pasan y la compilación lleva las cuatro imágenes;
+  - en `prueba.localhost` las cuatro imágenes abren y no hay errores.
+  - No probé la vista previa real de WhatsApp: necesita la app publicada. WhatsApp guarda la vista previa de cada link un tiempo, así que un link ya compartido puede tardar en mostrar la nueva.
+
 ### D-138 · 2026-12-02 · Modo servidor: ya no se pisa lo que escribió Management ni lo que cambió otra persona
 - **Pedido (Memo):** "Sí, empieza". Es la Etapa 0 de la auditoría (`proyectos/AUDITORIA-2026-12-02.md`): arreglos que no necesitaban decisión.
 - **Decisión:**

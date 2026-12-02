@@ -22,7 +22,15 @@ App web de riders técnicos de Tiempo de Dios. Plan en `PLAN.md`, **lo decidido 
 1. En `app/`: `npx tsc --noEmit -p .` y `npx vitest run`. Lógica nueva lleva su prueba en `src/calc.test.ts`.
 2. Si se ve en pantalla, probarlo con `/probar-riders`: una copia del respaldo en `prueba.localhost:5178`, **nunca** en `localhost:5178`, donde están los datos de Memo.
 3. Si cambió cálculos o lo que se pide al lugar, pasarlo por el subagente `revisor-decisiones`.
-4. Registrarlo con `/decision`: la D-NNN en `DECISIONES.md`, la memoria, un commit y subirlo a GitHub (repo privado `memovargasreyes1/riders`).
+4. Registrarlo con `/decision`: la D-NNN en `DECISIONES.md`, la memoria, un commit y subirlo a GitHub (repo `Tiempo-de-Dios/riders`).
+
+## Despliegue
+
+- Producción: `rider.tiempodedios.mx` (Hostinger).
+- Repo: `Tiempo-de-Dios/riders`, rama `main`.
+- GitHub Actions por FTP (`.github/workflows/desplegar.yml`) en cada push a `main`.
+- Secretos: `FTP_SERVIDOR`, `FTP_USUARIO`, `FTP_CONTRASENA` (y opcionales `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+- Solo se sube `app/dist/` (la salida de `vite build`).
 
 ## No tocar
 

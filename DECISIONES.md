@@ -430,7 +430,8 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - en `prueba.localhost`: El escenario (arrastrar, paleta de imágenes), el rider en pantalla y modo oscuro, con Hermosillo y Eleva.
   - Pasó por `revisor-decisiones`: encontró que la migración borraba lo movido a mano, que la fila se descentraba y que lo emitido no se migraba. Los tres quedaron corregidos.
 - No probado / pendiente de Memo:
-  - las medidas de `LARGO_M` son deducidas: revisarlas en bloque. La que más se nota es el pedestal a 1.5 m (ocupa más fondo en el dibujo);
+  - el pedestal de micrófono a 1.5 m: **confirmado por Memo** ("Sí, 1.5 m", 2026-12-07);
+  - las demás medidas de `LARGO_M` son deducidas: revisarlas en bloque;
   - el respaldo no trae acomodos guardados en fichas. Un acomodo con pedestal y algo justo detrás puede quedar encimado, porque el pedestal ahora es más alto y la app no mueve lo que la persona acomodó. Correr `revisar-encimados.ts` con un respaldo reciente;
   - si el acomodo de alguien tiene un pedestal como lo más al fondo, su escenario mínimo puede crecer medio metro (D-113: cuenta lo que de verdad ocupa);
   - un evento ya emitido puede amanecer con "cambió desde que se emitió": es cierto, su plano se volvió a armar;

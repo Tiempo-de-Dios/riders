@@ -2,6 +2,8 @@
 // Las imágenes viven en public/plot/biblioteca/<id>.png; su índice, en biblioteca.json.
 // Todo va a escala real (D-069): el tamaño de cada imagen sale de scripts/medidas.py, sobre un
 // escenario de ESCENARIO_M metros de ancho. Tamaños en % del escenario 16:9.
+// Lo que se mide es el dibujo, sin el borde transparente del archivo (D-140).
+import type { CSSProperties } from 'react';
 import BIBLIOTECA from './biblioteca.json';
 import { nombreImagen } from './bibliotecaNombres';
 import type { ElementoPlot, Lang } from './model';
@@ -14,10 +16,15 @@ export const ESCENARIO_M = 10;
 export interface ItemBiblioteca {
   id: string;
   cat: string;
+  /** Tamaño del dibujo, en % de un escenario de ESCENARIO_M m (16:9). */
   w: number;
   h: number;
-  /** Ancho real en metros. */
+  /** Lo que mide de verdad su lado más largo, en metros. */
   m: number;
+  /** Cómo va el archivo dentro de la caja del dibujo: ancho, alto y corrimiento en %, para dejar fuera el borde transparente. */
+  img?: number[];
+  /** Su tamaño antes de D-140 (w, h), para recolocar una vez lo que ya estaba puesto. */
+  antes?: number[];
 }
 
 export const BIB: ItemBiblioteca[] = BIBLIOTECA as ItemBiblioteca[];
@@ -147,15 +154,19 @@ export interface Spec {
 
 const VACIO: Spec = { w: 6, h: 10, ids: [], capas: [], modo: 'una' };
 
-/** Tamaño (a escala real) e imágenes de un tipo, o de una imagen de la biblioteca (tipo "lib"). */
-export function specDe(tipo: string, imagen?: string, anchoM = ESCENARIO_M, altoM = (anchoM * 9) / 16): Spec {
+/** Tamaño (a escala real) e imágenes de un tipo, o de una imagen de la biblioteca (tipo "lib"). `antes`: con el tamaño de antes de D-140. */
+export function specDe(tipo: string, imagen?: string, anchoM = ESCENARIO_M, altoM = (anchoM * 9) / 16, antes = false): Spec {
   if (tipo === 'texto') return { w: 16, h: 6, ids: [], capas: [], modo: 'una' }; // texto suelto (D-072): no va a escala
   // La biblioteca está medida para un lienzo de ESCENARIO_M × (ESCENARIO_M · 9/16) m; otro lienzo la escala.
+  const medida = (id: string) => {
+    const i = porId.get(id);
+    return i && antes && i.antes ? { ...i, w: i.antes[0], h: i.antes[1] } : i;
+  };
   const kx = ESCENARIO_M / anchoM;
   const ky = (ESCENARIO_M * 9) / 16 / altoM;
   const e = ESENCIALES[tipo];
   if (e?.capas) {
-    const items = e.capas.ids.map((id) => porId.get(id)).filter((x): x is ItemBiblioteca => !!x);
+    const items = e.capas.ids.map((id) => medida(id)).filter((x): x is ItemBiblioteca => !!x);
     if (!items.length) return VACIO;
     const apilado = e.capas.modo === 'apilado';
     const w = Math.max(...items.map((i) => i.w)) * kx;
@@ -164,14 +175,14 @@ export function specDe(tipo: string, imagen?: string, anchoM = ESCENARIO_M, alto
     return { w, h, ids: items.map((i) => i.id), capas, modo: e.capas.modo };
   }
   const id = e ? (imagen && e.opciones.includes(imagen) ? imagen : e.opciones[0]) : (imagen ?? tipo);
-  const item = porId.get(id);
+  const item = medida(id);
   if (!item) return VACIO;
   return { w: item.w * kx, h: item.h * ky, ids: [item.id], capas: [{ id: item.id, w: 100, h: 100 }], modo: 'una' };
 }
 
 /** Tamaño de una imagen ya puesta: el real, por la escala que le dio la persona (D-111). */
-export const specEl = (el: Pick<ElementoPlot, 'tipo' | 'imagen' | 'escala'>, anchoM = ESCENARIO_M, altoM?: number) => {
-  const s = specDe(el.tipo, el.imagen, anchoM, altoM);
+export const specEl = (el: Pick<ElementoPlot, 'tipo' | 'imagen' | 'escala'>, anchoM = ESCENARIO_M, altoM?: number, antes = false) => {
+  const s = specDe(el.tipo, el.imagen, anchoM, altoM, antes);
   const k = el.tipo === 'texto' ? 1 : (el.escala ?? 1);
   return k === 1 ? s : { ...s, w: s.w * k, h: s.h * k };
 };
@@ -183,12 +194,22 @@ export function nombreDe(tipo: string, imagen: string | undefined, lang: Lang): 
   return nombreImagen(imagen ?? tipo, lang);
 }
 
+/** Una imagen en su caja: la caja mide lo que el dibujo, y el borde transparente del archivo queda fuera (D-140). */
+function Recorte({ id, className, style }: { id: string; className?: string; style?: CSSProperties }) {
+  const r = porId.get(id)?.img;
+  return (
+    <span className={'plot-recorte' + (className ? ` ${className}` : '')} style={style}>
+      <img src={urlImagen(id)} alt="" draggable={false} style={r ? { width: `${r[0]}%`, height: `${r[1]}%`, transform: `translate(${r[2]}%, ${r[3]}%)` } : undefined} />
+    </span>
+  );
+}
+
 export function IconoPlot({ spec }: { spec: Spec }) {
-  if (spec.modo === 'una') return spec.ids[0] ? <img className="plot-icono" src={urlImagen(spec.ids[0])} alt="" draggable={false} /> : null;
+  if (spec.modo === 'una') return spec.ids[0] ? <Recorte id={spec.ids[0]} /> : null;
   return (
     <span className={'plot-capas ' + spec.modo}>
       {spec.capas.map((c, k) => (
-        <img key={c.id} className={spec.modo === 'encima' && k > 0 ? 'arriba' : undefined} style={{ width: `${c.w}%`, height: `${c.h}%` }} src={urlImagen(c.id)} alt="" draggable={false} />
+        <Recorte key={c.id} id={c.id} className={spec.modo === 'encima' && k > 0 ? 'arriba' : undefined} style={{ width: `${c.w}%`, height: `${c.h}%` }} />
       ))}
     </span>
   );

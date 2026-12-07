@@ -406,6 +406,38 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-140 · 2026-12-07 · PDF sin tablas cortadas, y plano a escala y sin encimados
+- **Pedido (Memo):** "creo que podemos hacer que los pdf esten mejor acomodados. en el sentido de que no se corten tablas a la mitad entre paginas y que este bien distribuida y que sea facil de entender esteticamente, y otra cosa, el escenario que se crea suele tener instrumentos que se sobreponen y todavia no veo una relacion realistica de proporciones entre el tamaño de las cosas e instrumentos en el stageplot".
+- **Decisión — el PDF:**
+  - ningún renglón de tabla, punto de lista ni bloque se parte entre dos páginas; el encabezado de la tabla se repite en cada página;
+  - una tabla de hasta 12 renglones se queda entera (si no cabe, pasa completa a la página siguiente); las largas (lista de canales) sí se reparten, pero nunca dejan un renglón solo arriba o abajo;
+  - ningún título se queda solo al pie de la página, y el pie de la hoja no se va solo a una página;
+  - la lista de canales y la de salidas tienen anchos fijos por columna: ya no se corta la columna de Notas en el borde de la hoja;
+  - letra un poco más chica en tablas y márgenes de hoja fijos. Hermosillo pasó de 15 a 9 páginas, Eleva de 16 a 9, Ameca de 4 a 3;
+  - el PDF se guarda con el nombre "Ministerio · Evento · Rider".
+- **Decisión — el plano:**
+  - **tamaños:** antes la medida real se le daba al ancho del archivo, y casi todos traen borde transparente o están vistos de lado, así que salían más chicos. Ahora se mide el dibujo, y su lado más largo es la medida real del objeto (`app/scripts/medidas.py`, tabla `LARGO_M`). Ejemplo: el pedestal recto pasó de 0.92 a 1.5 m de alto; la batería mide 1.9 m; un teclado de 88, 1.35 m;
+  - lo que ya estaba puesto se recoloca una sola vez con su base y su centro donde estaban (eventos, acomodos de las fichas y versiones emitidas). Eso no cuenta como "cambió su acomodo": lo movido a mano en el evento se queda (D-114);
+  - **encimados:** el nombre de cada quien aparta su lugar (uno largo se parte en dos renglones), las guitarras eléctricas apartan su flanco antes de repartir la fila del frente, y lo movido a mano se esquiva con imagen y nombre por separado;
+  - la fila del frente sigue al centro del escenario (D-076, D-077): se aparta lo mismo en los dos flancos;
+  - la letra de nombres y medidas crece y se achica con el plano; "Escenario mínimo: A × B m" pasó a la franja de PÚBLICO y los metros del ancho van arriba, para que no tapen a nadie;
+  - `scripts/revisar-encimados.ts <respaldo.json>` lista lo que se encima (imágenes y nombres) en cada evento.
+- **Cambia:** D-069 en cuanto a qué se mide: ya no es el ancho del archivo, es el lado más largo del dibujo. El mínimo visible sigue en 25 cm.
+- Probado:
+  - 135 pruebas pasan (tres nuevas: banda completa con un nombre largo sin encimados; la migración respeta lo movido a mano y lo emitido; la fila queda al centro);
+  - 0 encimados en los 12 eventos del respaldo del 2026-11-27, al abrirlos y armados desde cero;
+  - PDF de 7 eventos generados y revisados página por página (Hermosillo, Ameca, Eleva, Tapalpa, San Luis Potosí, Rise Up, Irapuato);
+  - en `prueba.localhost`: El escenario (arrastrar, paleta de imágenes), el rider en pantalla y modo oscuro, con Hermosillo y Eleva.
+  - Pasó por `revisor-decisiones`: encontró que la migración borraba lo movido a mano, que la fila se descentraba y que lo emitido no se migraba. Los tres quedaron corregidos.
+- No probado / pendiente de Memo:
+  - las medidas de `LARGO_M` son deducidas: revisarlas en bloque. La que más se nota es el pedestal a 1.5 m (ocupa más fondo en el dibujo);
+  - el respaldo no trae acomodos guardados en fichas. Un acomodo con pedestal y algo justo detrás puede quedar encimado, porque el pedestal ahora es más alto y la app no mueve lo que la persona acomodó. Correr `revisar-encimados.ts` con un respaldo reciente;
+  - si el acomodo de alguien tiene un pedestal como lo más al fondo, su escenario mínimo puede crecer medio metro (D-113: cuenta lo que de verdad ocupa);
+  - un evento ya emitido puede amanecer con "cambió desde que se emitió": es cierto, su plano se volvió a armar;
+  - la recolocación es de una sola vez y no corre en modo servidor (D-136). Hoy no hay datos en servidor; lo que suba después ya va migrado desde el navegador;
+  - en celular (plano de 293 px con 13 personas) algunos nombres todavía se tocan: la letra no baja de 7 px para que se lea. En pantalla completa no pasa;
+  - no probé imprimir desde Safari (los PDF salieron con Chromium), ni el paso del acomodo dentro de "Llena tu ficha".
+
 ### D-139 · 2026-12-02 · Logo de Riders en la pestaña y al compartir el link
 - **Pedido (Memo):** "hazme un logo para riders para que me aparezca cuando comparto la app y en las pestañas". De tres opciones escogió la A.
 - **Decisión:**

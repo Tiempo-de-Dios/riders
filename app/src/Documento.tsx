@@ -104,6 +104,8 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
   const contacto = [ev.contactoDia, min.contacto].map((x) => x.trim()).filter(Boolean);
   const n = (x: number) => x.toLocaleString(es ? 'es-MX' : 'en-US');
   const cuando = [fechasEvento(ev, lang), ev.lugar].filter(Boolean).join(' · ');
+  /** Al imprimir, una tabla o lista corta no se parte entre dos páginas; una larga sí, entre renglones (D-140). */
+  const junta = (renglones: number) => (renglones <= 12 ? ' junta' : '');
 
   /** Encabezado común: quién, para qué evento, qué versión y a quién llamar. */
   const Encabezado = ({ para }: { para: string }) => (
@@ -168,7 +170,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         </div>
 
         {van.length > 0 && (
-          <section>
+          <section className={junta(van.length)}>
             <h2>
               {t('docPorPersona')} · {van.length}
             </h2>
@@ -201,7 +203,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         )}
         <EquipoTecnico />
         {trae.length > 0 && (
-          <section>
+          <section className={junta(trae.length)}>
             <h2>{t('docLlevamos')}</h2>
             <ul>
               {trae.map((x, i) => (
@@ -212,7 +214,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         )}
 
         {horarios.length > 0 && (
-          <div className="doc-grid">
+          <div className="doc-grid junta">
             {horarios.length > 0 && (
               <section>
                 <h2>{t('docHorarios')}</h2>
@@ -297,28 +299,30 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
                 <p className="destacado-linea">
                   <strong>{t('docEquipajeClausula')}</strong>
                 </p>
-                {equipaje.length > 0 && <h3>{t('docEquipaje')}</h3>}
                 {equipaje.length > 0 && (
-                  <table className="tabla rayada">
-                    <thead>
-                      <tr>
-                        <th>{es ? 'Quién' : 'Who'}</th>
-                        <th>{t('documentadas')}</th>
-                        <th>{t('deMano')}</th>
-                        <th>{t('instrumentosDoc')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {equipaje.map((x) => (
-                        <tr key={x.nombre}>
-                          <td>{x.nombre}</td>
-                          <td className="num">{x.documentadas || '—'}</td>
-                          <td className="num">{x.mano || '—'}</td>
-                          <td>{x.instrumentos}</td>
+                  <div className={junta(equipaje.length)}>
+                    <h3>{t('docEquipaje')}</h3>
+                    <table className="tabla rayada">
+                      <thead>
+                        <tr>
+                          <th>{es ? 'Quién' : 'Who'}</th>
+                          <th>{t('documentadas')}</th>
+                          <th>{t('deMano')}</th>
+                          <th>{t('instrumentosDoc')}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {equipaje.map((x) => (
+                          <tr key={x.nombre}>
+                            <td>{x.nombre}</td>
+                            <td className="num">{x.documentadas || '—'}</td>
+                            <td className="num">{x.mano || '—'}</td>
+                            <td>{x.instrumentos}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </>
             )}
@@ -326,7 +330,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         )}
 
         {viaje.length > 0 && (
-          <section>
+          <section className={junta(viaje.length)}>
             <h2>{t('docViaje')}</h2>
             <table className="tabla">
               <tbody>
@@ -369,7 +373,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         )}
 
         {ev.notas.trim() && (
-          <section>
+          <section className="junta">
             <h2>{t('notas')}</h2>
             <p>{ev.notas}</p>
           </section>
@@ -405,18 +409,18 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
           </h2>
           {filas.length ? (
             <div className="table-wrap">
-              <table className="tabla rayada">
+              <table className="tabla rayada canales">
                 <thead>
                   <tr>
-                    <th>#</th>
-                    <th>{t('canal')}</th>
-                    <th>{es ? 'Quién' : 'Who'}</th>
+                    <th className="c-num">#</th>
+                    <th className="c-canal">{t('canal')}</th>
+                    <th className="c-quien">{es ? 'Quién' : 'Who'}</th>
                     <th>{t('preferido')}</th>
-                    {hayAlternativas && <th>{es ? 'Alternativas' : 'Alternatives'}</th>}
-                    <th>48V</th>
-                    {hayBase && <th>{t('baseCanal')}</th>}
-                    {hayQuienPone && <th>{t('docLoPone')}</th>}
-                    {hayNotas && <th>{t('notas')}</th>}
+                    {hayAlternativas && <th className="c-alt">{es ? 'Alternativas' : 'Alternatives'}</th>}
+                    <th className="c-48">48V</th>
+                    {hayBase && <th className="c-base">{t('baseCanal')}</th>}
+                    {hayQuienPone && <th className="c-pone">{t('docLoPone')}</th>}
+                    {hayNotas && <th className="c-notas">{t('notas')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -443,16 +447,16 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
 
         {/* Output list completo (D-086): un renglón por salida física, como Live Planner. */}
         {salidas.filas.length > 0 && (
-          <section className="doc-sec-lista">
+          <section className={'doc-sec-lista' + junta(salidas.filas.length)}>
             <h2>
               {t('docSalidas')} <span className="termino">(output list)</span> · {salidas.filas.length}
             </h2>
-            <table className="tabla rayada">
+            <table className="tabla rayada salidas">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>{t('docSalida')}</th>
-                  <th>{es ? 'Para' : 'For'}</th>
+                  <th className="c-num">#</th>
+                  <th className="c-salida">{t('docSalida')}</th>
+                  <th className="c-para">{es ? 'Para' : 'For'}</th>
                   <th>{es ? 'Qué necesita oír / notas' : 'What they need to hear / notes'}</th>
                 </tr>
               </thead>
@@ -472,7 +476,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         )}
         {/* Con nuestra consola, si no se listan todas las salidas (D-095), nuestras mezclas se describen aparte. */}
         {!consolaLugar && !ev.avanzado?.salidasTodas && mezclas.some((m) => !(m.tipo === 'inear' && !m.propio) && !(m.tipo === 'piso' && ev.quienPone.pa === 'lugar')) && (
-          <section className="doc-sec-lista">
+          <section className={'doc-sec-lista' + junta(mezclas.length)}>
             <h2>{t('docMezclasNuestras')}</h2>
             <table className="tabla rayada">
               <thead>
@@ -544,7 +548,7 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         )}
 
         {(reqs.length > 0 || notasTec.length > 0 || consolaLugar || ev.quienPone.backline === 'lugar') && (
-          <section>
+          <section className={junta(reqs.length + notasTec.length + 3)}>
             <h2>{t('docRequerimientos')}</h2>
             <ul>
               {reqs.map((r, i) => (

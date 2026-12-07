@@ -189,7 +189,7 @@ export function dimsPlot(min: Ministerio, ev: Evento): { W: number; H: number } 
 }
 
 /** El lienzo del plot para un escenario de ancho × fondo m: un poco más alto que el escenario (para el público) y de proporción ancha. */
-function lienzo(ancho: number, fondo: number): { W: number; H: number } {
+export function lienzo(ancho: number, fondo: number): { W: number; H: number } {
   const H = (fondo + 0.5) / 0.92;
   const W = Math.max(ancho, H * 1.6);
   return { W: Math.round(W * 100) / 100, H: Math.round(H * 100) / 100 };
@@ -288,6 +288,41 @@ type Lado = 'izq' | 'der' | 'centro';
 const MARGEN = 0.12; // m libres junto a las orillas del escenario
 const PASO = 0.2; // m por intento al buscar un lugar libre
 
+/** Letras por renglón del nombre bajo una imagen; uno más largo se parte en renglones (D-140). Va con .plot-etiqueta en styles.css. */
+const LETRAS_RENGLON = 16;
+/** Lo que ocupa un nombre bajo su imagen, en metros, en un lienzo de W m de ancho (la letra crece con el lienzo). */
+export function cajaNombre(texto: string, W: number): { w: number; h: number } {
+  const n = texto.trim().length;
+  if (!n) return { w: 0, h: 0 };
+  return { w: ((Math.min(n, LETRAS_RENGLON) * 0.75 + 2) * W) / 100, h: (0.02 + (Math.ceil(n / LETRAS_RENGLON) - 1) * 0.0165) * W };
+}
+
+/** Lo que ocupa cada imagen ya puesta, y su nombre debajo, en metros dentro del escenario (D-140). */
+export function cajasPuestas(min: Ministerio, ev: Evento): { el: ElementoPlot; img: Caja; nombre: Caja | null }[] {
+  const esc = escenarioPlot(min, ev);
+  if (!esc) return [];
+  const { W, H } = dimsPlot(min, ev);
+  const L = ((W - esc.ancho) / W) * 50;
+  const T = Math.max(0, 92 - (esc.fondo / H) * 100);
+  return ev.plot
+    .filter((e) => e.tipo !== 'texto')
+    .map((el) => {
+      const s = specEl(el, W, H);
+      const img = { x: ((el.x - L) / 100) * W, y: ((el.y - T) / 100) * H, w: (s.w * W) / 100, h: (s.h * H) / 100 };
+      const n = cajaNombre(el.etiqueta, W);
+      return { el, img, nombre: n.w ? { x: img.x + img.w / 2 - n.w / 2, y: img.y + img.h, ...n } : null };
+    });
+}
+
+/** Lo que se encima en un plot: imágenes y nombres de piezas distintas (D-140). Para pruebas y scripts/revisar-encimados.ts. */
+export function encimados(min: Ministerio, ev: Evento): string[] {
+  const cajas = cajasPuestas(min, ev).flatMap(({ el, img, nombre }) => [{ el, c: img, que: el.etiqueta || el.tipo }, ...(nombre ? [{ el, c: nombre, que: `nombre de ${el.etiqueta}` }] : [])]);
+  const out: string[] = [];
+  for (let a = 0; a < cajas.length; a++)
+    for (let b = a + 1; b < cajas.length; b++) if (cajas[a].el !== cajas[b].el && seEnciman(cajas[a].c, cajas[b].c, -0.03)) out.push(`${cajas[a].que} × ${cajas[b].que}`);
+  return out;
+}
+
 const seEnciman = (a: Caja, b: Caja, aire = 0.04) => a.x < b.x + b.w + aire && b.x < a.x + a.w + aire && a.y < b.y + b.h + aire && b.y < a.y + a.h + aire;
 
 /**
@@ -314,8 +349,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   };
   const mic = m('mic');
   const mon = m('monitor');
-  const ETQ = 0.05 * H; // alto del nombre bajo la imagen principal
-  const anchoNombre = (nombre: string) => ((nombre.length * 0.75 + 2) * W) / 100;
+  const ETQ = cajaNombre('x', W).h; // alto de un nombre de un renglón
 
   /** Arma el grupo de una persona: imagen principal, micrófono, nombre y monitor. */
   const armar = (integrante: Integrante, pf: Perfil, lado: Lado): Grupo => {
@@ -325,14 +359,25 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     if (ac) {
       const mainA = ac.find((p) => p.k === 'main') ?? ac[0];
       const baseA = Math.max(...ac.map((p) => p.y + p.h));
-      const partesA: Parte[] = [...ac, { k: 'nombre', tipo: '', x: mainA.x, y: mainA.y + mainA.h, w: mainA.w, h: ETQ }];
+      // Cada imagen con nombre aparta el lugar de su nombre, para que nada lo tape (D-140).
+      const partesA: Parte[] = [
+        ...ac,
+        ...ac
+          .filter((p) => p.etiqueta?.trim())
+          .map((p) => {
+            const n = cajaNombre(p.etiqueta!, W);
+            return { k: p === mainA ? 'nombre' : `nombre_${p.k}`, tipo: '', x: p.x + p.w / 2 - n.w / 2, y: p.y + p.h, ...n };
+          }),
+      ];
+      const nombreA = cajaNombre(integrante.nombre, W).h;
       // El monitor de piso depende del evento, no de la ficha: se agrega si este evento lo usa y el acomodo no lo trae.
       if (pf.piso && !ac.some((p) => p.tipo === 'monitor')) {
         if (pf.zona === 'bateria') partesA.push({ k: 'mon', tipo: 'monitor', x: mainA.x - mon.w - 0.1, y: baseA - mon.h, w: mon.w, h: mon.h });
-        else partesA.push({ k: 'mon', tipo: 'monitor', x: mainA.x + mainA.w / 2 - mon.w / 2, y: baseA + ETQ, w: mon.w, h: mon.h });
+        else partesA.push({ k: 'mon', tipo: 'monitor', x: mainA.x + mainA.w / 2 - mon.w / 2, y: baseA + nombreA, w: mon.w, h: mon.h });
       }
       const x0 = Math.min(...partesA.map((p) => p.x));
       for (const p of partesA) p.x -= x0;
+      const mainX = partesA.find((p) => p === mainA)!.x;
       return {
         integrante,
         pf,
@@ -340,7 +385,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
         w: Math.max(...partesA.map((p) => p.x + p.w)),
         h: Math.max(...partesA.map((p) => p.y + p.h)),
         base: baseA,
-        main: { x: mainA.x - x0, y: mainA.y, w: mainA.w, h: mainA.h },
+        main: { x: mainX, y: mainA.y, w: mainA.w, h: mainA.h },
         deAcomodo: true,
       };
     }
@@ -353,12 +398,13 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     const rot = pf.zona === 'teclados' ? (lado === 'der' ? 14 : -14) : undefined;
     partes.push({ k: 'main', tipo: pf.principal, x: xMain, y: base - pm.h, w: pm.w, h: pm.h, etiqueta: integrante.nombre, rot });
     if (pf.canta) partes.push({ k: 'mic', tipo: 'mic', x: micIzq ? 0 : pm.w + 0.04, y: base - mic.h, w: mic.w, h: mic.h });
-    const wn = Math.max(pm.w, anchoNombre(integrante.nombre));
-    partes.push({ k: 'nombre', tipo: '', x: xMain + pm.w / 2 - wn / 2, y: base, w: wn, h: ETQ });
+    const nombre = cajaNombre(integrante.nombre, W);
+    const wn = Math.max(pm.w, nombre.w);
+    partes.push({ k: 'nombre', tipo: '', x: xMain + pm.w / 2 - wn / 2, y: base, w: wn, h: nombre.h });
     if (pf.piso) {
       // El monitor de la batería va a un lado del kit; el de los demás, frente a ellos.
       if (pf.zona === 'bateria') partes.push({ k: 'mon', tipo: 'monitor', x: xMain - mon.w - 0.1, y: base - mon.h, w: mon.w, h: mon.h });
-      else partes.push({ k: 'mon', tipo: 'monitor', x: xMain + pm.w / 2 - mon.w / 2, y: base + ETQ, w: mon.w, h: mon.h });
+      else partes.push({ k: 'mon', tipo: 'monitor', x: xMain + pm.w / 2 - mon.w / 2, y: base + nombre.h, w: mon.w, h: mon.h });
     }
     const x0 = Math.min(...partes.map((p) => p.x));
     for (const p of partes) p.x -= x0;
@@ -383,16 +429,14 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
    * su grupo busca lugar alrededor de eso en vez de quedar encima. `clave`: qué pieza es; una pieza no se esquiva a sí misma,
    * pero sí a las demás cosas fijas de la misma persona (D-129: su toma movida a mano ya no le tapa el nombre).
    */
-  const ocupado: (Caja & { clave?: string; fijo?: boolean })[] = ev.plot
-    .filter((e) => e.tipo !== 'texto' && (e.movido || !e.clave))
-    .map((e) => {
-      const s = specEl(e, W, H);
-      // Con su nombre debajo, para que nada lo tape.
-      const nombre = e.etiqueta.trim() ? 0.05 * H : 0;
-      const w = (s.w * W) / 100;
-      const wNombre = e.etiqueta.trim() ? Math.max(w, ((e.etiqueta.length * 0.75 + 2) * W) / 100) : w;
-      return { fijo: true, clave: e.clave, x: ((e.x - L) / 100) * W - (wNombre - w) / 2, y: ((e.y - T) / 100) * H, w: wNombre, h: (s.h * H) / 100 + nombre };
-    });
+  const ocupado: (Caja & { clave?: string; fijo?: boolean })[] = cajasPuestas(min, ev)
+    .filter(({ el }) => el.movido || !el.clave)
+    // Con su nombre debajo, para que nada lo tape.
+    .flatMap(({ el, img, nombre }) => [
+      { ...img, fijo: true, clave: el.clave },
+      // El nombre de una pieza fija es el mismo que el de su grupo ("persona:nombre"), para que no se esquive a sí mismo.
+      ...(nombre ? [{ ...nombre, fijo: true, clave: el.clave?.replace(/:([^:]+)$/, (_, k) => (k === 'main' ? ':nombre' : `:nombre_${k}`)) }] : []),
+    ]);
   const cajasDe = (partes: Parte[], x: number, y: number): (Caja & { k: string })[] => partes.map((p) => ({ x: x + p.x, y: y + p.y, w: p.w, h: p.h, k: p.k }));
   /** ¿Esa caja fija es la misma pieza que se está colocando? (la misma clave "persona:pieza"). */
   const esLaMisma = (o: { clave?: string; fijo?: boolean }, c: { k: string }, dueno?: string) => !!o.fijo && !!dueno && o.clave === `${dueno}:${c.k}`;
@@ -509,13 +553,22 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     if (k % 2 === 0) fila.push(f);
     else fila.unshift(f);
   });
-  const hayPisoFrente = frente.some((f) => f.pf.piso);
-  const debajo = ETQ + (hayPisoFrente ? mon.h + 0.05 : 0);
+  const grupoDe = new Map(fila.map((f) => [f, armar(f.integrante, f.pf, 'centro')]));
+  // Las guitarras eléctricas van a los flancos (paso 5): la fila del frente les deja su lugar, para que no caigan entre los micrófonos (D-140).
+  const electricas = porZona('electricas').map(({ integrante, pf }, k) => {
+    const lado: 'izq' | 'der' = k % 2 === 0 ? 'der' : 'izq';
+    return { lado, g: armar(integrante, pf, lado) };
+  });
+  const flanco = { izq: 0, der: 0 };
+  for (const { lado, g } of electricas) flanco[lado] += g.w + 0.3;
+  // Bajo la línea del frente caben el nombre más alto (uno largo ocupa dos renglones) y, si hay, el monitor de piso.
+  const debajo = Math.max(ETQ, ...[...fila.map((f) => grupoDe.get(f)!), ...electricas.map((e) => e.g)].map((g) => g.h - g.base));
   const lineaFrente = fondo - MARGEN - debajo; // donde quedan las bases de los micrófonos del frente
-  const libre = ancho - 2 * MARGEN;
+  // Se aparta lo mismo de los dos lados, para que la fila siga al centro del escenario (D-076, D-077).
+  const libre = Math.max(0, ancho - 2 * MARGEN - 2 * Math.max(flanco.izq, flanco.der));
+  const centroFila = ancho / 2;
   const HUECO_MIN = 0.25;
   const HUECO_MAX = 0.7;
-  const grupoDe = new Map(fila.map((f) => [f, armar(f.integrante, f.pf, 'centro')]));
   const anchoFila = (f: typeof fila) => f.reduce((a, x) => a + grupoDe.get(x)!.w, 0) + HUECO_MIN * Math.max(0, f.length - 1);
   // Si no caben en una línea, las voces de las orillas pasan a una segunda línea, detrás.
   const segunda: typeof fila = [];
@@ -531,7 +584,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   const ponerFila = (f: typeof fila, linea: number) => {
     const suma = f.reduce((a, x) => a + grupoDe.get(x)!.w, 0);
     const hueco = f.length > 1 ? Math.max(HUECO_MIN, Math.min(HUECO_MAX, (libre - suma) / (f.length - 1))) : 0;
-    let x = Math.max(MARGEN, ancho / 2 - (suma + hueco * (f.length - 1)) / 2);
+    let x = Math.max(MARGEN, centroFila - (suma + hueco * (f.length - 1)) / 2);
     let arriba = linea;
     for (const quien of f) {
       const g = grupoDe.get(quien)!;
@@ -558,13 +611,11 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   }
   // 5. Las guitarras eléctricas, a los flancos y un poco atrás de las voces: una a la derecha, una a la izquierda…
   const carga = { izq: 0, der: 0 };
-  porZona('electricas').forEach(({ integrante, pf }, k) => {
-    const lado: 'izq' | 'der' = k % 2 === 0 ? 'der' : 'izq';
-    const g = armar(integrante, pf, lado);
+  for (const { lado, g } of electricas) {
     const x = lado === 'izq' ? MARGEN + carga.izq : ancho - MARGEN - carga.der - g.w;
     poner(g, x, lineaFrente - 0.35 - g.base, lado, [FONDO, lado === 'izq' ? DER : IZQ]);
     carga[lado] += g.w + 0.3;
-  });
+  }
 
   // 6. Amplificadores: el de guitarra, detrás de quien lo usa; el del bajo, a su lado. Mesas de laptop y tomas, junto a su dueño.
   for (const { g, x, y, lado } of lugares.values()) {
@@ -591,7 +642,52 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   return piezas;
 }
 
+/**
+ * D-140: las imágenes cambiaron de tamaño (ahora se mide el dibujo). Recoloca lo que ya estaba puesto
+ * para que la base y el centro de cada imagen queden donde estaban. La usa `migrarTamanos`.
+ */
+export function recolocarPorTamano(elementos: ElementoPlot[], { W, H }: { W: number; H: number }): void {
+  for (const e of elementos) {
+    if (e.tipo === 'texto') continue;
+    const antes = specEl(e, W, H, true);
+    const ahora = specEl(e, W, H);
+    e.x = clamp(e.x + (antes.w - ahora.w) / 2, 0, Math.max(0, 100 - ahora.w));
+    e.y = clamp(e.y + antes.h - ahora.h, 0, Math.max(0, 92 - ahora.h));
+  }
+}
+
 const clamp = (v: number, a: number, b: number) => Math.round(Math.max(a, Math.min(b, v)) * 10) / 10;
+
+/**
+ * D-140, una sola vez (store.ts): pasa acomodos, plots y versiones emitidas de un ministerio a los tamaños nuevos.
+ * Lo que acomoda la app se vuelve a armar; las versiones emitidas solo se recolocan, para verlas como salieron (D-075).
+ */
+export function migrarTamanos(m: Ministerio): void {
+  // Recolocar un acomodo le cambia la firma, pero la persona no lo cambió: lo movido a mano en el evento se queda (D-114).
+  const firmas = new Map<string, string>();
+  const acomodos = (integrantes: Integrante[]) => {
+    for (const i of integrantes)
+      for (const a of [i.acomodo, ...Object.values(i.acomodos ?? {})]) {
+        if (!a?.escenario) continue;
+        const vieja = firmaDe(a);
+        recolocarPorTamano(a.elementos, lienzo(a.escenario.ancho, a.escenario.fondo));
+        firmas.set(vieja, firmaDe(a));
+      }
+  };
+  const plot = (min: Ministerio, e: Evento) => {
+    recolocarPorTamano(e.plot, dimsPlot(min, e));
+    for (const el of e.plot) if (el.firmaAcomodo) el.firmaAcomodo = firmas.get(el.firmaAcomodo) ?? el.firmaAcomodo;
+  };
+  acomodos(m.integrantes);
+  for (const e of m.eventos) {
+    for (const v of e.versiones ?? []) {
+      if (v.ministerio) acomodos(v.ministerio.integrantes);
+      plot(v.ministerio ? { ...v.ministerio, id: m.id, eventos: [] } : m, v.evento);
+    }
+    plot(m, e);
+    if (plotAutomatico(e)) sincronizarPlot(m, e);
+  }
+}
 
 /** ¿Este plot lo lleva la app? Vacío, o con algo armado por ella. Un plot viejo hecho a mano no se toca solo. */
 export const plotAutomatico = (ev: Evento) => ev.plot.length === 0 || ev.plot.some((e) => e.clave);

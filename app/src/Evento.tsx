@@ -149,7 +149,7 @@ export function EventoView({
           >
             {ultima && !cambio ? t('sinCambios', { n: String(ultima.numero) }) : `${t('emitir')} ${ev.versiones.length + 1}`}
           </button>
-          <ImprimirBoton />
+          <ImprimirBoton titulo={[min.nombre, ev.nombre, 'Rider'].filter(Boolean).join(' · ')} />
         </>
       )}
       <div className="menu-evento">
@@ -1277,7 +1277,7 @@ export function Lugar({ ev, edit }: { ev: Ev; edit: EditFn }) {
 }
 
 /** Imprimir o guardar PDF: todo, la hoja de quien organiza o la hoja técnica (D-078). */
-function ImprimirBoton() {
+function ImprimirBoton({ titulo }: { titulo: string }) {
   const { t } = useApp();
   const [que, setQue] = useState<'todo' | 'anfitrion' | 'tecnica'>('todo');
   const CLASES = ['imprimir-anfitrion', 'imprimir-tecnica'];
@@ -1285,7 +1285,11 @@ function ImprimirBoton() {
     const html = document.documentElement;
     html.classList.remove(...CLASES);
     if (que !== 'todo') html.classList.add(`imprimir-${que}`);
+    // El PDF se guarda con el nombre del ministerio y del evento, no con el de la app (D-140).
+    const antes = document.title;
+    document.title = titulo;
     const limpiar = () => {
+      document.title = antes;
       html.classList.remove(...CLASES);
       window.removeEventListener('afterprint', limpiar);
     };

@@ -25,7 +25,7 @@ import {
 import { cambiarGenerico, canalNuevo, canalesDePreset, crearParte, nombreParte, PARTES, piezasTipicas, presetsDe } from './catalog';
 import { ejemplos, eventoListo, ministerioDeEjemplo } from './seed';
 import { formatoFecha, linkMaps } from './fecha';
-import { anchoPlot, dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, piezasSugeridas, sincronizarPlot } from './plotAuto';
+import { anchoPlot, dimsPlot, encimados, escenarioChico, escenarioMinimo, escenarioPlot, migrarTamanos, piezasSugeridas, recolocarPorTamano, sincronizarPlot } from './plotAuto';
 import { BIB, specDe, specEl } from './plotIconos';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
 import { nombreImagen, normalizar, textoBusqueda } from './bibliotecaNombres';
@@ -302,6 +302,34 @@ describe('Escenario mínimo (D-070)', () => {
   });
 });
 
+describe('Plano a escala y sin encimados (D-140)', () => {
+  it('con toda la banda y un nombre largo, ni las imágenes ni los nombres se enciman', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    k.integrantes.find((i) => i.id === e2.participaciones[0].integranteId)!.nombre = 'Guitarra acústica 2 (rotacional)';
+    e2.plot = [];
+    sincronizarPlot(k, e2);
+    expect(e2.plot.length).toBeGreaterThan(5);
+    expect(encimados(k, e2)).toEqual([]);
+  });
+  it('al cambiar de tamaño una imagen ya puesta, su base y su centro se quedan donde estaban', () => {
+    const [k] = ejemplos('es');
+    const e2 = k.eventos[1];
+    e2.plot = [];
+    sincronizarPlot(k, e2);
+    const dims = dimsPlot(k, e2);
+    const puestos = e2.plot.filter((p) => p.tipo !== 'texto').map((p) => ({ ...p, x: 40, y: 40 }));
+    const antes = puestos.map((p) => specEl(p, dims.W, dims.H, true));
+    expect(antes.some((a, n) => Math.abs(a.h - specEl(puestos[n], dims.W, dims.H).h) > 1)).toBe(true);
+    recolocarPorTamano(puestos, dims);
+    puestos.forEach((p, n) => {
+      const ahora = specEl(p, dims.W, dims.H);
+      expect(p.x + ahora.w / 2).toBeCloseTo(40 + antes[n].w / 2, 0);
+      expect(p.y + ahora.h).toBeCloseTo(40 + antes[n].h, 0);
+    });
+  });
+});
+
 describe('Escenario del lugar (D-072)', () => {
   it('si se escribe la medida real, el plot usa esa; si es más chica que el mínimo, avisa', () => {
     const [k] = ejemplos('es');
@@ -419,6 +447,14 @@ describe('Acomodo automático del stage plot (D-076)', () => {
     expect(Math.abs(orden.slice(0, lider).length - orden.slice(lider + 1).length)).toBeLessThanOrEqual(1);
     const l = frente[lider];
     expect(Math.abs(l.x + l.w / 2 - esc.ancho / 2)).toBeLessThan(2);
+    // La fila entera queda al centro del escenario, aunque las eléctricas de los flancos no sean iguales (D-140).
+    for (const ev of kayros.eventos) {
+      const r = enMetros(kayros, ev);
+      const fila = r.piezas.filter((p) => p.k === 'main' && /^(Voz|Acústica)/.test(p.quien));
+      if (fila.length < 2) continue;
+      const medio = (Math.min(...fila.map((p) => p.x)) + Math.max(...fila.map((p) => p.x + p.w))) / 2;
+      expect(Math.abs(medio - r.esc.ancho / 2)).toBeLessThan(0.5);
+    }
     // Las voces del frente están más cerca del público que la batería.
     expect(Math.min(...frente.map((p) => p.y))).toBeGreaterThan(piezas.find((p) => p.quien === 'Baterista' && p.k === 'main')!.y + 1);
   });
@@ -1209,6 +1245,29 @@ describe('El acomodo pasa al rider tal cual (D-114)', () => {
     k.movido = true;
     sincronizarPlot(m, e);
     expect(e.plot.find((x) => x.clave === `${bat.id}:main`)!.x).toBe(3);
+  });
+  it('la migración de tamaños (D-140) no cuenta como cambio del acomodo: lo movido a mano se queda, también en lo emitido', async () => {
+    const { eventoDeFicha } = await import('./personas');
+    const { claveForma } = await import('./plotAuto');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    // Alguien que canta: su pedestal es de las imágenes que cambiaron de tamaño.
+    const quien = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'voz'))!;
+    const clave = claveForma(quien, e.participaciones.find((p) => p.integranteId === quien.id)!);
+    const f = eventoDeFicha(m, quien, clave);
+    quien.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: structuredClone(f.e.plot) } };
+    sincronizarPlot(m, e, true);
+    const k = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    Object.assign(k, { x: 3, movido: true });
+    const firma = k.firmaAcomodo;
+    e.versiones = [{ numero: 1, fecha: '2026-01-01', idioma: 'es', evento: structuredClone(e) }];
+    migrarTamanos(m);
+    const ahora = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    expect(ahora.firmaAcomodo).not.toBe(firma); // el acomodo sí se recolocó
+    expect(ahora.movido).toBe(true);
+    // La versión emitida se recoloca igual que el evento, sin volver a armarla.
+    const emitida = e.versiones[0].evento.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    expect([emitida.x, emitida.y, emitida.firmaAcomodo]).toEqual([ahora.x, ahora.y, ahora.firmaAcomodo]);
   });
 });
 

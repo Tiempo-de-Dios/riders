@@ -6,7 +6,7 @@ import { cargarDelServidor, guardarEnServidor, reconfirmarian } from './nube';
 import { alinearConServidor, baseEvento, cambiosParaGuardar, type Indice, type Preferencias } from './servidor';
 import type { AppData } from './model';
 import { BACKLINE } from './catalog';
-import { claveForma } from './plotAuto';
+import { claveForma, migrarTamanos } from './plotAuto';
 import { condicionesResumidasLP, cuandoAplicaLP, limpiarNotasLP, tieneClausulasLP } from './clausulasLP';
 
 const RETRASO_MS = 400;
@@ -135,6 +135,13 @@ export function migrar(d: AppData, servidor = false): AppData {
   // D-098: la parte del click se lee como "quién lo lanza", no como "toca con click o sin click".
   const nombres: Record<string, string> = { 'Con click': 'Sí, lo lanza', 'Sin click': 'No en este evento', 'With click': 'Yes, runs it', 'No click': 'Not at this event' };
   for (const m of d.ministerios) for (const i of m.integrantes) for (const p of i.partes) if (p.tipo === 'click') for (const v of p.variantes) v.nombre = nombres[v.nombre] ?? v.nombre;
+
+  // D-140: las imágenes del plano cambiaron de tamaño (se mide el dibujo, no el archivo). Lo que ya estaba puesto se
+  // recoloca una vez, con su base y su centro donde estaban, y lo que acomoda la app se vuelve a armar.
+  if (falta('d140-tamanos')) {
+    for (const m of d.ministerios) migrarTamanos(m);
+    d.migraciones = [...(d.migraciones ?? []), 'd140-tamanos'];
+  }
   return d;
 }
 

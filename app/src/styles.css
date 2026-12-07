@@ -454,7 +454,7 @@ input[type='number'] { padding-right: 8px; }
 .paleta-item { width: 100%; aspect-ratio: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: #FFFFFF; border-radius: 8px; padding: 8px; }
 .paleta-item:hover { border-color: var(--area); }
 .paleta-item > img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
-.paleta-item > .plot-capas { width: 100%; height: 100%; }
+.paleta-item > .paleta-capas { width: 100%; }
 .estrella { position: absolute; top: 2px; left: 3px; border: 0; background: none; padding: 0 2px; font-size: 13px; line-height: 1; color: var(--muted); }
 .estrella.on { color: var(--sol); }
 .paleta-celda:not(:hover) .estrella:not(.on) { opacity: 0; }
@@ -469,37 +469,44 @@ input[type='number'] { padding-right: 8px; }
 .plot-stage {
   --bg: #FFFFFF; --surface: #F4F7F7; --fg: #1B1C1A; --muted: #5E6766; --line: #DDE5E5;
   position: relative; aspect-ratio: 16 / 9; border-radius: 16px; touch-action: none; user-select: none; overflow: visible; background: var(--surface); border: 1px solid var(--line); color: var(--fg);
+  /* Las letras del plano crecen con él (cqw), para que los nombres ocupen lo mismo en pantalla, en el celular y en el PDF (D-140). */
+  container-type: inline-size;
 }
 .plot-stage.bloqueado .plot-el { cursor: default; }
 .plot-minimo { position: absolute; border: 1.5px solid var(--muted); border-bottom: 0; border-radius: 4px 4px 0 0; background-color: var(--bg);
   background-image: linear-gradient(to right, color-mix(in srgb, var(--sea) 16%, transparent) 1px, transparent 1px), linear-gradient(to top, color-mix(in srgb, var(--sea) 16%, transparent) 1px, transparent 1px);
   background-position: left bottom; }
-.plot-minimo-titulo { position: absolute; top: 4px; left: 7px; font: 500 11px var(--mono); color: var(--muted); pointer-events: none; }
+.plot-minimo-titulo { position: absolute; left: 12px; font: 500 11px var(--mono); font-size: clamp(7px, 1.35cqw, 11px); letter-spacing: 0; color: var(--muted); pointer-events: none; }
 .plot-eje { position: absolute; pointer-events: none; }
 .plot-eje.v { left: 50%; top: 0; bottom: 0; border-left: 1px dashed color-mix(in srgb, var(--sea) 55%, transparent); }
 .plot-eje.h { top: 50%; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--sea) 55%, transparent); }
-.plot-medida { position: absolute; font: 500 9px var(--mono); color: var(--muted); pointer-events: none; line-height: 1; }
-.plot-medida.x { bottom: 2px; transform: translateX(3px); }
-.plot-medida.y { left: 3px; transform: translateY(50%); }
+.plot-medida { position: absolute; font: 500 9px var(--mono); font-size: clamp(6px, 1.1cqw, 9px); color: var(--muted); pointer-events: none; line-height: 1; }
+/* Los metros a lo ancho van arriba, fuera del escenario, donde ningún nombre los tapa. */
+.plot-medida.x { bottom: 100%; margin-bottom: 3px; transform: translateX(-50%); }
+.plot-medida.x.primera { transform: none; }
+.plot-medida.x.ultima { transform: translateX(-100%); }
+.plot-medida.y { left: 3px; transform: translateY(calc(100% + 2px)); }
 .plot-el { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .plot-el.movible { cursor: grab; }
 .plot-el.movible:active { cursor: grabbing; }
 .plot-img { display: block; width: 100%; height: 100%; transform-origin: 50% 50%; pointer-events: none; }
-.plot-icono { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+/* La caja mide lo que el dibujo; el borde transparente del archivo queda fuera (D-140). */
+.plot-recorte { display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; flex: none; }
+.plot-recorte img { display: block; width: 100%; height: 100%; max-width: none; }
 .plot-capas { width: 100%; height: 100%; pointer-events: none; display: flex; }
-.plot-capas img { pointer-events: none; display: block; min-height: 0; object-fit: contain; }
 .plot-capas.apilado { flex-direction: column; align-items: center; }
 .plot-capas.encima { position: relative; }
-.plot-capas.encima img.arriba { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.plot-etiqueta { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; white-space: nowrap; font: 600 11px var(--body); color: var(--fg); background: color-mix(in srgb, var(--bg) 92%, transparent); border-radius: 8px; padding: 1px 8px; pointer-events: none; box-shadow: 0 1px 2px color-mix(in srgb, #000000 12%, transparent); }
+.plot-capas.encima .arriba { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* Un nombre largo se parte en renglones de unas 16 letras: va con cajaNombre() de plotAuto.ts, que le aparta su lugar. */
+.plot-etiqueta { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; width: max-content; max-width: 10.5em; text-align: center; line-height: 1.2; font: 600 11px/1.2 var(--body); font-size: clamp(7px, 1.35cqw, 12px); color: var(--fg); background: color-mix(in srgb, var(--bg) 92%, transparent); border-radius: 8px; padding: 1px 0.7em; pointer-events: none; box-shadow: 0 1px 2px color-mix(in srgb, #000000 12%, transparent); }
 .plot-etiqueta.a-la-der { left: auto; right: 0; transform: none; }
 .plot-etiqueta.a-la-izq { left: 0; transform: none; }
-.plot-etiqueta.editando { pointer-events: auto; padding: 0; background: none; box-shadow: none; }
+.plot-etiqueta.editando { pointer-events: auto; padding: 0; background: none; box-shadow: none; max-width: none; }
 .plot-entrada { font-size: 11px; font-weight: 600; padding: 1px 4px; width: 120px; min-height: 0; height: 24px; border: 1.5px solid var(--flame); border-radius: 8px; text-align: center; }
 .plot-el.es-texto { justify-content: center; }
 .plot-texto { font: 700 12px var(--display); color: var(--fg); white-space: nowrap; padding: 1px 8px; border-radius: 8px; pointer-events: none; }
 .plot-el.sel { outline: 2px dashed var(--flame); outline-offset: 3px; border-radius: 8px; }
-.plot-publico { position: absolute; left: 0; right: 0; bottom: 0; height: 8%; border-top: 1px solid var(--muted); display: flex; align-items: center; justify-content: center; font: 500 11px var(--mono); letter-spacing: 0.14em; color: var(--muted); background: var(--surface); border-radius: 0 0 14px 14px; }
+.plot-publico { position: absolute; left: 0; right: 0; bottom: 0; height: 8%; border-top: 1px solid var(--muted); display: flex; align-items: center; justify-content: center; font: 500 11px var(--mono); font-size: clamp(7px, 1.35cqw, 11px); letter-spacing: 0.14em; color: var(--muted); background: var(--surface); border-radius: 0 0 14px 14px; }
 .plot-controles { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px color-mix(in srgb, #000000 16%, transparent); transform: translateY(calc(-100% - 8px)); }
 .plot-controles.abajo { transform: translateY(14px); }
 .ctl { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; border-radius: 8px; font-size: 14px; line-height: 1; color: var(--fg); }
@@ -537,8 +544,58 @@ input[type='number'] { padding-right: 8px; }
   html.imprimir-anfitrion .doc-sec-tecnica, html.imprimir-tecnica .doc-sec-anfitrion { display: none !important; }
   html.imprimir-tecnica .doc-sec-tecnica { break-before: auto; }
   .plot-stage { break-inside: avoid; }
-  .tabla.rayada tbody tr:nth-child(even), .doc-bloque.destacado { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tabla.rayada tbody tr:nth-child(even), .doc-bloque.destacado, .plot-stage, .plot-stage * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Acomodo de las páginas (D-140): nada se corta a la mitad y cada título va con lo suyo. */
+  /* En bloques normales (no flex), que es donde los navegadores respetan los cortes de página. */
+  .hoja, .doc section, .doc-backline, .doc-backline-item { display: block; }
+  .hoja > * + * { margin-top: 16px; }
+  .doc section > * + *, .doc-backline > * + * { margin-top: 8px; }
+  .doc-backline-item > * + * { margin-top: 4px; }
+  .doc section > h2 + *, .doc-backline-item > h3 + * { margin-top: 0; }
+  /* Letra de papel: un poco más chica que en pantalla, para que las tablas quepan sin apretarse. */
+  .hoja { font-size: 12.5px; line-height: 1.45; }
+  .doc h1 { font-size: 26px; }
+  .doc h2 { font-size: 14px; margin-bottom: 6px; }
+  .doc-backline-item h3, .doc-espacio, .destacado-linea { font-size: 12.5px; }
+  .doc ul.small, .doc p.small { font-size: 11px; }
+  /* Lo que pedimos, más junto: así la primera página alcanza para más. */
+  .doc-bloque.destacado { padding: 12px 16px; }
+  .doc ul.doc-pedidos { gap: 2px 24px; line-height: 1.35; }
+  .doc-pedidos li strong { font-size: 15px; line-height: 1.2; }
+  .doc-logo { max-height: 56px; }
+  .doc-head { padding-bottom: 12px; }
+  .tabla { font-size: 10.5px; line-height: 1.35; }
+  .tabla th, .tabla td { padding: 4px 6px; overflow-wrap: anywhere; }
+  .tabla th { font-size: 8.5px; }
+  .table-wrap { overflow: visible; }
+  /* Un renglón, un punto de lista o un bloque nunca se parte entre dos páginas. */
+  .tabla tr, .doc li, .doc-head, .doc-bloque, .doc-foot, .doc-condicion, .doc-backline-item, .doc-equipo, .doc-sec-plot, .junta { break-inside: avoid; }
+  /* Una tabla larga sí sigue en la otra página, pero repite sus encabezados y no deja uno o dos renglones sueltos. */
+  .tabla thead { display: table-header-group; }
+  .tabla tbody tr:nth-child(-n + 2) { break-after: avoid; }
+  .tabla tbody tr:nth-last-child(-n + 2) { break-before: avoid; }
+  /* Ningún título se queda solo al pie de la página, ni el pie de la hoja solo en una página. */
+  .doc h2, .doc h3, .destacado-linea, .doc-alcance { break-after: avoid; }
+  .doc-foot { break-before: avoid; }
+  /* La lista de canales: anchos fijos, para que las columnas de texto largo no aplasten a las demás ni se salgan de la hoja. */
+  .tabla.canales { table-layout: fixed; }
+  .tabla.canales .c-num { width: 4%; }
+  .tabla.canales .c-canal { width: 10.5%; }
+  .tabla.canales .c-quien { width: 9.5%; }
+  .tabla.canales .c-alt { width: 18%; }
+  .tabla.canales .c-48 { width: 5%; }
+  .tabla.canales .c-base { width: 11%; }
+  .tabla.canales .c-pone { width: 9%; }
+  .tabla.canales .c-notas { width: 14.5%; }
+  .tabla.canales td strong { font-weight: 600; }
+  .tabla.salidas { table-layout: fixed; }
+  .tabla.salidas .c-num { width: 4%; }
+  .tabla.salidas .c-salida { width: 18%; }
+  .tabla.salidas .c-para { width: 30%; }
 }
+/* Márgenes de la hoja impresa. */
+@page { margin: 14mm 13mm 15mm; }
 
 /* Piezas sueltas que siguen en uso */
 .corto { max-width: 120px; }

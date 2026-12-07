@@ -59,13 +59,10 @@ export function PlotView({
             backgroundSize: `${100 / esc.ancho}% ${100 / esc.fondo}%`,
           }}
         >
-          <span className="plot-minimo-titulo">
-            {t(esc.real ? 'escenarioLugar' : 'escenarioMinimo')}: {num(esc.ancho, lang)} × {num(esc.fondo, lang)} m
-          </span>
           <span className="plot-eje v" />
           <span className="plot-eje h" />
           {Array.from({ length: Math.floor(esc.ancho / paso) + 1 }, (_, k) => (
-            <span key={`x${k}`} className="plot-medida x" style={{ left: `${((k * paso) / esc.ancho) * 100}%`, transform: k * paso >= esc.ancho ? 'translateX(calc(-100% - 3px))' : undefined }}>
+            <span key={`x${k}`} className={'plot-medida x' + (k === 0 ? ' primera' : k * paso >= esc.ancho ? ' ultima' : '')} style={{ left: `${((k * paso) / esc.ancho) * 100}%` }}>
               {k * paso}
             </span>
           ))}
@@ -131,7 +128,15 @@ export function PlotView({
           </div>
         );
       })}
-      <div className="plot-publico">{t('publico')}</div>
+      <div className="plot-publico">
+        {/* La medida del escenario va aquí abajo, donde ninguna imagen la tapa (D-140). */}
+        {esc && (
+          <span className="plot-minimo-titulo">
+            {t(esc.real ? 'escenarioLugar' : 'escenarioMinimo')}: {num(esc.ancho, lang)} × {num(esc.fondo, lang)} m
+          </span>
+        )}
+        {t('publico')}
+      </div>
     </>
   );
 }
@@ -229,7 +234,13 @@ function Paleta({ agregar }: { agregar: (tipo: string, imagen?: string) => void 
                   return (
                     <div key={claveFav(it)} className="paleta-celda">
                       <button type="button" className="paleta-item" onClick={() => agregar(it.tipo, it.imagen)} title={nombre} aria-label={`${t('agregar')}: ${nombre}`}>
-                        {s.modo === 'una' ? <img src={urlImagen(s.ids[0])} alt="" loading="lazy" draggable={false} /> : <IconoPlot spec={s} />}
+                        {s.modo === 'una' ? (
+                          <img src={urlImagen(s.ids[0])} alt="" loading="lazy" draggable={false} />
+                        ) : (
+                          <span className="paleta-capas" style={{ aspectRatio: `${s.w * 16} / ${s.h * 9}` }}>
+                            <IconoPlot spec={s} />
+                          </span>
+                        )}
                       </button>
                       <button
                         type="button"

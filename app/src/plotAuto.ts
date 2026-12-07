@@ -3,7 +3,7 @@
 import { quienesVan, varianteElegida } from './calc';
 import type { AcomodoPersona, ElementoPlot, Evento, Integrante, Ministerio, Participacion, TipoParte } from './model';
 import { uid } from './model';
-import { specDe, specEl } from './plotIconos';
+import { dibujoAntes, type Medidas, specDe, specEl } from './plotIconos';
 
 interface Pieza {
   clave: string;
@@ -642,47 +642,68 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   return piezas;
 }
 
-/**
- * D-140: las imágenes cambiaron de tamaño (ahora se mide el dibujo). Recoloca lo que ya estaba puesto
- * para que la base y el centro de cada imagen queden donde estaban. La usa `migrarTamanos`.
- */
-export function recolocarPorTamano(elementos: ElementoPlot[], { W, H }: { W: number; H: number }): void {
-  for (const e of elementos) {
-    if (e.tipo === 'texto') continue;
-    const antes = specEl(e, W, H, true);
-    const ahora = specEl(e, W, H);
-    e.x = clamp(e.x + (antes.w - ahora.w) / 2, 0, Math.max(0, 100 - ahora.w));
-    e.y = clamp(e.y + antes.h - ahora.h, 0, Math.max(0, 92 - ahora.h));
-  }
-}
-
 const clamp = (v: number, a: number, b: number) => Math.round(Math.max(a, Math.min(b, v)) * 10) / 10;
 
 /**
- * D-140, una sola vez (store.ts): pasa acomodos, plots y versiones emitidas de un ministerio a los tamaños nuevos.
- * Lo que acomoda la app se vuelve a armar; las versiones emitidas solo se recolocan, para verlas como salieron (D-075).
+ * Las imágenes cambiaron de tamaño (D-140, D-141). Lo que alguien acomodó a mano se queda como se veía antes de D-140:
+ * cada dibujo del mismo tamaño y en el mismo lugar. Para eso la imagen guarda un tamaño propio (`escala`), que puede
+ * salirse de 40–400 % (D-111); "tamaño real" la regresa a su medida de verdad. `de`: con qué medidas están puestos hoy.
  */
-export function migrarTamanos(m: Ministerio): void {
-  // Recolocar un acomodo le cambia la firma, pero la persona no lo cambió: lo movido a mano en el evento se queda (D-114).
+export function conservarVista(elementos: ElementoPlot[], { W, H }: { W: number; H: number }, de: Medidas = 'antes'): void {
+  for (const e of elementos) {
+    if (e.tipo === 'texto') continue;
+    const k = e.escala ?? 1;
+    const a = specDe(e.tipo, e.imagen, W, H, 'antes');
+    const n = specDe(e.tipo, e.imagen, W, H);
+    // Su caja de antes de D-140. Si D-140 ya la recolocó (base y centro en su lugar), se deshace ese paso.
+    const v = de === 'v1' ? specDe(e.tipo, e.imagen, W, H, 'v1') : a;
+    const x = e.x - (k * (a.w - v.w)) / 2;
+    const y = e.y - k * (a.h - v.h);
+    const d = dibujoAntes(a);
+    const k2 = (k * a.w * d.w) / n.w;
+    // Si el dibujo casi no cambió (menos de 4 %), se queda en su tamaño real: no vale la pena un tamaño propio.
+    if (Math.abs(k2 - 1) < 0.04) delete e.escala;
+    else e.escala = Math.round(k2 * 100) / 100;
+    // El centro del dibujo, en metros desde el centro de su caja; el giro y el volteo iban alrededor de ese centro.
+    const dx = ((k * a.w * (d.x + d.w / 2 - 0.5)) / 100) * W * (e.voltear ? -1 : 1);
+    const dy = ((k * a.h * (d.y + d.h / 2 - 0.5)) / 100) * H;
+    const g = ((e.rot ?? 0) * Math.PI) / 180;
+    const cx = x + (k * a.w) / 2 + ((dx * Math.cos(g) - dy * Math.sin(g)) / W) * 100;
+    const cy = y + (k * a.h) / 2 + ((dx * Math.sin(g) + dy * Math.cos(g)) / H) * 100;
+    e.x = Math.round((cx - ((e.escala ?? 1) * n.w) / 2) * 10) / 10;
+    e.y = Math.round((cy - ((e.escala ?? 1) * n.h) / 2) * 10) / 10;
+  }
+}
+
+/**
+ * Una sola vez (store.ts): pasa acomodos, plots y versiones emitidas de un ministerio a las medidas de hoy (D-140, D-141).
+ * `de`: con qué medidas están los datos. Lo hecho a mano (acomodos de las fichas, lo agregado o movido a mano, lo que
+ * viene de un acomodo) y las versiones emitidas (D-075) se conservan como se veían; lo que acomoda la app y nadie
+ * movió se vuelve a armar a tamaño real.
+ */
+export function migrarTamanos(m: Ministerio, de: Medidas = 'antes'): void {
+  // Pasar un acomodo le cambia la firma, pero la persona no lo cambió: lo movido a mano en el evento se queda (D-114).
   const firmas = new Map<string, string>();
   const acomodos = (integrantes: Integrante[]) => {
     for (const i of integrantes)
       for (const a of [i.acomodo, ...Object.values(i.acomodos ?? {})]) {
         if (!a?.escenario) continue;
         const vieja = firmaDe(a);
-        recolocarPorTamano(a.elementos, lienzo(a.escenario.ancho, a.escenario.fondo));
+        conservarVista(a.elementos, lienzo(a.escenario.ancho, a.escenario.fondo), de);
         firmas.set(vieja, firmaDe(a));
       }
   };
-  const plot = (min: Ministerio, e: Evento) => {
-    recolocarPorTamano(e.plot, dimsPlot(min, e));
+  const plot = (min: Ministerio, e: Evento, emitido = false) => {
+    // Lo de la app que nadie movió no se toca aquí: `sincronizarPlot` lo vuelve a poner en su lugar.
+    const aMano = (el: ElementoPlot) => emitido || !el.clave || !!el.movido || !!el.firmaAcomodo;
+    conservarVista(e.plot.filter(aMano), dimsPlot(min, e), de);
     for (const el of e.plot) if (el.firmaAcomodo) el.firmaAcomodo = firmas.get(el.firmaAcomodo) ?? el.firmaAcomodo;
   };
   acomodos(m.integrantes);
   for (const e of m.eventos) {
     for (const v of e.versiones ?? []) {
       if (v.ministerio) acomodos(v.ministerio.integrantes);
-      plot(v.ministerio ? { ...v.ministerio, id: m.id, eventos: [] } : m, v.evento);
+      plot(v.ministerio ? { ...v.ministerio, id: m.id, eventos: [] } : m, v.evento, true);
     }
     plot(m, e);
     if (plotAutomatico(e)) sincronizarPlot(m, e);

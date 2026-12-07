@@ -9,6 +9,9 @@ import { Desplegable, Field, Ico, useApp } from './ui';
 
 const num = (x: number, lang: string) => x.toLocaleString(lang === 'es' ? 'es-MX' : 'en-US');
 
+/** Tope de tamaño a mano (D-111): 40 % y 400 %, o el que ya trae la imagen si D-141 la dejó fuera de ahí. */
+const tope = (el: ElementoPlot, lim: number) => (lim < 1 ? Math.min(lim, el.escala ?? 1) : Math.max(lim, el.escala ?? 1));
+
 /**
  * Vista del plot (D-067 a D-072): el escenario a escala con su cuadrícula en metros, y las imágenes.
  * También se usa, sin edición, en el documento.
@@ -439,23 +442,25 @@ export function PlotEditor({
     elegir(copias.map((x) => x.id));
   };
   /** Más grande o más chica (D-111): entre 40 % y 400 % del tamaño real; cuenta como acomodo propio. */
-  const escalar = (factor: number | 'real') =>
-    conElegido((el) => {
-      // Crece o se achica desde su centro, para que no se escape de donde estaba (D-118).
-      const a = specEl(el, W, H);
-      const cx = el.x + a.w / 2,
-        cy = el.y + a.h / 2;
-      const k = factor === 'real' ? 1 : Math.min(4, Math.max(0.4, (el.escala ?? 1) * factor));
-      el.escala = Math.abs(k - 1) < 0.01 ? undefined : Math.round(k * 100) / 100;
-      const s = specEl(el, W, H);
-      el.x = Math.round(Math.max(0, Math.min(100 - s.w, cx - s.w / 2)) * 10) / 10;
-      el.y = Math.round(Math.max(0, Math.min(92 - s.h, cy - s.h / 2)) * 10) / 10;
-      el.movido = true;
-    });
+  const escalarUna = (el: ElementoPlot, factor: number | 'real') => {
+    // Crece o se achica desde su centro, para que no se escape de donde estaba (D-118).
+    const a = specEl(el, W, H);
+    const cx = el.x + a.w / 2,
+      cy = el.y + a.h / 2;
+    const k = factor === 'real' ? 1 : Math.min(tope(el, 4), Math.max(tope(el, 0.4), (el.escala ?? 1) * factor));
+    el.escala = Math.abs(k - 1) < 0.01 ? undefined : Math.round(k * 100) / 100;
+    const s = specEl(el, W, H);
+    el.x = Math.round(Math.max(0, Math.min(100 - s.w, cx - s.w / 2)) * 10) / 10;
+    el.y = Math.round(Math.max(0, Math.min(92 - s.h, cy - s.h / 2)) * 10) / 10;
+    el.movido = true;
+  };
+  const escalar = (factor: number | 'real') => conElegido((el) => escalarUna(el, factor));
   // Cuánto se puede agrandar o achicar el grupo sin que ninguna pase de 40 % o 400 %.
   const conTamano = elegidos.filter((x) => x.tipo !== 'texto');
-  const kMax = Math.min(...conTamano.map((x) => 4 / (x.escala ?? 1)));
-  const kMin = Math.max(...conTamano.map((x) => 0.4 / (x.escala ?? 1)));
+  const kMax = Math.min(...conTamano.map((x) => tope(x, 4) / (x.escala ?? 1)));
+  const kMin = Math.max(...conTamano.map((x) => tope(x, 0.4) / (x.escala ?? 1)));
+  /** Cada imagen del grupo a su medida de verdad, desde su centro (D-141). */
+  const grupoReal = () => conElegidas((els) => els.forEach((el) => el.tipo !== 'texto' && escalarUna(el, 'real')));
   /** Todo el grupo más grande o más chico, con sus distancias en proporción (D-117). */
   const escalarGrupo = (factor: number) => {
     const k = Math.min(kMax, Math.max(kMin, factor));
@@ -901,6 +906,11 @@ export function PlotEditor({
                       <button type="button" className="ctl" onClick={() => escalarGrupo(1.15)} title={t('agrandar')} aria-label={t('agrandar')} disabled={kMax <= 1.005}>
                         +
                       </button>
+                      {conTamano.some((x) => (x.escala ?? 1) !== 1) && (
+                        <button type="button" className="ctl ctl-texto" onClick={grupoReal}>
+                          {t('tamanoReal')}
+                        </button>
+                      )}
                     </>
                   )}
                 </>
@@ -933,8 +943,8 @@ export function PlotEditor({
                           <input
                             id="pl-tam"
                             type="range"
-                            min={40}
-                            max={400}
+                            min={Math.min(40, Math.round((elegido.escala ?? 1) * 100))}
+                            max={Math.max(400, Math.round((elegido.escala ?? 1) * 100))}
                             step={5}
                             value={Math.round((elegido.escala ?? 1) * 100)}
                             onChange={(e) => escalar(Number(e.target.value) / 100 / (elegido.escala ?? 1))}

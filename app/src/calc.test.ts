@@ -25,7 +25,7 @@ import {
 import { cambiarGenerico, canalNuevo, canalesDePreset, crearParte, nombreParte, PARTES, piezasTipicas, presetsDe } from './catalog';
 import { ejemplos, eventoListo, ministerioDeEjemplo } from './seed';
 import { formatoFecha, linkMaps } from './fecha';
-import { anchoPlot, dimsPlot, encimados, escenarioChico, escenarioMinimo, escenarioPlot, migrarTamanos, piezasSugeridas, recolocarPorTamano, sincronizarPlot } from './plotAuto';
+import { anchoPlot, conservarVista, dimsPlot, encimados, escenarioChico, escenarioMinimo, escenarioPlot, migrarTamanos, piezasSugeridas, sincronizarPlot } from './plotAuto';
 import { BIB, specDe, specEl } from './plotIconos';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
 import { nombreImagen, normalizar, textoBusqueda } from './bibliotecaNombres';
@@ -312,21 +312,85 @@ describe('Plano a escala y sin encimados (D-140)', () => {
     expect(e2.plot.length).toBeGreaterThan(5);
     expect(encimados(k, e2)).toEqual([]);
   });
-  it('al cambiar de tamaño una imagen ya puesta, su base y su centro se quedan donde estaban', () => {
-    const [k] = ejemplos('es');
-    const e2 = k.eventos[1];
-    e2.plot = [];
-    sincronizarPlot(k, e2);
-    const dims = dimsPlot(k, e2);
-    const puestos = e2.plot.filter((p) => p.tipo !== 'texto').map((p) => ({ ...p, x: 40, y: 40 }));
-    const antes = puestos.map((p) => specEl(p, dims.W, dims.H, true));
-    expect(antes.some((a, n) => Math.abs(a.h - specEl(puestos[n], dims.W, dims.H).h) > 1)).toBe(true);
-    recolocarPorTamano(puestos, dims);
-    puestos.forEach((p, n) => {
+  it('lo acomodado a mano se queda como se veía (D-141): cada dibujo del mismo tamaño y en el mismo lugar', () => {
+    const dims = { W: 13, H: 7 };
+    const ids = ['microphone_straight_tripod_stand_58', 'stool_1', 'bench_2', 'electric_guitar_1', 'tower_1', 'power_120'];
+    const hechos = () => ids.map((id, n) => ({ id, tipo: id, etiqueta: '', x: 10 + n * 12, y: 30, ...(n === 1 ? { escala: 1.5 } : {}) }));
+    const a = hechos();
+    conservarVista(a, dims);
+    a.forEach((p, n) => {
+      // Donde estaba el dibujo antes de D-140: dentro del archivo, sin su borde transparente.
+      const o = hechos()[n];
+      const caja = specEl(o, dims.W, dims.H, 'antes');
+      const r = BIB.find((i) => i.id === p.tipo)!.img ?? [100, 100, 0, 0];
       const ahora = specEl(p, dims.W, dims.H);
-      expect(p.x + ahora.w / 2).toBeCloseTo(40 + antes[n].w / 2, 0);
-      expect(p.y + ahora.h).toBeCloseTo(40 + antes[n].h, 0);
+      const ancho = (caja.w * 100) / r[0];
+      // La escala se guarda con dos decimales: el dibujo puede cambiar hasta 1 %.
+      expect(ahora.w / ancho).toBeCloseTo(1, 1);
+      expect(p.x + ahora.w / 2).toBeCloseTo(o.x + (caja.w * -r[2]) / 100 + ancho / 2, 0);
+      expect(p.y + ahora.h / 2).toBeCloseTo(o.y + (caja.h * -r[3]) / 100 + (caja.h * 100) / r[1] / 2, 0);
     });
+    // El pedestal ya no se queda de 1.5 m: vuelve a verse del tamaño con que se acomodó.
+    expect(a[0].escala).toBeLessThan(0.8);
+    // Lo que D-140 ya había recolocado (base y centro en su lugar) llega al mismo resultado.
+    const b = hechos();
+    for (const p of b) {
+      const antes = specEl(p, dims.W, dims.H, 'antes');
+      const v1 = specEl(p, dims.W, dims.H, 'v1');
+      p.x += (antes.w - v1.w) / 2;
+      p.y += antes.h - v1.h;
+    }
+    conservarVista(b, dims, 'v1');
+    b.forEach((p, n) => {
+      expect(p.escala).toBe(a[n].escala);
+      expect(p.x).toBeCloseTo(a[n].x, 0);
+      expect(p.y).toBeCloseTo(a[n].y, 0);
+    });
+    // Girada 90° y volteada: el centro del dibujo se queda en su lugar.
+    const g = [{ id: 'g', tipo: 'stool_1', etiqueta: '', x: 40, y: 40, rot: 90, voltear: true }];
+    const caja = specEl(g[0], dims.W, dims.H, 'antes');
+    const r = BIB.find((i) => i.id === 'stool_1')!.img!;
+    // Del centro de la caja al centro del dibujo, en metros; volteado cambia de lado y girado 90° pasa de x a y.
+    const dx = -(((caja.w * (-r[2] + 5000 / r[0] - 50)) / 100) * dims.W) / 100;
+    const dy = (((caja.h * (-r[3] + 5000 / r[1] - 50)) / 100) * dims.H) / 100;
+    conservarVista(g, dims);
+    const s = specEl(g[0], dims.W, dims.H);
+    expect(((g[0].x + s.w / 2 - 40 - caja.w / 2) / 100) * dims.W).toBeCloseTo(-dy, 1);
+    expect(((g[0].y + s.h / 2 - 40 - caja.h / 2) / 100) * dims.H).toBeCloseTo(dx, 1);
+  });
+  it('la migración parte de donde estén los datos: de antes de D-140 o ya recolocados por D-140, y corre una sola vez', async () => {
+    const { migrar } = await import('./store');
+    const datos = (yaD140: boolean) => {
+      const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+      const e = m.eventos[0];
+      sincronizarPlot(m, e, true);
+      const dims = dimsPlot(m, e);
+      // Un banco agregado a mano y el micrófono de alguien, arrastrado: los dos cambian de tamaño.
+      e.plot.push({ id: 'banco', tipo: 'stool_1', etiqueta: '', x: 30, y: 30 });
+      const mic = e.plot.find((x) => x.tipo === 'mic')!;
+      Object.assign(mic, { x: 50, y: 30, movido: true });
+      if (yaD140)
+        for (const p of [e.plot[e.plot.length - 1], mic]) {
+          // Lo que hizo D-140: base y centro en su lugar, con las medidas de entonces.
+          const antes = specEl(p, dims.W, dims.H, 'antes');
+          const v1 = specEl(p, dims.W, dims.H, 'v1');
+          p.x += (antes.w - v1.w) / 2;
+          p.y += antes.h - v1.h;
+        }
+      return migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro', ...(yaD140 ? { migraciones: ['d140-tamanos'] } : {}) });
+    };
+    const [a, b] = [datos(false), datos(true)];
+    for (const d of [a, b]) expect(d.migraciones).toEqual(expect.arrayContaining(['d140-tamanos', 'd141-medidas']));
+    const lugar = (d: typeof a) => d.ministerios[0].eventos[0].plot.filter((x) => x.id === 'banco' || x.tipo === 'mic').map((x) => [x.tipo, x.escala, Math.round(x.x), Math.round(x.y)]);
+    expect(lugar(b)).toEqual(lugar(a));
+    // El banco y el micrófono movido se quedan como se veían (más chicos que su medida real); los que puso la app, a tamaño real.
+    const plot = a.ministerios[0].eventos[0].plot;
+    expect(plot.find((x) => x.id === 'banco')!.escala).toBeLessThan(0.8);
+    expect(plot.find((x) => x.tipo === 'mic' && x.movido)!.escala).toBeLessThan(0.8);
+    expect(plot.some((x) => x.tipo === 'mic' && !x.movido && x.escala === undefined)).toBe(true);
+    // Volver a abrir la app no mueve nada.
+    const otra = JSON.stringify(a);
+    expect(JSON.stringify(migrar(a))).toBe(otra);
   });
 });
 
@@ -1246,7 +1310,7 @@ describe('El acomodo pasa al rider tal cual (D-114)', () => {
     sincronizarPlot(m, e);
     expect(e.plot.find((x) => x.clave === `${bat.id}:main`)!.x).toBe(3);
   });
-  it('la migración de tamaños (D-140) no cuenta como cambio del acomodo: lo movido a mano se queda, también en lo emitido', async () => {
+  it('la migración de tamaños (D-140, D-141) no cuenta como cambio del acomodo: lo movido a mano se queda, también en lo emitido', async () => {
     const { eventoDeFicha } = await import('./personas');
     const { claveForma } = await import('./plotAuto');
     const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
@@ -1263,9 +1327,9 @@ describe('El acomodo pasa al rider tal cual (D-114)', () => {
     e.versiones = [{ numero: 1, fecha: '2026-01-01', idioma: 'es', evento: structuredClone(e) }];
     migrarTamanos(m);
     const ahora = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
-    expect(ahora.firmaAcomodo).not.toBe(firma); // el acomodo sí se recolocó
+    expect(ahora.firmaAcomodo).not.toBe(firma); // el acomodo sí se pasó a las medidas nuevas
     expect(ahora.movido).toBe(true);
-    // La versión emitida se recoloca igual que el evento, sin volver a armarla.
+    // La versión emitida se pasa igual que el evento, sin volver a armarla.
     const emitida = e.versiones[0].evento.plot.find((x) => x.clave === `${quien.id}:main`)!;
     expect([emitida.x, emitida.y, emitida.firmaAcomodo]).toEqual([ahora.x, ahora.y, ahora.firmaAcomodo]);
   });

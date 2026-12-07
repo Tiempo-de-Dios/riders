@@ -25,6 +25,8 @@ export interface ItemBiblioteca {
   img?: number[];
   /** Su tamaño antes de D-140 (w, h), para recolocar una vez lo que ya estaba puesto. */
   antes?: number[];
+  /** Su tamaño con las primeras medidas de D-140, si D-141 lo cambió: de ahí parten los datos que ya se recolocaron una vez. */
+  v1?: number[];
 }
 
 export const BIB: ItemBiblioteca[] = BIBLIOTECA as ItemBiblioteca[];
@@ -154,13 +156,17 @@ export interface Spec {
 
 const VACIO: Spec = { w: 6, h: 10, ids: [], capas: [], modo: 'una' };
 
-/** Tamaño (a escala real) e imágenes de un tipo, o de una imagen de la biblioteca (tipo "lib"). `antes`: con el tamaño de antes de D-140. */
-export function specDe(tipo: string, imagen?: string, anchoM = ESCENARIO_M, altoM = (anchoM * 9) / 16, antes = false): Spec {
+/** Con qué medidas: las de antes de D-140 o las primeras de D-140. Sin decirlo, las de hoy. Solo lo usa la migración. */
+export type Medidas = 'antes' | 'v1';
+
+/** Tamaño (a escala real) e imágenes de un tipo, o de una imagen de la biblioteca (tipo "lib"). */
+export function specDe(tipo: string, imagen?: string, anchoM = ESCENARIO_M, altoM = (anchoM * 9) / 16, de?: Medidas): Spec {
   if (tipo === 'texto') return { w: 16, h: 6, ids: [], capas: [], modo: 'una' }; // texto suelto (D-072): no va a escala
   // La biblioteca está medida para un lienzo de ESCENARIO_M × (ESCENARIO_M · 9/16) m; otro lienzo la escala.
   const medida = (id: string) => {
     const i = porId.get(id);
-    return i && antes && i.antes ? { ...i, w: i.antes[0], h: i.antes[1] } : i;
+    const t = de && i?.[de];
+    return i && t ? { ...i, w: t[0], h: t[1] } : i;
   };
   const kx = ESCENARIO_M / anchoM;
   const ky = (ESCENARIO_M * 9) / 16 / altoM;
@@ -181,11 +187,39 @@ export function specDe(tipo: string, imagen?: string, anchoM = ESCENARIO_M, alto
 }
 
 /** Tamaño de una imagen ya puesta: el real, por la escala que le dio la persona (D-111). */
-export const specEl = (el: Pick<ElementoPlot, 'tipo' | 'imagen' | 'escala'>, anchoM = ESCENARIO_M, altoM?: number, antes = false) => {
-  const s = specDe(el.tipo, el.imagen, anchoM, altoM, antes);
+export const specEl = (el: Pick<ElementoPlot, 'tipo' | 'imagen' | 'escala'>, anchoM = ESCENARIO_M, altoM?: number, de?: Medidas) => {
+  const s = specDe(el.tipo, el.imagen, anchoM, altoM, de);
   const k = el.tipo === 'texto' ? 1 : (el.escala ?? 1);
   return k === 1 ? s : { ...s, w: s.w * k, h: s.h * k };
 };
+
+/**
+ * Dónde caía el dibujo dentro de su caja antes de D-140, cuando la caja era el archivo con su borde transparente.
+ * En fracciones de la caja. Con dos imágenes, la caja que abarca los dos dibujos. Solo lo usa la migración.
+ */
+export function dibujoAntes(spec: Spec): { x: number; y: number; w: number; h: number } {
+  let x0 = 1,
+    y0 = 1,
+    x1 = 0,
+    y1 = 0,
+    arriba = 0;
+  spec.capas.forEach((c, k) => {
+    const w = c.w / 100,
+      h = c.h / 100;
+    // Donde iba cada capa: apiladas, una bajo otra y centradas; encimadas, la primera en la esquina y las demás al centro.
+    const cx = spec.modo === 'apilado' || (spec.modo === 'encima' && k > 0) ? (1 - w) / 2 : 0;
+    const cy = spec.modo === 'apilado' ? arriba : spec.modo === 'encima' && k > 0 ? (1 - h) / 2 : 0;
+    arriba += h;
+    const r = porId.get(c.id)?.img ?? [100, 100, 0, 0];
+    const dx = cx + (w * -r[2]) / 100,
+      dy = cy + (h * -r[3]) / 100;
+    x0 = Math.min(x0, dx);
+    y0 = Math.min(y0, dy);
+    x1 = Math.max(x1, dx + (w * 100) / r[0]);
+    y1 = Math.max(y1, dy + (h * 100) / r[1]);
+  });
+  return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: 1, h: 1 };
+}
 
 export function nombreDe(tipo: string, imagen: string | undefined, lang: Lang): string {
   if (tipo === 'texto') return lang === 'es' ? 'Texto' : 'Text';

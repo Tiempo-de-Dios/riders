@@ -1,9 +1,12 @@
 """Tamaño real de cada imagen del stage plot (D-069, D-140).
 
 Cada imagen se dibuja a escala sobre un escenario de ESCENARIO_M metros de ancho (16:9).
-Lo que se mide es el dibujo, no el archivo (D-140): se quita el borde transparente y el lado más
-largo del dibujo mide lo que mide el objeto de verdad (un pedestal de micrófono, su altura; un
-teclado, su ancho). Lo muy chico (un micrófono suelto, una DI) se dibuja con un mínimo para que se vea.
+Lo que se mide es el dibujo, no el archivo (D-140): se quita el borde transparente.
+- LARGO_M: el lado más largo del dibujo mide lo que mide el objeto de verdad (un teclado, su ancho).
+- CAJA_M (D-141, revisadas imagen por imagen): ancho y alto reales del objeto tal como está dibujado;
+  el dibujo se ajusta para caber en esa caja, así nada ocupa más que el objeto de verdad. Sirve para lo
+  que se ve de lado (pedestales, atriles) o cuando dos imágenes de la misma familia son cosas distintas.
+Lo muy chico (un micrófono suelto, una DI) se dibuja con un mínimo para que se vea.
 
 Uso: python3 scripts/medidas.py   (desde app/) → reescribe src/biblioteca.json
 """
@@ -35,9 +38,9 @@ LARGO_M = {
     # Guitarras y cuerdas (las guitarras vienen en diagonal: una de 1 m de largo ocupa una caja de 0.7 m)
     '12_strings_guitar': 0.75, 'acoustic_guitar': 0.75, 'babybass': 1.4, 'banjo': 0.67, 'cello': 1.2,
     'classic_guitar': 0.75, 'cuatro': 0.53, 'double_bass': 1.8, 'electric_bass': 0.85,
-    'electric_guitar': 0.7, 'guitar': 0.7, 'guitar_amp': 0.6, 'guitar_stand': 0.4, 'guitarron': 1.0,
+    'electric_guitar': 0.72, 'guitar': 0.72, 'guitar_amp': 0.6, 'guitar_stand': 0.4, 'guitarron': 1.0,
     'harp': 1.5, 'lute': 0.55, 'mandolin': 0.46, 'pedal': 0.5, 'pedal_multi': 0.6,
-    'pedal_steel_guitar': 1.0, 'steel_guitar': 0.8, 'timple': 0.4, 'ukelele': 0.4, 'viola': 0.47,
+    'pedal_steel_guitar': 1.0, 'steel_guitar': 0.85, 'timple': 0.4, 'ukelele': 0.4, 'viola': 0.47,
     'violin': 0.42, 'zanfona': 0.7,
     # Escenario e iluminación
     'atril': 0.5, 'batten_large': 2.0, 'bench': 1.2, 'blinder': 0.4, 'camera': 0.9, 'chair': 0.5,
@@ -55,7 +58,7 @@ LARGO_M = {
     'microphone_ultrashort_stand': 0.4,
     # Teclados
     'accordion': 0.45, 'bandoneon': 0.4, 'digital_piano': 1.4, 'hammond': 1.25, 'harpsichord': 2.2,
-    'keyboard_49': 0.85, 'keyboard_61': 1.0, 'keyboard_76': 1.2, 'keyboard_88': 1.35, 'keys_stand': 1.0,
+    'keyboard_49': 0.85, 'keyboard_61': 1.0, 'keyboard_76': 1.25, 'keyboard_88': 1.35, 'keys_stand': 1.0,
     'keytar': 0.9, 'leslie': 0.75, 'midi_controller': 0.35, 'piano': 1.6, 'synth_grandmother': 0.8,
     'synth_minifreak': 0.55,
     # Vientos
@@ -65,6 +68,38 @@ LARGO_M = {
     'recorder': 0.33, 'sax': 0.65, 'sax_alto': 0.65, 'sax_baritone': 1.1, 'sax_soprano': 0.65,
     'sax_tenor': 0.8, 'sousaphone': 1.3, 'trombone': 1.2, 'trumpet': 0.5, 'tuba': 1.0,
     'zampona': 0.3,
+}
+# Ancho y alto reales (m) del objeto tal como está dibujado. Por imagen o por familia; la imagen manda.
+CAJA_M = {
+    # Audio y monitoreo (casi todo visto desde arriba)
+    'amp': (0.6, 0.25), 'amp_stand': (0.5, 0.35), 'cdj_multiplayer': (0.33, 0.45), 'cdj_set': (1.02, 0.45),
+    'djm_mixer': (0.33, 0.41), 'flightcase': (0.9, 0.76),
+    'monitors_mixer_1': (0.44, 0.52), 'monitors_mixer_2': (0.9, 0.9), 'monitors_mixer_3': (1.3, 0.85), 'monitors_mixer_4': (0.32, 0.38),
+    'pa_front_1': (0.45, 0.8), 'pa_front_2': (0.75, 1.1), 'paddle_antenna': (0.6, 1.5),
+    'patch_1': (0.28, 0.45), 'patch_2': (0.3, 0.36), 'speaker_1': (0.5, 0.48),
+    'subwofer_3': (1.1, 0.62), 'subwoofer_1': (1.0, 0.55),
+    # Batería y percusión
+    'congas_2': (0.4, 0.75), 'cymbal_set': (0.55, 1.2), 'cymbal_stand': (0.5, 1.2),
+    'drumset_10': (2.0, 1.5), 'drumset_10_small': (2.0, 1.5), 'marimba': (2.2, 1.1), 'octaban': (0.55, 1.0),
+    'sampler_1': (0.3, 0.3), 'sampler_2': (0.2, 0.28), 'timbales': (0.8, 0.9), 'tom2': (0.42, 0.45), 'tom3': (0.45, 0.62),
+    # Guitarras y cuerdas
+    'babybass': (0.55, 1.4), 'double_bass': (0.7, 1.85), 'guitar_amp': (0.65, 0.3), 'guitar_stand': (0.45, 0.6),
+    'harp': (0.8, 1.7), 'viola_1': (0.68, 0.52), 'viola_2': (0.5, 0.5),
+    'violin_1': (0.6, 0.45), 'violin_2': (0.42, 0.5), 'violin_3': (0.45, 0.45),
+    # Escenario e iluminación
+    'atril_2': (0.6, 0.45), 'atril_3': (0.6, 0.6), 'bench_1': (0.76, 0.42), 'bench_2': (0.6, 0.55), 'bench_4': (0.76, 0.5),
+    'light_desk_1': (1.2, 0.77), 'light_desk_2': (0.9, 0.6), 'light_desk_3': (0.48, 0.14), 'light_desk_4': (0.5, 0.22),
+    'profile_spotlight': (0.25, 0.65), 'table_2': (0.9, 0.9), 'table_3': (0.9, 0.86), 'tower': (1.8, 1.8), 'truss_pedestal': (0.6, 0.8),
+    # Micrófonos: los pedestales se ven de lado. Base y altura reales, puestos para cantar de pie.
+    'microphone_jiraffe_large_stand': (1.25, 1.6), 'microphone_jiraffe_short_stand': (0.75, 0.75),
+    'microphone_jiraffe_short_stand_b52_top_1': (0.25, 0.5), 'microphone_straight_stand': (0.36, 1.5),
+    'microphone_straight_tripod_stand': (0.75, 1.5), 'mic_conf_2': (0.25, 0.22),
+    # Teclados
+    'accordion': (0.5, 0.4), 'harpsichord': (0.95, 2.3), 'keytar': (1.1, 0.4),
+    'piano_1': (1.5, 1.8), 'piano_2': (1.5, 1.8), 'piano_3': (1.5, 1.4), 'piano_4': (1.5, 1.75), 'piano_5': (1.57, 2.7), 'piano_6': (1.5, 1.3),
+    'synth_grandmother': (0.58, 0.37), 'synth_minifreak': (0.58, 0.24),
+    # Vientos
+    'clarinet_bass': (0.45, 1.35), 'contrabassoon': (0.57, 1.6), 'flute_2': (0.06, 0.6),
 }
 # Tarimas: la medida depende de la pieza (2×1, 1×1, 2×2, 3×2…).
 TARIMA = {'plattform_5': 1.0, 'plattform_6': 1.0, 'plattform_7': 1.0, 'plattform_8': 1.0,
@@ -141,6 +176,7 @@ def dibujo(ruta):
 
 carpeta = 'public/plot/biblioteca'
 viejo = {i['id']: i for i in json.load(open('src/biblioteca.json'))}
+V1 = {k: i.get('v1', [i['w'], i['h']]) for k, i in viejo.items()}
 r1 = lambda v: round(v, 1)
 items, sin = [], []
 for nombre in sorted(os.listdir(carpeta)):
@@ -153,11 +189,17 @@ for nombre in sorted(os.listdir(carpeta)):
     pw, ph, x0, y0, x1, y1 = dibujo(os.path.join(carpeta, nombre))
     vw, vh = x1 - x0, y1 - y0
     f = familia(i)
+    caja = None if i in TARIMA else CAJA_M.get(i, CAJA_M.get(f))
     m = TARIMA.get(i, LARGO_M.get(f))
-    if m is None:
+    if caja:
+        metros_px = min(caja[0] / vw, caja[1] / vh)
+        m = round(max(vw, vh) * metros_px, 2)
+    elif m is None:
         sin.append(i)
         m = 0.5
-    metros_px = max(m, MINIMO) / max(vw, vh)
+    if not caja:
+        metros_px = m / max(vw, vh)
+    metros_px = max(metros_px, MINIMO / max(vw, vh))
     w = vw * metros_px / ESCENARIO_M * 100
     h = vh * metros_px / (ESCENARIO_M * 9 / 16) * 100
     cat = viejo[i]['cat'] if i in viejo else 'escenario'
@@ -169,6 +211,10 @@ for nombre in sorted(os.listdir(carpeta)):
     antes = viejo[i].get('antes', [viejo[i]['w'], viejo[i]['h']]) if i in viejo else None
     if antes and (abs(antes[0] - item['w']) > 0.05 or abs(antes[1] - item['h']) > 0.05):
         item['antes'] = antes
+    # El tamaño con las primeras medidas de D-140: los datos que ya se recolocaron con ellas parten de ahí (D-141).
+    v1 = V1.get(i)
+    if v1 and (abs(v1[0] - item['w']) > 0.05 or abs(v1[1] - item['h']) > 0.05):
+        item['v1'] = v1
     items.append(item)
 
 items.sort(key=lambda x: (x['cat'], x['id']))

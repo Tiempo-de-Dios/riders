@@ -136,11 +136,13 @@ export function migrar(d: AppData, servidor = false): AppData {
   const nombres: Record<string, string> = { 'Con click': 'Sí, lo lanza', 'Sin click': 'No en este evento', 'With click': 'Yes, runs it', 'No click': 'Not at this event' };
   for (const m of d.ministerios) for (const i of m.integrantes) for (const p of i.partes) if (p.tipo === 'click') for (const v of p.variantes) v.nombre = nombres[v.nombre] ?? v.nombre;
 
-  // D-140: las imágenes del plano cambiaron de tamaño (se mide el dibujo, no el archivo). Lo que ya estaba puesto se
-  // recoloca una vez, con su base y su centro donde estaban, y lo que acomoda la app se vuelve a armar.
-  if (falta('d140-tamanos')) {
-    for (const m of d.ministerios) migrarTamanos(m);
-    d.migraciones = [...(d.migraciones ?? []), 'd140-tamanos'];
+  // D-140, D-141: las imágenes del plano cambiaron de tamaño (se mide el dibujo, no el archivo, imagen por imagen).
+  // Una sola vez: lo acomodado a mano se queda como se veía, y lo que acomoda la app se vuelve a armar a tamaño real.
+  if (falta('d141-medidas')) {
+    // Quien ya pasó por D-140 tiene sus imágenes recolocadas con aquellas medidas; los demás, con las de antes.
+    const de = d.migraciones?.includes('d140-tamanos') ? 'v1' : 'antes';
+    for (const m of d.ministerios) migrarTamanos(m, de);
+    d.migraciones = [...new Set([...(d.migraciones ?? []), 'd140-tamanos', 'd141-medidas'])];
   }
   return d;
 }

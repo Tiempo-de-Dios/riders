@@ -406,6 +406,39 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-141 · 2026-12-07 · Medidas del plano imagen por imagen, y lo acomodado a mano se queda como estaba
+- **Pedido (Memo):** con una captura de su plano después de D-140: "nambre se ve peor". Y luego: "Si tienes que hacer un analisis imagen por imagen para identificar que es y darle sus proporciones reales, hablando de todas las imagenes de riders del stageplot, hazlo es una inversion valiosa".
+- **Qué salió mal en D-140 (suposición mía):** supuse que bastaba dejar la base y el centro de cada imagen en su lugar. En un grupo acomodado a ojo no basta: un pedestal que Memo acomodó viéndolo de 0.95 m pasó a 1.5 m y se encimó con lo de junto (su batería con mesa, atril, pedestales y tomas; los teclados con octapad y banco).
+- **Decisión — medidas:**
+  - se revisaron las 387 imágenes una por una. La regla por familia de D-140 (lado más largo = medida real) estaba bien para la mayoría y se queda;
+  - 112 imágenes cambian: ahora tienen **ancho y alto reales** del objeto tal como está dibujado, y el dibujo se ajusta para caber en esa caja (`app/scripts/medidas.py`, tabla `CAJA_M`, por imagen o por familia). Sirve para lo que se ve de lado o cuando dos imágenes de la misma familia son cosas distintas;
+  - ejemplos: banco de piano 1.06 × 1.20 → 0.49 × 0.55 m; torre de truss 0.5 → 1.8 m; subwoofer 0.65 → 1.1 m de ancho; consola de monitores grande 0.6 → 1.3 m; consola de luces chica 1.0 → 0.48 m; pianos de cola 1.5 m de ancho (el de concierto, 2.64 m de largo); violín 0.42 → 0.60 m; pedestal de jirafa alto, 1.5 a 1.6 m;
+  - el pedestal recto **con micrófono** sigue en 1.5 m (confirmado por Memo en D-140). Los dos pedestales **sin micrófono** bajan: el de tripié a 1.25 m y el de base redonda a 1.22 m, porque el micrófono es lo que los lleva a 1.5 (deducido);
+  - baterías (1.9 m), guitarras, teclados, monitores de piso, tomas, luces y tarimas quedan como estaban. El in-ear sigue en su mínimo de 25 cm (D-069).
+- **Decisión — lo acomodado a mano:**
+  - lo que alguien acomodó a mano **se queda como se veía antes de D-140**: cada dibujo del mismo tamaño y en el mismo lugar, también girado o volteado. Una sola regla de "a mano": los acomodos guardados en las fichas, lo agregado a mano, lo que alguien arrastró en el evento, lo que llega de un acomodo y las versiones emitidas (D-075);
+  - para eso la imagen guarda un tamaño propio (el "Tamaño" de D-111). Ejemplo: un pedestal acomodado a mano queda en 63 %. Si el dibujo cambiaba menos de 4 %, se queda en tamaño real;
+  - **"Volver al tamaño real"** la pasa a su medida de verdad. Ya estaba en "más opciones" de una imagen; ahora también sale en la barra cuando hay varias elegidas (por ejemplo con "Todo lo de Manu") y alguna trae tamaño propio. Cada una cambia desde su centro; después hay que reacomodar el grupo;
+  - lo que acomoda la app y nadie movió se vuelve a armar a tamaño real;
+  - corre una sola vez (`d141-medidas` en `store.ts`), partiendo de donde estén los datos: de antes de D-140, o ya recolocados por D-140 (entonces deshace primero ese paso).
+- **Cambia:**
+  - D-140 en cuanto a (1) qué mide cada imagen: 112 pasan de "lado más largo" a "ancho y alto reales"; (2) lo ya puesto a mano: ya no pasa a tamaño real con base y centro en su lugar, se conserva como se veía;
+  - D-111 en cuanto al rango: la migración puede dejar un tamaño fuera de 40–400 % (un pedestal recto de base redonda queda en 27 %; una torre, en 26 %). La barra y los botones aceptan ese valor como tope; a mano sigue sin poderse pasar de 40–400 %.
+- Probado:
+  - 136 pruebas pasan. Nuevas: lo acomodado a mano conserva tamaño y lugar, con giro y volteo; `migrar` da lo mismo partiendo de datos viejos y de datos con la marca de D-140, y correrla otra vez no mueve nada. Se quitó la prueba de la recolocación de D-140, que ya no existe;
+  - un caso armado como el de Memo (batería con dos jirafas inclinadas, mesa con laptop, atril, banco, tomas, monitor; teclados con octapad, pedestales, banco y mesa), pasado por el código de D-140 y luego por el de hoy: cada dibujo queda a menos de 1 cm de donde estaba;
+  - en `prueba.localhost`, con ese caso en Retiro Ameca: el plano, el rider, la barra de tamaño con una pieza en 27 % (el "+" la sube a 31 %, sin brincar a 40) y "Volver al tamaño real" con todo lo de Diego elegido;
+  - 0 encimados en los 12 eventos del respaldo del 2026-11-27, y el escenario mínimo de los 12 no cambia;
+  - la mesa con laptop se dibuja bien (la laptop mide 30 % de la mesa): no era un error;
+  - pasó por `revisor-decisiones`. Encontró: dos reglas distintas de "a mano" (lo de la app arrastrado pasaba a tamaño real), tamaños fuera de 40–400 % que trababan la barra, el in-ear a 45 cm contra D-069 y que faltaba prueba del arranque en `store.ts`. Los cuatro quedaron corregidos.
+- No probado / pendiente de Memo:
+  - **decisión de Memo:** en un mismo plano queda lo acomodado a mano como se veía (pedestal de 0.95 m) junto a lo que pone la app a tamaño real (1.5 m). El revisor lo marcó como choque con D-069. Se dejó así porque de "como se veía" se puede pasar a tamaño real con un botón, y al revés no. Se le mandaron los dos ejemplos;
+  - **no vi sus datos de hoy**: el respaldo del 2026-11-27 no trae acomodos en fichas, versiones emitidas ni piezas agregadas a mano. Con un respaldo nuevo reviso por qué las guitarras de Alf y Edgar cayeron sobre el grupo de Manu;
+  - lo que se haya acomodado entre D-140 y D-141 (unas horas) se trata como recolocado por D-140: queda más chico y corrido;
+  - si D-140 topó una imagen contra la orilla del lienzo, ese pedazo no se puede deshacer (pedestales pegados al fondo: hasta 3 cm);
+  - las medidas de `CAJA_M` y `LARGO_M` son deducidas viendo cada imagen: revisarlas en bloque (se le mandaron tres hojas con las 112 que cambiaron). Si después se corrige una medida, lo acomodado a mano con esa imagen cambia de tamaño y haría falta otra recolocación;
+  - no corre en modo servidor (D-136), igual que D-140. Hoy no hay datos en servidor.
+
 ### D-140 · 2026-12-07 · PDF sin tablas cortadas, y plano a escala y sin encimados
 - **Pedido (Memo):** "creo que podemos hacer que los pdf esten mejor acomodados. en el sentido de que no se corten tablas a la mitad entre paginas y que este bien distribuida y que sea facil de entender esteticamente, y otra cosa, el escenario que se crea suele tener instrumentos que se sobreponen y todavia no veo una relacion realistica de proporciones entre el tamaño de las cosas e instrumentos en el stageplot".
 - **Decisión — el PDF:**

@@ -406,6 +406,33 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-142 · 2026-12-08 · Todo el plano a tamaño real, también lo acomodado a mano
+- **Pedido (Memo):** "Todo a tamaño real". Fue su respuesta a "¿Dejo lo que acomodaste a mano como lo tenías, o lo paso todo a tamaño real?", después de ver los dos ejemplos de D-141.
+- **Decisión:**
+  - lo que estaba acomodado a mano pasa a su medida de verdad: los acomodos guardados en las fichas, lo agregado a mano, lo que alguien arrastró en un evento y lo que llega de un acomodo;
+  - cada imagen cambia **desde su centro** (lo mismo que hace "Volver al tamaño real"); giro y volteo se quedan. Los grupos hechos a ojo pueden quedar encimados y hay que reacomodarlos: Memo lo vio en el ejemplo y lo eligió así;
+  - se pierde el tamaño propio de todas las imágenes, también el que alguien haya puesto a propósito con "Tamaño" (D-111): ya no se distingue del que puso D-141. Se puede volver a poner a mano;
+  - las versiones emitidas no se tocan: se ven como salieron (D-075);
+  - corre una sola vez (`d142-real` en `store.ts`), después de la de D-141, así que da igual en qué estado estén los datos;
+  - "Volver al tamaño real" se queda, en una imagen y en varias elegidas;
+  - **arreglo de paso (venía de D-140):** una cuenta nueva nacía sin las marcas de "una sola vez". Lo que alguien acomodaba a mano en su primera sesión se "migraba" al recargar: un micrófono arrastrado se corría 27 cm y un tamaño puesto a mano se perdía. Ahora los datos nacen con las marcas (`cargar` en `store.ts`).
+- **Cambia:**
+  - D-141 en cuanto a lo acomodado a mano: ya no se conserva como se veía, pasa a tamaño real. Las medidas de D-141 (`CAJA_M`) no cambian;
+  - D-111: los tamaños puestos a mano antes de hoy se pierden, y ya no quedan tamaños fuera de 40–400 % en datos vivos (solo en lo emitido).
+- Probado:
+  - 136 pruebas pasan (una nueva: lo creado en una cuenta nueva no se mueve al recargar; falla sin el arreglo. Dos ajustadas: `migrar` deja todo sin tamaño propio y con el centro donde se veía; pasar a tamaño real conserva lo movido a mano en el evento y no cambia lo emitido);
+  - el caso armado como el de Memo acaba idéntico partiendo de los tres estados posibles: datos de antes de D-140, datos tras D-140 y datos tras D-141;
+  - en `prueba.localhost`, con ese caso en Retiro Ameca: ninguna imagen con tamaño propio, sin errores;
+  - 0 encimados en los 12 eventos del respaldo del 2026-11-27 (ese respaldo no trae nada acomodado a mano);
+  - pasó por `revisor-decisiones`: encontró lo de la cuenta nueva (corregido) y pidió anotar lo de D-111 y lo de los eventos emitidos.
+- No probado / pendiente de Memo:
+  - en el caso armado, el escenario mínimo de Retiro Ameca pasa de 10 × 4 a 11 × 4 m y quedan 10 encimados dentro de los grupos hechos a mano: es lo esperado; se arregla reacomodando cada grupo en su ficha;
+  - un evento ya emitido puede amanecer con "cambios desde la vN": es cierto, el borrador cambió de tamaños y lo emitido no;
+  - quien abrió una cuenta entre D-140 y hoy y acomodó algo a mano en su primera sesión ya lo tiene corrido; no se puede distinguir para arreglarlo;
+  - **no vi sus datos de hoy.** Sigue pendiente un respaldo nuevo si las guitarras de Alf y Edgar siguen cayendo sobre el grupo de Manu;
+  - las medidas siguen siendo deducidas (D-141): si se corrige una, esa imagen cambia de tamaño en todos lados, sin recolocación;
+  - no corre en modo servidor (D-136). Hoy no hay datos en servidor.
+
 ### D-141 · 2026-12-07 · Medidas del plano imagen por imagen, y lo acomodado a mano se queda como estaba
 - **Pedido (Memo):** con una captura de su plano después de D-140: "nambre se ve peor". Y luego: "Si tienes que hacer un analisis imagen por imagen para identificar que es y darle sus proporciones reales, hablando de todas las imagenes de riders del stageplot, hazlo es una inversion valiosa".
 - **Qué salió mal en D-140 (suposición mía):** supuse que bastaba dejar la base y el centro de cada imagen en su lugar. En un grupo acomodado a ojo no basta: un pedestal que Memo acomodó viéndolo de 0.95 m pasó a 1.5 m y se encimó con lo de junto (su batería con mesa, atril, pedestales y tomas; los teclados con octapad y banco).

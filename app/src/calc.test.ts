@@ -380,14 +380,18 @@ describe('Plano a escala y sin encimados (D-140)', () => {
       return migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro', ...(yaD140 ? { migraciones: ['d140-tamanos'] } : {}) });
     };
     const [a, b] = [datos(false), datos(true)];
-    for (const d of [a, b]) expect(d.migraciones).toEqual(expect.arrayContaining(['d140-tamanos', 'd141-medidas']));
+    for (const d of [a, b]) expect(d.migraciones).toEqual(expect.arrayContaining(['d140-tamanos', 'd141-medidas', 'd142-real']));
     const lugar = (d: typeof a) => d.ministerios[0].eventos[0].plot.filter((x) => x.id === 'banco' || x.tipo === 'mic').map((x) => [x.tipo, x.escala, Math.round(x.x), Math.round(x.y)]);
     expect(lugar(b)).toEqual(lugar(a));
-    // El banco y el micrófono movido se quedan como se veían (más chicos que su medida real); los que puso la app, a tamaño real.
+    // Todo queda a tamaño real (D-142), también el banco y el micrófono movido; el banco, con su centro donde se veía.
     const plot = a.ministerios[0].eventos[0].plot;
-    expect(plot.find((x) => x.id === 'banco')!.escala).toBeLessThan(0.8);
-    expect(plot.find((x) => x.tipo === 'mic' && x.movido)!.escala).toBeLessThan(0.8);
-    expect(plot.some((x) => x.tipo === 'mic' && !x.movido && x.escala === undefined)).toBe(true);
+    expect(plot.every((x) => x.escala === undefined)).toBe(true);
+    const dims = dimsPlot(a.ministerios[0], a.ministerios[0].eventos[0]);
+    const visto = [{ id: 'banco', tipo: 'stool_1', etiqueta: '', x: 30, y: 30 }];
+    conservarVista(visto, dims);
+    const [s0, s1, banco] = [specEl(visto[0], dims.W, dims.H), specDe('stool_1', undefined, dims.W, dims.H), plot.find((x) => x.id === 'banco')!];
+    expect(banco.x + s1.w / 2).toBeCloseTo(visto[0].x + s0.w / 2, 0);
+    expect(banco.y + s1.h / 2).toBeCloseTo(visto[0].y + s0.h / 2, 0);
     // Volver a abrir la app no mueve nada.
     const otra = JSON.stringify(a);
     expect(JSON.stringify(migrar(a))).toBe(otra);
@@ -1332,6 +1336,13 @@ describe('El acomodo pasa al rider tal cual (D-114)', () => {
     // La versión emitida se pasa igual que el evento, sin volver a armarla.
     const emitida = e.versiones[0].evento.plot.find((x) => x.clave === `${quien.id}:main`)!;
     expect([emitida.x, emitida.y, emitida.firmaAcomodo]).toEqual([ahora.x, ahora.y, ahora.firmaAcomodo]);
+    // A tamaño real (D-142): tampoco cuenta como cambio del acomodo, y lo emitido se queda como salió.
+    const salio = JSON.stringify(e.versiones[0]);
+    migrarTamanos(m, 'real');
+    const real = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    expect([real.movido, real.escala]).toEqual([true, undefined]);
+    expect(Object.values(quien.acomodos!)[0].elementos.every((x) => x.escala === undefined)).toBe(true);
+    expect(JSON.stringify(e.versiones[0])).toBe(salio);
   });
 });
 
@@ -1663,6 +1674,17 @@ describe('D-135: lo guardado que no abre no se borra', () => {
     almacen({ [KEY]: JSON.stringify({ version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' }) });
     expect(cargar(KEY).rescate).toBeNull();
     almacen({});
-    expect(cargar(KEY)).toEqual({ data: { version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' }, rescate: null });
+    const nuevo = cargar(KEY);
+    expect(nuevo).toMatchObject({ data: { version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' }, rescate: null });
+    // Una cuenta nueva nace con las marcas de una sola vez: lo que acomode hoy no se "migra" al recargar (D-142).
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    sincronizarPlot(m, e, true);
+    e.plot.push({ id: 'banco', tipo: 'stool_1', etiqueta: '', x: 30, y: 30, escala: 1.5 });
+    Object.assign(e.plot.find((x) => x.tipo === 'mic')!, { x: 50, y: 30, movido: true });
+    nuevo.data.ministerios.push(m);
+    const guardado = JSON.stringify(nuevo.data);
+    almacen({ [KEY]: guardado });
+    expect(JSON.stringify(cargar(KEY).data)).toBe(guardado);
   });
 });

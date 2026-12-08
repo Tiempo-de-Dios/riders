@@ -675,13 +675,27 @@ export function conservarVista(elementos: ElementoPlot[], { W, H }: { W: number;
   }
 }
 
+/** D-142: cada imagen a su medida de verdad, desde su centro (lo mismo que "Volver al tamaño real"). Giro y volteo se quedan. */
+export function aTamanoReal(elementos: ElementoPlot[], { W, H }: { W: number; H: number }): void {
+  for (const e of elementos) {
+    if (e.tipo === 'texto' || e.escala === undefined) continue;
+    const antes = specEl(e, W, H);
+    delete e.escala;
+    const s = specEl(e, W, H);
+    e.x = clamp(e.x + (antes.w - s.w) / 2, 0, Math.max(0, 100 - s.w));
+    e.y = clamp(e.y + (antes.h - s.h) / 2, 0, Math.max(0, 92 - s.h));
+  }
+}
+
 /**
  * Una sola vez (store.ts): pasa acomodos, plots y versiones emitidas de un ministerio a las medidas de hoy (D-140, D-141).
  * `de`: con qué medidas están los datos. Lo hecho a mano (acomodos de las fichas, lo agregado o movido a mano, lo que
  * viene de un acomodo) y las versiones emitidas (D-075) se conservan como se veían; lo que acomoda la app y nadie
  * movió se vuelve a armar a tamaño real.
+ * Con `'real'` (D-142, Memo: "Todo a tamaño real") lo hecho a mano pasa a su medida de verdad; las versiones emitidas no.
  */
-export function migrarTamanos(m: Ministerio, de: Medidas = 'antes'): void {
+export function migrarTamanos(m: Ministerio, de: Medidas | 'real' = 'antes'): void {
+  const pasar = (els: ElementoPlot[], dims: { W: number; H: number }) => (de === 'real' ? aTamanoReal(els, dims) : conservarVista(els, dims, de));
   // Pasar un acomodo le cambia la firma, pero la persona no lo cambió: lo movido a mano en el evento se queda (D-114).
   const firmas = new Map<string, string>();
   const acomodos = (integrantes: Integrante[]) => {
@@ -689,19 +703,19 @@ export function migrarTamanos(m: Ministerio, de: Medidas = 'antes'): void {
       for (const a of [i.acomodo, ...Object.values(i.acomodos ?? {})]) {
         if (!a?.escenario) continue;
         const vieja = firmaDe(a);
-        conservarVista(a.elementos, lienzo(a.escenario.ancho, a.escenario.fondo), de);
+        pasar(a.elementos, lienzo(a.escenario.ancho, a.escenario.fondo));
         firmas.set(vieja, firmaDe(a));
       }
   };
   const plot = (min: Ministerio, e: Evento, emitido = false) => {
     // Lo de la app que nadie movió no se toca aquí: `sincronizarPlot` lo vuelve a poner en su lugar.
     const aMano = (el: ElementoPlot) => emitido || !el.clave || !!el.movido || !!el.firmaAcomodo;
-    conservarVista(e.plot.filter(aMano), dimsPlot(min, e), de);
+    pasar(e.plot.filter(aMano), dimsPlot(min, e));
     for (const el of e.plot) if (el.firmaAcomodo) el.firmaAcomodo = firmas.get(el.firmaAcomodo) ?? el.firmaAcomodo;
   };
   acomodos(m.integrantes);
   for (const e of m.eventos) {
-    for (const v of e.versiones ?? []) {
+    for (const v of de === 'real' ? [] : (e.versiones ?? [])) {
       if (v.ministerio) acomodos(v.ministerio.integrantes);
       plot(v.ministerio ? { ...v.ministerio, id: m.id, eventos: [] } : m, v.evento, true);
     }

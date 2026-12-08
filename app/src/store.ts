@@ -144,6 +144,12 @@ export function migrar(d: AppData, servidor = false): AppData {
     for (const m of d.ministerios) migrarTamanos(m, de);
     d.migraciones = [...new Set([...(d.migraciones ?? []), 'd140-tamanos', 'd141-medidas'])];
   }
+  // D-142 (Memo: "Todo a tamaño real"): lo acomodado a mano pasa a su medida de verdad, cada imagen desde su centro.
+  // Las versiones emitidas se quedan como salieron (D-075).
+  if (falta('d142-real')) {
+    for (const m of d.ministerios) migrarTamanos(m, 'real');
+    d.migraciones = [...(d.migraciones ?? []), 'd142-real'];
+  }
   return d;
 }
 
@@ -165,7 +171,8 @@ export type Rescate = { raw: string; clave: string | null };
  * se copia aparte antes de que nada escriba encima (D-135); si ni la copia se pudo, `useStore` no vuelve a escribir.
  */
 export function cargar(KEY: string): { data: AppData; rescate: Rescate | null } {
-  const vacio: AppData = { version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' };
+  // Nace con las marcas de las migraciones de una sola vez: lo que se cree hoy ya está al día y no debe migrarse al recargar.
+  const vacio = migrar({ version: 1, ministerios: [], idioma: 'es', modo: 'sencillo' });
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY);

@@ -1017,6 +1017,9 @@ body.ordenando .lista-personas > * { will-change: transform; }
 
 /* ---------- Páginas públicas (5.3): al cargar, solo texto a pantalla completa; lo demás aparece al bajar ---------- */
 .barra-publica { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: 16px; width: 100%; max-width: none; }
+/* Las pestañas de idioma no se parten en dos renglones cuando la marca lleva subtítulo. */
+.barra-publica .seg { flex: none; flex-wrap: nowrap; }
+.barra-publica .marca { min-width: 0; }
 .hero { min-height: max(100svh, 520px); display: flex; flex-direction: column; }
 .hero-texto { margin-top: auto; max-width: none; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding-top: var(--bloque); padding-bottom: var(--bloque); }
 .hero-texto h1 { max-width: 16em; }

@@ -148,10 +148,15 @@ export function migrar(d: AppData, servidor = false): AppData {
   // D-143 (Memo: "Sí, la C"): los pedestales altos miden lo que ocupan en el piso, no su altura. Lo puesto a mano se
   // recentra una vez, y lo emitido se queda como salió. Solo para datos que ya traían las medidas de D-141: los demás
   // acaban de pasar, arriba, directo a las de hoy. Va antes de D-142 para quien tiene D-141 y todavía no D-142.
-  if (falta('d143-piso')) {
-    if (yaMedidas) for (const m of d.ministerios) migrarTamanos(m, 'piso');
-    d.migraciones = [...(d.migraciones ?? []), 'd143-piso'];
-  }
+  // D-144: lo mismo para la antena en pedestal. Cada paso recentra solo las imágenes que cambiaron en él.
+  for (const [marca, de] of [
+    ['d143-piso', 'v2'],
+    ['d144-antena', 'v3'],
+  ] as const)
+    if (falta(marca)) {
+      if (yaMedidas) for (const m of d.ministerios) migrarTamanos(m, de);
+      d.migraciones = [...(d.migraciones ?? []), marca];
+    }
   // D-142 (Memo: "Todo a tamaño real"): lo acomodado a mano pasa a su medida de verdad, cada imagen desde su centro.
   // Las versiones emitidas se quedan como salieron (D-075).
   if (falta('d142-real')) {

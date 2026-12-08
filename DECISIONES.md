@@ -406,6 +406,28 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-144 · 2026-12-08 · La antena en pedestal también va a medida de piso; lo demás alto se queda
+- **Pedido (Memo):** "Sí, solo la antena". Fue su respuesta a "¿Paso también la antena en pedestal a medida de piso y dejo los instrumentos a su tamaño real?", después de ver la hoja con las 20 imágenes que seguían a su altura.
+- **Decisión:**
+  - la antena direccional en pedestal baja de 0.60 × 1.26 m a **0.28 × 0.59 m**. Memo eligió la antena, no el número: la medida es deducida, con la misma reducción que los pedestales (0.7/1.5), para que su tripié se vea igual que el de un pedestal de micrófono (`app/scripts/medidas.py`, `CAJA_M`);
+  - **se quedan a su altura, por decisión de Memo:** pedestal de platillo y hi-hat (van a la escala de la batería dibujada), line array, contrabajo, cello, arpa y los alientos grandes (son instrumentos: con la regla del piso un contrabajo saldría más chico que una guitarra). La jirafa corta (0.70 × 0.75 m) también se queda;
+  - la antena no la pone la app sola: solo sale de la biblioteca. Una antena puesta a mano toma la medida nueva centrada donde estaba; en lo emitido se ve como salió (D-075);
+  - corre una sola vez (`d144-antena` en `store.ts`), junto a la de D-143 y con la misma función. Las medidas anteriores se guardan por pasos en `biblioteca.json`: `v2` (D-143) y `v3` (D-144).
+- **Cambia:**
+  - D-143 en cuanto a "nada más cambia de medida": ahora también la antena. Y cierra su pendiente de "lo demás que es alto";
+  - D-141 en cuanto a la caja de la antena (0.6 × 1.5 m).
+- Probado:
+  - 139 pruebas pasan (una nueva: antena puesta a mano y emitida, con datos que ya pasaron por D-143; el pedestal no se vuelve a mover);
+  - con el respaldo del 2026-11-27 (12 eventos, sin antena): todo queda igual que con D-143, 0 encimados;
+  - el caso armado con grupos a mano acaba igual desde los cinco estados posibles de los datos (diferencia máxima de 1 cm, por redondeo);
+  - pasó por `revisor-decisiones`: sin hallazgos que bloqueen. Corrió `migrar` con antena, pedestal y guitarra a mano más una versión emitida en cada estado: nada se recorre dos veces ni se queda sin recorrer, y recargar no mueve nada.
+- No probado / pendiente:
+  - no lo vi en navegador con una antena puesta (el respaldo no trae ninguna); la medida es deducida y Memo no la ha visto en un plano;
+  - lo que la app acomoda junto a una antena puesta a mano se vuelve a armar, y un evento emitido con antena puede amanecer con "cambios desde la vN";
+  - no corre en modo servidor (D-136): ahí una antena puesta a mano se encogería desde su esquina. Hoy no hay datos en servidor;
+  - **para el próximo cambio de medidas:** agregar un paso nuevo (`v4`) en `PASOS` de `medidas.py` y su marca en `store.ts`; si se reusa el último, una imagen con dos medidas anteriores se movería dos veces;
+  - siguen pendientes de D-143: que Memo confirme que las guitarras ya se ven bien, y un respaldo nuevo.
+
 ### D-143 · 2026-12-08 · Los pedestales altos miden lo que ocupan en el piso, no su altura
 - **Pedido (Memo):** al ver las muestras de D-141/D-142: "Lo que quiero es que siempre que seleccione los instrumentos tengan una proporción con el escenario y con los demás instrumentos basada en lo que miden en la vida real. […] los stands de micrófono y los micrófonos están demasiado grandes […] las guitarras están demasiado pequeñas y evidentemente una batería es más grande". Vio el plano de Hermosillo con el pedestal a 1.5 m (A), 1 m (B) y 0.7 m (C) y eligió: "Sí, la C".
 - **Qué salió mal antes (suposición mía):** le di a cada imagen su medida real tal como está dibujada, y el pedestal está dibujado de lado: quedó a su **altura** (1.5 m). Pero el plano es el piso visto desde arriba, y un pedestal ocupa unos 70 cm de piso, no 1.5 m. Además el dibujo trae el micrófono exagerado: a 1.5 m de alto el micrófono salía de 50 cm. Por eso los pedestales dominaban el plano y las guitarras (que sí miden su metro) se veían chicas.

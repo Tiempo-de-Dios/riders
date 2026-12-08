@@ -72,11 +72,11 @@ LARGO_M = {
 }
 # Ancho y alto reales (m) del objeto tal como está dibujado. Por imagen o por familia; la imagen manda.
 CAJA_M = {
-    # Audio y monitoreo (casi todo visto desde arriba)
+    # Audio y monitoreo (casi todo visto desde arriba). La antena va en pedestal: a medida de piso, como ellos (D-144).
     'amp': (0.6, 0.25), 'amp_stand': (0.5, 0.35), 'cdj_multiplayer': (0.33, 0.45), 'cdj_set': (1.02, 0.45),
     'djm_mixer': (0.33, 0.41), 'flightcase': (0.9, 0.76),
     'monitors_mixer_1': (0.44, 0.52), 'monitors_mixer_2': (0.9, 0.9), 'monitors_mixer_3': (1.3, 0.85), 'monitors_mixer_4': (0.32, 0.38),
-    'pa_front_1': (0.45, 0.8), 'pa_front_2': (0.75, 1.1), 'paddle_antenna': (0.6, 1.5),
+    'pa_front_1': (0.45, 0.8), 'pa_front_2': (0.75, 1.1), 'paddle_antenna': (0.28, 0.7),
     'patch_1': (0.28, 0.45), 'patch_2': (0.3, 0.36), 'speaker_1': (0.5, 0.48),
     'subwofer_3': (1.1, 0.62), 'subwoofer_1': (1.0, 0.55),
     # Batería y percusión
@@ -182,7 +182,10 @@ def dibujo(ruta):
 carpeta = 'public/plot/biblioteca'
 viejo = {i['id']: i for i in json.load(open('src/biblioteca.json'))}
 V1 = {k: i.get('v1', [i['w'], i['h']]) for k, i in viejo.items()}
-V2 = {k: i.get('v2', [i['w'], i['h']]) for k, i in viejo.items()}
+# Un campo por cada cambio de medidas ya publicado (D-143, D-144): la medida que la imagen tenía justo antes.
+# Los anteriores se arrastran tal cual; el último es el que se está escribiendo.
+# Al cambiar medidas después de publicar: agregar un paso nuevo aquí (y su marca en store.ts); nunca reusar el último.
+PASOS = ['v2', 'v3']
 r1 = lambda v: round(v, 1)
 items, sin = [], []
 for nombre in sorted(os.listdir(carpeta)):
@@ -221,10 +224,13 @@ for nombre in sorted(os.listdir(carpeta)):
     v1 = V1.get(i)
     if v1 and (abs(v1[0] - item['w']) > 0.05 or abs(v1[1] - item['h']) > 0.05):
         item['v1'] = v1
-    # El tamaño de antes de D-143 (pedestales a su altura): lo puesto a mano se recentra una vez desde ahí.
-    v2 = V2.get(i)
-    if v2 and (abs(v2[0] - item['w']) > 0.05 or abs(v2[1] - item['h']) > 0.05):
-        item['v2'] = v2
+    # El tamaño de antes de D-143 (pedestales a su altura) o de D-144 (antena): lo puesto a mano se recentra una vez desde ahí.
+    for paso in PASOS[:-1]:
+        if paso in viejo.get(i, {}):
+            item[paso] = viejo[i][paso]
+    previa = viejo[i].get(PASOS[-1], [viejo[i]['w'], viejo[i]['h']]) if i in viejo else None
+    if previa and (abs(previa[0] - item['w']) > 0.05 or abs(previa[1] - item['h']) > 0.05):
+        item[PASOS[-1]] = previa
     items.append(item)
 
 items.sort(key=lambda x: (x['cat'], x['id']))

@@ -444,6 +444,34 @@ describe('Plano a escala y sin encimados (D-140)', () => {
     const lugar = (min: typeof viejo.m) => min.eventos[0].plot.filter((x) => x.id === 'ped').map((x) => [x.x, x.y, x.escala]);
     expect(lugar(viejo.m)).toEqual(lugar(directo));
   });
+  it('la antena en pedestal también va a medida de piso (D-144), sin volver a recorrer los pedestales', async () => {
+    const { migrar } = await import('./store');
+    const [ANT, PED] = ['paddle_antenna_1', 'microphone_straight_tripod_stand_58'];
+    // A la misma escala que los pedestales: más baja que uno con micrófono (0.70 m).
+    expect(specDe(ANT).h * 0.05625).toBeLessThan(specDe(PED).h * 0.05625);
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    sincronizarPlot(m, e, true);
+    e.plot.push({ id: 'ant', tipo: ANT, etiqueta: '', x: 40, y: 30 }, { id: 'ped', tipo: PED, etiqueta: '', x: 60, y: 30 });
+    e.versiones = [{ numero: 1, fecha: '2026-01-01', idioma: 'es', evento: structuredClone(e) }];
+    const dims = dimsPlot(m, e);
+    const [antes, hoy] = [specDe(ANT, undefined, dims.W, dims.H, 'v3'), specDe(ANT, undefined, dims.W, dims.H)];
+    // Datos que ya pasaron por D-143: los pedestales ya están en su lugar.
+    const d = migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro', migraciones: ['d140-tamanos', 'd141-medidas', 'd142-real', 'd143-piso'] });
+    expect(d.migraciones).toContain('d144-antena');
+    const pieza = (id: string, de = e.plot) => de.find((x) => x.id === id)!;
+    expect(pieza('ant').escala).toBeUndefined();
+    expect(pieza('ant').x + hoy.w / 2).toBeCloseTo(40 + antes.w / 2, 0);
+    expect(pieza('ant').y + hoy.h / 2).toBeCloseTo(30 + antes.h / 2, 0);
+    expect([pieza('ped').x, pieza('ped').y, pieza('ped').escala]).toEqual([60, 30, undefined]);
+    // Lo emitido: la antena se ve como salió y el pedestal no se toca.
+    const emitido = e.versiones[0].evento.plot;
+    expect([pieza('ant', emitido).x, pieza('ant', emitido).y]).toEqual([40, 30]);
+    expect(specEl(pieza('ant', emitido), dims.W, dims.H).h / antes.h).toBeCloseTo(1, 1);
+    expect(pieza('ped', emitido).escala).toBeUndefined();
+    const otra = JSON.stringify(d);
+    expect(JSON.stringify(migrar(d))).toBe(otra);
+  });
   it('D-143 no cuenta como cambio del acomodo (D-114), y lo emitido lleva su propio acomodo', async () => {
     const { eventoDeFicha } = await import('./personas');
     const { claveForma } = await import('./plotAuto');
@@ -458,7 +486,7 @@ describe('Plano a escala y sin encimados (D-140)', () => {
     Object.assign(k, { x: 3, movido: true });
     const firma = k.firmaAcomodo;
     e.versiones = [{ numero: 1, fecha: '2026-01-01', idioma: 'es', evento: structuredClone(e), ministerio: structuredClone({ ...m, eventos: [] }) }];
-    migrarTamanos(m, 'piso');
+    migrarTamanos(m, 'v2');
     const vivo = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
     expect(vivo.movido).toBe(true);
     expect(vivo.firmaAcomodo).not.toBe(firma);

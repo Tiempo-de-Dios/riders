@@ -688,13 +688,13 @@ export function aTamanoReal(elementos: ElementoPlot[], { W, H }: { W: number; H:
 }
 
 /**
- * D-143: los pedestales altos pasaron de su altura a lo que ocupan en el piso. Lo puesto a mano toma la medida nueva
+ * D-143 (`v2`), D-144 (`v3`): los pedestales altos y la antena pasaron de su altura a lo que ocupan en el piso. Lo puesto a mano toma la medida nueva
  * y se queda centrado donde estaba; lo emitido se queda del tamaño con que salió (D-075), sin moverse.
  */
-export function recentrar(elementos: ElementoPlot[], { W, H }: { W: number; H: number }, emitido = false): void {
+export function recentrar(elementos: ElementoPlot[], { W, H }: { W: number; H: number }, emitido = false, de: 'v2' | 'v3' = 'v2'): void {
   for (const e of elementos) {
     if (e.tipo === 'texto') continue;
-    const antes = specEl(e, W, H, 'v2');
+    const antes = specEl(e, W, H, de);
     const hoy = specEl(e, W, H);
     if (antes.w === hoy.w && antes.h === hoy.h) continue;
     if (emitido) {
@@ -712,11 +712,11 @@ export function recentrar(elementos: ElementoPlot[], { W, H }: { W: number; H: n
  * viene de un acomodo) y las versiones emitidas (D-075) se conservan como se veían; lo que acomoda la app y nadie
  * movió se vuelve a armar a tamaño real.
  * Con `'real'` (D-142, Memo: "Todo a tamaño real") lo hecho a mano pasa a su medida de verdad; las versiones emitidas no.
- * Con `'piso'` (D-143) lo hecho a mano toma la medida nueva de los pedestales, centrado donde estaba; lo emitido se ve igual.
+ * Con `'v2'` (D-143, pedestales) o `'v3'` (D-144, antena) lo hecho a mano toma la medida nueva, centrado donde estaba; lo emitido se ve igual.
  */
-export function migrarTamanos(m: Ministerio, de: 'antes' | 'v1' | 'real' | 'piso' = 'antes'): void {
+export function migrarTamanos(m: Ministerio, de: 'antes' | 'v1' | 'real' | 'v2' | 'v3' = 'antes'): void {
   const pasar = (els: ElementoPlot[], dims: { W: number; H: number }, emitido = false) =>
-    de === 'real' ? aTamanoReal(els, dims) : de === 'piso' ? recentrar(els, dims, emitido) : conservarVista(els, dims, de);
+    de === 'real' ? aTamanoReal(els, dims) : de === 'v2' || de === 'v3' ? recentrar(els, dims, emitido, de) : conservarVista(els, dims, de);
   // Pasar un acomodo le cambia la firma, pero la persona no lo cambió: lo movido a mano en el evento se queda (D-114).
   const acomodos = (integrantes: Integrante[], emitido = false) => {
     const firmas = new Map<string, string>();
@@ -738,7 +738,7 @@ export function migrarTamanos(m: Ministerio, de: 'antes' | 'v1' | 'real' | 'piso
   const vivas = acomodos(m.integrantes);
   for (const e of m.eventos) {
     for (const v of de === 'real' ? [] : (e.versiones ?? [])) {
-      // Lo emitido lleva sus propias firmas: con 'piso' su acomodo no queda igual que el de hoy.
+      // Lo emitido lleva sus propias firmas: con 'v2' y 'v3' su acomodo no queda igual que el de hoy.
       const suyas = v.ministerio ? new Map([...vivas, ...acomodos(v.ministerio.integrantes, true)]) : vivas;
       plot(v.ministerio ? { ...v.ministerio, id: m.id, eventos: [] } : m, v.evento, suyas, true);
     }

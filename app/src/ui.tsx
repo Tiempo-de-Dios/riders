@@ -1,5 +1,4 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { alCambiarTema, guardarTema, temaActual } from './tema';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppData, Lang } from './model';
 import type { AvisoRider } from './nube';
@@ -62,15 +61,11 @@ export function Nota({ children }: { children: ReactNode }) {
   return <p className="nota">{children}</p>;
 }
 
-/** Color de área de cada sección, según el manual de diseño de Tiempo de Dios. */
-export type Area = 'flame' | 'sea' | 'rosa' | 'sol' | 'baby' | 'lav';
-
 /**
- * Una página con su banda (manual de diseño TdD, 4.1): fondo Night, borde inferior del color de área,
- * etiqueta de área, título grande y datos en monoespaciada. El color de área tiñe botones y acentos de la página.
+ * Una página con su encabezado (lineamientos de diseño TdD, 5.2): a la izquierda la etiqueta y el título grande;
+ * a la derecha, tras una línea, los datos breves y debajo las acciones. En celular, una sola columna.
  */
 export function Pagina({
-  area,
   tag,
   titulo,
   sub,
@@ -80,40 +75,82 @@ export function Pagina({
   compactaMovil,
   children,
 }: {
-  area: Area;
   tag: string;
   titulo: ReactNode;
   sub?: ReactNode;
   acciones?: ReactNode;
   volver?: { texto: string; onClick: () => void };
   ancho?: boolean;
-  /** En celular, cuando otra barra ya dice dónde estás (el evento), la banda no repite el título (D-110). */
+  /** En celular, cuando otra barra ya dice dónde estás (el evento), el encabezado no repite el título (D-110). */
   compactaMovil?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={`pagina area-${area}` + (compactaMovil ? ' banda-compacta' : '')}>
+    <div className={'pagina' + (compactaMovil ? ' banda-compacta' : '')}>
       <header className="band no-print">
         <div className={'wrap band-in' + (ancho ? ' ancho' : '')}>
-          <div className="band-arriba">
-            {volver && (
-              <button type="button" className="band-volver" onClick={volver.onClick}>
-                <Ico n="flechaIzq" /> {volver.texto}
-              </button>
-            )}
-            <span className="area-tag">{tag}</span>
-          </div>
-          <div className="band-fila">
-            <div className="band-titulo">
-              {typeof titulo === 'string' ? <h1>{titulo}</h1> : titulo}
-              {sub && <div className="band-sub">{sub}</div>}
+          <div className="band-titulo">
+            <div className="band-arriba">
+              {volver && (
+                <button type="button" className="band-volver" onClick={volver.onClick}>
+                  <Ico n="flechaIzq" /> {volver.texto}
+                </button>
+              )}
+              <span className="eyebrow">{tag}</span>
             </div>
-            {acciones && <div className="band-acciones">{acciones}</div>}
+            {typeof titulo === 'string' ? <h1>{titulo}</h1> : titulo}
           </div>
+          {(sub || acciones) && (
+            <div className="band-lado">
+              {sub && <div className="band-sub">{sub}</div>}
+              {acciones && <div className="band-acciones">{acciones}</div>}
+            </div>
+          )}
         </div>
       </header>
       <main className={'wrap contenido' + (ancho ? ' ancho' : '')}>{children}</main>
     </div>
+  );
+}
+
+/** La palabra destacada de un título (lineamientos 4.4): en Flame, sin cursiva, una sola por título. */
+export function conEm(texto: string, palabra: string): ReactNode {
+  const i = palabra ? texto.indexOf(palabra) : -1;
+  if (i < 0) return texto;
+  return (
+    <>
+      {texto.slice(0, i)}
+      <em>{palabra}</em>
+      {texto.slice(i + palabra.length)}
+    </>
+  );
+}
+
+/**
+ * Hero de las páginas públicas (lineamientos 5.3): al cargar, solo texto a pantalla completa.
+ * Lo que sigue va en un hermano con la clase "tras-hero"; el botón baja hasta ahí y deja el cursor en su primer campo.
+ */
+export function Hero({ app, barra, eyebrow, titulo, bajada, boton }: { app: string; barra?: ReactNode; eyebrow: string; titulo: ReactNode; bajada?: string; boton: string }) {
+  const bajar = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const sigue = e.currentTarget.closest('.hero')?.nextElementSibling;
+    sigue?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    sigue?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+  };
+  return (
+    <header className="hero no-print">
+      <div className="wrap barra-publica">
+        <span className="marca">{app}</span>
+        {barra}
+      </div>
+      <div className="wrap hero-texto">
+        <span className="eyebrow">{eyebrow}</span>
+        <h1>{titulo}</h1>
+        {bajada && <p className="lead">{bajada}</p>}
+        <button type="button" className="btn ghost" onClick={bajar}>
+          {boton} <Ico n="abajo" />
+        </button>
+      </div>
+    </header>
   );
 }
 
@@ -589,13 +626,6 @@ const ICONOS = {
   deshacer: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   rehacer: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
   rearmar: <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />,
-  sol: (
-    <>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-    </>
-  ),
-  luna: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />,
   maximizar: <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />,
   panel: (
     <>
@@ -609,30 +639,10 @@ const ICONOS = {
   asistente: <path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />,
 } as const;
 
-/** Botón de claro u oscuro (D-132), siempre a la mano. Muestra el modo al que cambia. */
-export function BotonTema() {
-  const { t } = useApp();
-  const oscuro = useSyncExternalStore(alCambiarTema, temaActual) === 'oscuro';
-  const texto = t(oscuro ? 'temaAClaro' : 'temaAOscuro');
-  return (
-    <button
-      type="button"
-      className="btn-tema"
-      title={texto}
-      aria-label={texto}
-      onClick={() => {
-        guardarTema(oscuro ? 'claro' : 'oscuro');
-      }}
-    >
-      <Ico n={oscuro ? 'sol' : 'luna'} />
-    </button>
-  );
-}
-
 export function Ico({ n, lleno }: { n: keyof typeof ICONOS; lleno?: boolean }) {
   return (
     <svg
-      className="ico"
+      className={'ico ico-' + n}
       viewBox="0 0 24 24"
       width="16"
       height="16"

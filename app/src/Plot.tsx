@@ -171,11 +171,11 @@ function Paleta({ agregar }: { agregar: (tipo: string, imagen?: string) => void 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, sub, q, favoritos]);
   // Solo colores del manual de Tiempo de Dios.
-  const colores = ['var(--sea)', 'var(--baby-ink)', 'var(--lav)', 'var(--rosa)', 'var(--sol)', 'var(--flame)', 'var(--sea-text)'];
+  const colores = ['var(--deep-sea)', 'var(--baby-blue)', 'var(--lavanda)', 'var(--rosa)', 'var(--sol)', 'var(--flame)', 'var(--night)'];
   const categorias: { id: string; nombre: string; color: string }[] = [
     { id: 'favoritos', nombre: t('favoritos'), color: 'var(--sol)' },
     { id: 'esenciales', nombre: t('esenciales'), color: 'var(--flame)' },
-    { id: 'texto', nombre: `+ ${t('texto')}`, color: 'var(--muted)' },
+    { id: 'texto', nombre: `+ ${t('texto')}`, color: 'var(--tenue)' },
     ...CATEGORIAS_BIB.map((c, k) => ({ id: c.id, nombre: c.nombre[lang], color: colores[k % colores.length] })),
   ];
   const elegir = (id: string) => {

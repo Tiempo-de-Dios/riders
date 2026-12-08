@@ -122,7 +122,6 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
   );
   return (
     <Pagina
-      area="sea"
       tag={t('roster')}
       titulo={t('roster')}
       sub={[t('personasCorto', { n: String(planta.length) }), equipoPlanta.length ? t('equipoCorto', { n: String(equipoPlanta.length) }) : ''].filter(Boolean).join(' · ')}
@@ -289,57 +288,61 @@ export function EquipoMinisterio({ min }: { min: Ministerio }) {
     <section className="stack-sm equipo-ministerio">
       <h2 className="seccion-titulo">{t('equipoTecnicoT')}</h2>
       <p className="muted small">{t('equipoTecnicoTxt')}</p>
-      {equipo.map((m) =>
-        abierto === m.id ? (
-          <div key={m.id} className="card equipo-fila" data-tarjeta={m.id}>
-            <input autoFocus aria-label={t('equipoNombre')} placeholder={t('equipoNombre')} value={m.nombre} onChange={(e) => set(m.id, 'nombre', e.target.value)} />
-            <ConSugerencias
-              aria-label={t('equipoFuncionCorta')}
-              placeholder={t('equipoFuncionCorta')}
-              sugerencias={FUNCIONES_EQUIPO.map((f) => tx(f, lang))}
-              value={m.funcion}
-              onChange={(v) => set(m.id, 'funcion', v)}
-            />
-            <input aria-label={t('equipoTelefono')} placeholder={t('equipoTelefono')} type="tel" value={m.telefono ?? ''} onChange={(e) => set(m.id, 'telefono', e.target.value)} />
-            {/* Lo que necesita en su puesto (D-115): mesa de sala o de letras, contactos, silla, luz… */}
-            <div className="equipo-puesto stack-xs">
-              <strong className="small">{t('puestoT')}</strong>
-              <span className="hint">{t('puestoTxt')}</span>
-              <PuestoEquipo m={m} edit={(fn) => edit((eq) => fn(eq.find((x) => x.id === m.id)!))} />
-            </div>
-            <span className="row equipo-acciones">
-              <button
-                type="button"
-                className="btn ghost sm"
-                onClick={() => {
-                  setAbierto(undefined);
-                  update((d) => {
-                    const mm = d.ministerios.find((x) => x.id === min.id)!;
-                    mm.equipo = (mm.equipo ?? []).filter((x) => x.id !== m.id);
-                    for (const e of mm.eventos) if (e.logistica?.equipo) e.logistica.equipo = e.logistica.equipo.filter((x) => x !== m.id);
-                  });
-                }}
-              >
-                {t('quitar')}
-              </button>
-              <button type="button" className="btn sm" onClick={() => enSuLugar(m.id, () => setAbierto(undefined))}>
-                {t('listo')}
-              </button>
-            </span>
-          </div>
-        ) : (
-          <div key={m.id} className="card persona-resumen" data-tarjeta={m.id}>
-            <button type="button" className="persona-resumen-abrir" onClick={() => enSuLugar(m.id, () => setAbierto(m.id))}>
-              <strong>{m.nombre || t('sinNombre')}</strong>
-              <span className="muted small">{[m.funcion || '—', m.telefono].filter(Boolean).join(' · ')}</span>
-            </button>
-            <span className="row persona-resumen-acciones">
-              <button type="button" className="btn ghost sm" onClick={() => setAbierto(m.id)}>
-                {t('editar')}
-              </button>
-            </span>
-          </div>
-        ),
+      {equipo.length > 0 && (
+        <div className="lista-personas">
+          {equipo.map((m) =>
+            abierto === m.id ? (
+              <div key={m.id} className="card equipo-fila" data-tarjeta={m.id}>
+                <input autoFocus aria-label={t('equipoNombre')} placeholder={t('equipoNombre')} value={m.nombre} onChange={(e) => set(m.id, 'nombre', e.target.value)} />
+                <ConSugerencias
+                  aria-label={t('equipoFuncionCorta')}
+                  placeholder={t('equipoFuncionCorta')}
+                  sugerencias={FUNCIONES_EQUIPO.map((f) => tx(f, lang))}
+                  value={m.funcion}
+                  onChange={(v) => set(m.id, 'funcion', v)}
+                />
+                <input aria-label={t('equipoTelefono')} placeholder={t('equipoTelefono')} type="tel" value={m.telefono ?? ''} onChange={(e) => set(m.id, 'telefono', e.target.value)} />
+                {/* Lo que necesita en su puesto (D-115): mesa de sala o de letras, contactos, silla, luz… */}
+                <div className="equipo-puesto stack-xs">
+                  <strong className="small">{t('puestoT')}</strong>
+                  <span className="hint">{t('puestoTxt')}</span>
+                  <PuestoEquipo m={m} edit={(fn) => edit((eq) => fn(eq.find((x) => x.id === m.id)!))} />
+                </div>
+                <span className="row equipo-acciones">
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    onClick={() => {
+                      setAbierto(undefined);
+                      update((d) => {
+                        const mm = d.ministerios.find((x) => x.id === min.id)!;
+                        mm.equipo = (mm.equipo ?? []).filter((x) => x.id !== m.id);
+                        for (const e of mm.eventos) if (e.logistica?.equipo) e.logistica.equipo = e.logistica.equipo.filter((x) => x !== m.id);
+                      });
+                    }}
+                  >
+                    {t('quitar')}
+                  </button>
+                  <button type="button" className="btn sm" onClick={() => enSuLugar(m.id, () => setAbierto(undefined))}>
+                    {t('listo')}
+                  </button>
+                </span>
+              </div>
+            ) : (
+              <div key={m.id} className="card persona-resumen" data-tarjeta={m.id}>
+                <button type="button" className="persona-resumen-abrir" onClick={() => enSuLugar(m.id, () => setAbierto(m.id))}>
+                  <strong>{m.nombre || t('sinNombre')}</strong>
+                  <span className="muted small">{[m.funcion || '—', m.telefono].filter(Boolean).join(' · ')}</span>
+                </button>
+                <span className="row persona-resumen-acciones">
+                  <button type="button" className="btn ghost sm" onClick={() => setAbierto(m.id)}>
+                    {t('editar')}
+                  </button>
+                </span>
+              </div>
+            ),
+          )}
+        </div>
       )}
       <button
         type="button"

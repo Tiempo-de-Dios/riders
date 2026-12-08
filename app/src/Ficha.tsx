@@ -8,7 +8,7 @@ import { PlotEditor, PlotView } from './Plot';
 import { acomodoDe, claveForma, dimsPlot, formasDe, sincronizarPlot } from './plotAuto';
 import { BacklineEditor, NecesidadesPersona, PersonaBasica } from './Roster';
 import { alternarTalkback, eventoDeFicha, useEditar } from './personas';
-import { Ico, Nota, useApp } from './ui';
+import { conEm, Ico, Nota, useApp } from './ui';
 
 /** La pregunta del backline, según lo que pone el lugar en cada instrumento. */
 const PREGUNTA_BACKLINE: Partial<Record<TipoParte, Record<Lang, string>>> = {
@@ -139,12 +139,12 @@ export function LlenaTuFicha({ min, integrante, onSalir }: { min: Ministerio; in
     );
 
   return (
-    <div className={'fx' + (paso.ancho ? ' ancho' : '')}>
+    <div className={'fx' + (paso.ancho ? ' ancho' : '') + (k === 0 ? ' portada' : '')}>
       <div className="fx-progreso" aria-hidden="true">
         <span style={{ width: `${((k + 1) / pasos.length) * 100}%` }} />
       </div>
       <span className="label">{t('fxPaso', { n: String(k + 1), t: String(pasos.length) })}</span>
-      <h1 className="fx-titulo">{paso.titulo}</h1>
+      <h1 className="fx-titulo">{k === 0 ? conEm(paso.titulo, min.nombre) : paso.titulo}</h1>
       {paso.txt && <p className="lead">{paso.txt}</p>}
       <div className="fx-cuerpo">{paso.cuerpo}</div>
       <div className="fx-nav">

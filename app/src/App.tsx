@@ -22,7 +22,7 @@ import type { Indice } from './servidor';
 import { actualizarUsuario, claveDatos, salir, usuarioActual, type Usuario } from './cuentas';
 import { Perfil } from './Perfil';
 import { Entrar } from './Entrar';
-import { AppCtx, BotonTema, Desplegable, Field, Ico, Icono, Pagina, Seg, useApp } from './ui';
+import { AppCtx, conEm, Desplegable, Field, Hero, Ico, Icono, Pagina, Seg, useApp } from './ui';
 import { cambioDesdeEmision } from './versiones';
 
 type Vista = 'inicio' | 'roster' | 'ministerio' | 'perfil';
@@ -270,6 +270,13 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
     setMenuSec(false);
     navegar({ ...ruta, tab });
   };
+  // Escape cierra el menú del evento en celular (lineamientos 10).
+  useEffect(() => {
+    if (!menuSec) return;
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setMenuSec(false);
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [menuSec]);
 
   // Los ejemplos de prueba solo aparecen con ?demo en la dirección (D-061).
   const demo = new URLSearchParams(window.location.search).has('demo');
@@ -354,25 +361,27 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
   if (!min || otro)
     return (
       <AppCtx.Provider value={ctx}>
-        <div className="area-flame primer-pagina">
-          <header className="band band-simple no-print">
-            <div className="wrap band-in band-top">
-              <span className="marca">
-                {t('app')} <span className="marca-sub">Tiempo de Dios</span>
-              </span>
+        <div className="primer-pagina">
+          {/* Lo que no se pudo abrir (D-135) va antes del hero: tiene que verse al cargar. */}
+          {avisoRescate && <div className="wrap no-print">{avisoRescate}</div>}
+          <Hero
+            app={t('app')}
+            eyebrow="Tiempo de Dios"
+            titulo={conEm(t('primerTitulo'), data.idioma === 'es' ? 'hoja' : 'sheet')}
+            bajada={t('primerTxt')}
+            boton={t('pregGrupo')}
+            barra={
               <div className="row">
                 {otro && (
-                  <button type="button" className="btn ghost sm en-banda" onClick={() => setOtro(false)}>
+                  <button type="button" className="btn ghost sm" onClick={() => setOtro(false)}>
                     {t('cancelar')}
                   </button>
                 )}
                 {idioma}
-                <BotonTema />
               </div>
-            </div>
-          </header>
-          <main className="wrap contenido ancho">
-            {avisoRescate}
+            }
+          />
+          <main className="wrap contenido ancho tras-hero">
             <PrimerUso empezar={empezar} />
             {!min && (
               <div className="primer-pie">
@@ -389,17 +398,12 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
   if (fichaDe)
     return (
       <AppCtx.Provider value={ctx}>
-        <div className="area-sea pagina-ficha">
-          <header className="band band-simple">
-            <div className="wrap band-in band-top">
-              <span className="marca">
-                {t('app')} <span className="marca-sub">{`${t('fxFichaTecnica')} · ${min.nombre}`}</span>
-              </span>
-              <div className="row">
-                {idioma}
-                <BotonTema />
-              </div>
-            </div>
+        <div className="pagina-ficha">
+          <header className="wrap barra-publica">
+            <span className="marca">
+              {t('app')} <span className="marca-sub">{`${t('fxFichaTecnica')} · ${min.nombre}`}</span>
+            </span>
+            {idioma}
           </header>
           <main className="wrap contenido">
             <LlenaTuFicha min={min} integrante={fichaDe} onSalir={() => ir('roster')} />
@@ -408,11 +412,11 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
       </AppCtx.Provider>
     );
 
-  // Navegación (manual TdD 4.2 y 4.15): cada sección con su color de área.
-  const secciones: { v: Vista; texto: string; icono: 'eventos' | 'integrantes' | 'ministerio'; color: string; cnt?: number }[] = [
-    { v: 'inicio', texto: t('eventos'), icono: 'eventos', color: 'var(--flame)', cnt: min.eventos.filter((e) => !e.archivado).length },
-    { v: 'roster', texto: t('roster'), icono: 'integrantes', color: 'var(--sea)', cnt: dePlanta(min).length },
-    { v: 'ministerio', texto: t('ministerio'), icono: 'ministerio', color: 'var(--rosa)' },
+  // Navegación (lineamientos 5.1): en Night, con Flame en la sección abierta.
+  const secciones: { v: Vista; texto: string; icono: 'eventos' | 'integrantes' | 'ministerio'; cnt?: number }[] = [
+    { v: 'inicio', texto: t('eventos'), icono: 'eventos', cnt: min.eventos.filter((e) => !e.archivado).length },
+    { v: 'roster', texto: t('roster'), icono: 'integrantes', cnt: dePlanta(min).length },
+    { v: 'ministerio', texto: t('ministerio'), icono: 'ministerio' },
   ];
   const actual = (v: Vista) => (!ev && vista === v) || (!!ev && v === 'inicio');
   // Los archivados (D-124) no salen en el selector, salvo el que esté abierto.
@@ -479,7 +483,7 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
           <nav className="areanav" aria-label="Secciones">
             {secciones.map((x) => (
               <Fragment key={x.v}>
-                <button type="button" style={{ '--c': x.color } as React.CSSProperties} aria-current={actual(x.v) && !(x.v === 'inicio' && ev) ? 'page' : undefined} onClick={() => ir(x.v)}>
+                <button type="button" aria-current={actual(x.v) && !(x.v === 'inicio' && ev) ? 'page' : undefined} onClick={() => ir(x.v)}>
                   <span className="ic">
                     <Icono nombre={x.icono} />
                   </span>
@@ -492,10 +496,7 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
           </nav>
           <div className="side-pie">
             {sync}
-            <div className="row">
-              {idioma}
-              <BotonTema />
-            </div>
+            <div className="row">{idioma}</div>
             {/* Mi perfil (D-096): se entra tocando tu nombre. */}
             <button type="button" className="usuario" aria-current={vista === 'perfil' && !ev ? 'page' : undefined} onClick={() => ir('perfil')} title={t('miPerfil')}>
               <span className="avatar" aria-hidden="true">
@@ -516,8 +517,7 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
             </button>
             {selectorMinisterio}
             {/* El idioma se cambia en Mi perfil: aquí arriba solo estorba al nombre del ministerio (D-110). */}
-            <BotonTema />
-            <button type="button" className="avatar en-banda" onClick={() => ir('perfil')} title={t('miPerfil')} aria-label={t('miPerfil')}>
+            <button type="button" className="avatar" onClick={() => ir('perfil')} title={t('miPerfil')} aria-label={t('miPerfil')}>
               {usuario.nombre.trim().charAt(0).toUpperCase()}
             </button>
           </div>
@@ -638,7 +638,7 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
 
       <nav className="barramovil no-print" aria-label="Secciones">
         {secciones.map((x) => (
-          <button type="button" key={x.v} style={{ '--c': x.color } as React.CSSProperties} aria-current={actual(x.v) ? 'page' : undefined} onClick={() => ir(x.v)}>
+          <button type="button" key={x.v} aria-current={actual(x.v) ? 'page' : undefined} onClick={() => ir(x.v)}>
             <span className="ic">
               <Icono nombre={x.icono} />
             </span>
@@ -672,9 +672,6 @@ function PrimerUso({ empezar }: { empezar: (tipo: TipoGrupo, nombre: string) => 
   return (
     <div className="primer">
       <div className="primer-texto">
-        <span className="eyebrow">{t('app')}</span>
-        <h1>{t('primerTitulo')}</h1>
-        <p className="lead">{t('primerTxt')}</p>
         <fieldset className="opciones">
           <legend>{t('pregGrupo')}</legend>
           <div className="opciones-grid n2">
@@ -773,7 +770,6 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
   };
   return (
     <Pagina
-      area="flame"
       tag={t('eventos')}
       titulo={min.nombre}
       sub={[t('eventosCorto', { n: String(activos.length) }), archivados.length ? t('archivadosCorto', { n: String(archivados.length) }) : '', t('personasCorto', { n: String(dePlanta(min).length) })]
@@ -833,7 +829,7 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
               <button type="submit" className="btn">
                 {t('crear')}
               </button>
-              <button type="button" className="btn" onClick={() => setCreando(false)}>
+              <button type="button" className="btn ghost" onClick={() => setCreando(false)}>
                 {t('cancelar')}
               </button>
             </div>
@@ -855,9 +851,11 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
         {otros.length > 0 && (
           <section className="stack-sm">
             <h2>{t('otrosEventos')}</h2>
-            {otros.map((e) => (
-              <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('archivar'), onClick: () => archivar(e.id, true) }} />
-            ))}
+            <div className="lista-filas">
+              {otros.map((e) => (
+                <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('archivar'), onClick: () => archivar(e.id, true) }} />
+              ))}
+            </div>
           </section>
         )}
         {archivados.length > 0 && (
@@ -865,9 +863,11 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
             <summary>{t('archivadosT', { n: String(archivados.length) })}</summary>
             <div className="stack-sm avanzado-body">
               <span className="hint">{t('archivadosTxt')}</span>
-              {archivados.map((e) => (
-                <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('desarchivar'), onClick: () => archivar(e.id, false) }} />
-              ))}
+              <div className="lista-filas">
+                {archivados.map((e) => (
+                  <EventoItem key={e.id} min={min} e={e} abrir={abrir} accion={{ texto: t('desarchivar'), onClick: () => archivar(e.id, false) }} />
+                ))}
+              </div>
             </div>
           </details>
         )}
@@ -890,7 +890,7 @@ function ProximoEvento({ min, ev, esProximo, abrir }: { min: Ministerio; ev: Eve
           <strong className="titulo-card">{ev.nombre || t('eventoSinNombre')}</strong>
           <span className="muted small">{[fechasEvento(ev, lang), ev.lugar].filter(Boolean).join(' · ') || t('faltaDia')}</span>
         </span>
-        <span className="btn">
+        <span className="btn ghost">
           {t('abrirEvento')} <Ico n="flechaDer" />
         </span>
       </span>
@@ -908,7 +908,7 @@ function EventoItem({ min, e, abrir, accion }: { min: Ministerio; e: Evento; abr
   const v = e.versiones[e.versiones.length - 1];
   const cambio = cambioDesdeEmision(min, e);
   return (
-    <div className="card evento-item">
+    <div className="evento-item">
       <button type="button" className="evento-item-abrir" onClick={() => abrir(e.id)}>
         <span className="stack-xs min0">
           <strong>{e.nombre || t('eventoSinNombre')}</strong>
@@ -929,7 +929,7 @@ function DatosMinisterio({ min, respaldo, unicoActivo, archivar, eliminar }: { m
   const { t, update } = useApp();
   const edit = (fn: (m: Ministerio) => void) => update((d) => fn(d.ministerios.find((x) => x.id === min.id)!));
   return (
-    <Pagina area="rosa" tag={t('ministerio')} titulo={min.nombre || t('ministerio')} sub={min.contacto || t('datosMinisterioTxt')}>
+    <Pagina tag={t('ministerio')} titulo={min.nombre || t('ministerio')} sub={min.contacto || t('datosMinisterioTxt')}>
       <div className="stack angosto">
         {min.archivado && (
           <p className="aviso archivado-aviso row-between flexwrap" role="status">

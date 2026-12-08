@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { buscarPorCorreo, entrar, hayDatosSinDueno, usuarios, type Usuario } from './cuentas';
 import { makeT } from './i18n';
 import type { Lang } from './model';
+import { conEm, Hero } from './ui';
 
 export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => void; alUsarCuenta?: () => void }) {
   const [lang, setLang] = useState<Lang>('es');
@@ -23,12 +24,14 @@ export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => v
     onEntrar(entrar(correo, nombre, traer && sinDueno));
   };
   return (
-    <div className="area-flame primer-pagina pagina-entrar">
-      <header className="band band-simple">
-        <div className="wrap band-in band-top">
-          <span className="marca">
-            {t('app')} <span className="marca-sub">Tiempo de Dios</span>
-          </span>
+    <div className="primer-pagina pagina-entrar">
+      <Hero
+        app={t('app')}
+        eyebrow="Tiempo de Dios"
+        titulo={conEm(t('entrarTitulo'), t('app'))}
+        bajada={t('entrarTxt')}
+        boton={t('entrarBoton')}
+        barra={
           <div className="seg" role="group" aria-label="Idioma">
             {(['es', 'en'] as const).map((l) => (
               <button type="button" key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>
@@ -36,9 +39,9 @@ export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => v
               </button>
             ))}
           </div>
-        </div>
-      </header>
-      <main className="wrap contenido">
+        }
+      />
+      <main className="wrap contenido tras-hero">
         <form
           className="entrar card stack-sm"
           onSubmit={(e) => {
@@ -46,11 +49,9 @@ export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => v
             enviar();
           }}
         >
-          <h1>{t('entrarTitulo')}</h1>
-          <p className="muted">{t('entrarTxt')}</p>
           <div className="field">
             <label htmlFor="en-correo">{t('entrarCorreo')}</label>
-            <input id="en-correo" type="email" autoComplete="email" value={correo} onChange={(e) => (setCorreo(e.target.value), setError(''))} autoFocus />
+            <input id="en-correo" type="email" autoComplete="email" value={correo} onChange={(e) => (setCorreo(e.target.value), setError(''))} />
           </div>
           {nuevo && (
             <div className="field">

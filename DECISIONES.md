@@ -406,6 +406,30 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-145 · 2026-12-08 · La app toma los Lineamientos de diseño de Tiempo de Dios v1.0
+- **Pedido (Memo):** "aplica este nuevo lineamiento de diseño sin tocar funcionalidad", con el documento "Lineamientos de diseño · Tiempo de Dios, versión 1.0". Aprobó el inventario y el plan ("Sí, empieza") y, al ver las capturas de Entrar e Inicio, el resto ("Sí, sigue").
+- **Decisión:**
+  - el lineamiento completo queda en `proyectos/LINEAMIENTOS-DISENO-TDD.md`; sus tokens, tal cual, en `app/src/tokens.css`;
+  - superficies: la barra lateral, la barra de celular, las llegadas públicas y todo lo flotante (ventanas, listas, avisos) van en Night; el área de trabajo va en crema;
+  - Flame es el único acento. Los colores de datos (baby-blue, deep-sea, sol, lavanda, rosa) solo marcan estados y etiquetas;
+  - títulos en mayúsculas con Archivo condensada; etiquetas y eyebrow en Plex Mono; botones de píldora (principal Flame, de línea y Night); campos transparentes con borde; tarjetas con línea y sin sombra; pestañas con línea Flame;
+  - Entrar, Primer uso y Llena tu ficha llegan con una pantalla solo de texto en Night; lo demás aparece al bajar. El botón de la llegada es de línea, para que el botón Flame de la pantalla sea uno solo;
+  - en Inicio e Integrantes las listas son renglones separados por línea; en celular cada renglón es una tarjeta compacta. El equipo técnico se ve igual que los músicos;
+  - en celular el menú del evento abre a pantalla completa y se cierra con Escape; las áreas táctiles miden 44 px (los chips y enlaces conservan su tamaño y solo crece la zona que recibe el toque);
+  - **no cambió:** la hoja del rider y su PDF, los colores de marca de cada ministerio y su editor, el escenario del plot y sus imágenes, textos, flujos, datos y cálculos.
+- **Cambia:**
+  - D-131 y D-132: se quita el modo oscuro y su selector. El lineamiento no admite selector de tema; la clave `riders-tema` que haya en el navegador se ignora;
+  - D-083: se quita el color por sección. Todas las secciones usan Flame.
+- Probado:
+  - 139 pruebas pasan; tipos y formato limpios;
+  - la hoja del rider de Hermosillo 2026, comparada elemento por elemento (1,046) contra la versión anterior: impresa sale idéntica, sin ninguna diferencia de estilo ni de posición. En pantalla queda unos 29 px más angosta a 1280 px porque el margen de página ahora es el del lineamiento;
+  - en `prueba.localhost` con el respaldo del 2026-11-27 (Kayros · Live Planner): Entrar, Primer uso, Llena tu ficha de Manu (portada y pasos 2 a 5), Inicio, las siete secciones de Hermosillo 2026, Integrantes, Ministerio, Perfil, el Asistente y las listas desplegables, en escritorio;
+  - en celular (375 px): ninguna pantalla tiene desplazamiento lateral; revisados Inicio, El escenario, El sonido, El rider, Integrantes y el menú del evento.
+- No se probó: "reducir movimiento" del sistema (la regla es la del lineamiento, sin verificar en pantalla), Entrar con cuenta del servidor, Ayuda y el plot a pantalla completa.
+- Pendiente:
+  - está en la rama `diseno-tdd`; no se publica en `rider.tiempodedios.mx` hasta que Memo lo apruebe;
+  - contraste: el Flame sobre crema en texto chico (eyebrow) y el blanco sobre Flame de los botones no llegan a AA (cerca de 3.3:1). Así los pide el lineamiento; si se quiere AA estricto, es un cambio al lineamiento.
+
 ### D-144 · 2026-12-08 · La antena en pedestal también va a medida de piso; lo demás alto se queda
 - **Pedido (Memo):** "Sí, solo la antena". Fue su respuesta a "¿Paso también la antena en pedestal a medida de piso y dejo los instrumentos a su tamaño real?", después de ver la hoja con las 20 imágenes que seguían a su altura.
 - **Decisión:**

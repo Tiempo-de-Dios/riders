@@ -115,7 +115,7 @@ export function EventoView({
     <>
       <span className={'estado' + (ultima && !cambio ? ' ok' : ' pend')}>{ultima ? `v${ultima.numero} ${cambio ? t('cambio') : t('emitida')}` : t('sinEmitir')}</span>
       {/* En computadora esto ya está en la barra izquierda (D-110): aquí solo en celular. */}
-      <span className={'sync en-banda solo-movil' + (guardado ? '' : ' pend')} role="status">
+      <span className={'sync solo-movil' + (guardado ? '' : ' pend')} role="status">
         <i aria-hidden="true" />
         {guardado ? t('guardado') : `${t('guardando')}…`}
       </span>
@@ -134,7 +134,7 @@ export function EventoView({
           <button type="button" className="btn asistente" onClick={() => setAsistente(true)} title={t('aAbrirTxt')}>
             <Ico n="asistente" /> {t('aAbrir')}
           </button>
-          <button type="button" className="btn ghost en-banda" onClick={() => setTab('rider')}>
+          <button type="button" className="btn ghost" onClick={() => setTab('rider')}>
             {t('vistaRider')}
           </button>
         </>
@@ -153,7 +153,7 @@ export function EventoView({
         </>
       )}
       <div className="menu-evento">
-        <button type="button" className="btn ghost en-banda" aria-haspopup="menu" aria-expanded={menu} aria-label={t('masOpciones')} title={t('masOpciones')} onClick={() => setMenu(!menu)}>
+        <button type="button" className="btn ghost" aria-haspopup="menu" aria-expanded={menu} aria-label={t('masOpciones')} title={t('masOpciones')} onClick={() => setMenu(!menu)}>
           <Ico n="mas" />
         </button>
         {menu && (
@@ -203,7 +203,6 @@ export function EventoView({
   );
   const pagina = (children: ReactNode) => (
     <Pagina
-      area="flame"
       tag={ev.nombre.trim() || t('eventoSinNombre')}
       titulo={tab === 'rider' ? t('secRider') : t(TITULO[tab])}
       sub={sub}

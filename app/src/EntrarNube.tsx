@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { makeT } from './i18n';
 import type { Lang } from './model';
 import { entrarConCorreo, entrarConGoogle } from './sesion';
+import { conEm, Hero } from './ui';
 
 export function EntrarNube({ alSinCuenta }: { alSinCuenta: () => void }) {
   const [lang, setLang] = useState<Lang>('es');
@@ -12,12 +13,14 @@ export function EntrarNube({ alSinCuenta }: { alSinCuenta: () => void }) {
   const [enviado, setEnviado] = useState('');
   const [error, setError] = useState('');
   return (
-    <div className="area-flame primer-pagina pagina-entrar">
-      <header className="band band-simple">
-        <div className="wrap band-in band-top">
-          <span className="marca">
-            {t('app')} <span className="marca-sub">Tiempo de Dios</span>
-          </span>
+    <div className="primer-pagina pagina-entrar">
+      <Hero
+        app={t('app')}
+        eyebrow="Tiempo de Dios"
+        titulo={conEm(t('entrarTitulo'), t('app'))}
+        bajada={t('nubeEntrarTxt')}
+        boton={t('entrarBoton')}
+        barra={
           <div className="seg" role="group" aria-label="Idioma">
             {(['es', 'en'] as const).map((l) => (
               <button type="button" key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>
@@ -25,9 +28,9 @@ export function EntrarNube({ alSinCuenta }: { alSinCuenta: () => void }) {
               </button>
             ))}
           </div>
-        </div>
-      </header>
-      <main className="wrap contenido">
+        }
+      />
+      <main className="wrap contenido tras-hero">
         <form
           className="entrar card stack-sm"
           onSubmit={async (e) => {
@@ -42,15 +45,13 @@ export function EntrarNube({ alSinCuenta }: { alSinCuenta: () => void }) {
             }
           }}
         >
-          <h1>{t('entrarTitulo')}</h1>
-          <p className="muted">{t('nubeEntrarTxt')}</p>
           {enviado ? (
             <p className="aviso-version">{t('nubeRevisaCorreo', { c: enviado })}</p>
           ) : (
             <>
               <div className="field">
                 <label htmlFor="nb-correo">{t('entrarCorreo')}</label>
-                <input id="nb-correo" type="email" autoComplete="email" value={correo} onChange={(e) => (setCorreo(e.target.value), setError(''))} autoFocus />
+                <input id="nb-correo" type="email" autoComplete="email" value={correo} onChange={(e) => (setCorreo(e.target.value), setError(''))} />
               </div>
               <button type="submit" className="btn grande">
                 {t('nubeEntrarCorreo')}

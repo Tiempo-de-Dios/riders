@@ -35,12 +35,11 @@ export function Perfil({
   const actual = data.ministerios.find((m) => m.id === data.actualId) ?? data.ministerios[0];
   return (
     <Pagina
-      area="lav"
       tag={t('miPerfil')}
       titulo={usuario.nombre}
       sub={usuario.correo}
       acciones={
-        <button type="button" className="btn ghost en-banda" onClick={onSalir}>
+        <button type="button" className="btn ghost" onClick={onSalir}>
           {t('salir')}
         </button>
       }

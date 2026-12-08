@@ -406,6 +406,33 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-143 · 2026-12-08 · Los pedestales altos miden lo que ocupan en el piso, no su altura
+- **Pedido (Memo):** al ver las muestras de D-141/D-142: "Lo que quiero es que siempre que seleccione los instrumentos tengan una proporción con el escenario y con los demás instrumentos basada en lo que miden en la vida real. […] los stands de micrófono y los micrófonos están demasiado grandes […] las guitarras están demasiado pequeñas y evidentemente una batería es más grande". Vio el plano de Hermosillo con el pedestal a 1.5 m (A), 1 m (B) y 0.7 m (C) y eligió: "Sí, la C".
+- **Qué salió mal antes (suposición mía):** le di a cada imagen su medida real tal como está dibujada, y el pedestal está dibujado de lado: quedó a su **altura** (1.5 m). Pero el plano es el piso visto desde arriba, y un pedestal ocupa unos 70 cm de piso, no 1.5 m. Además el dibujo trae el micrófono exagerado: a 1.5 m de alto el micrófono salía de 50 cm. Por eso los pedestales dominaban el plano y las guitarras (que sí miden su metro) se veían chicas.
+- **Decisión:**
+  - **elegido por Memo:** el pedestal recto con micrófono (de tripié y de base redonda, alámbrico e inalámbrico) mide **0.70 m** de alto en el plano. El micrófono dibujado queda de unos 23 cm;
+  - **deducido, con la misma regla:** la jirafa alta baja de 1.6 a **1.0 m** (tripié más brazo); los dos pedestales sin micrófono bajan parejo con los suyos (0.58 m), para que el mismo pedestal con y sin micrófono siga a la misma escala;
+  - son 21 imágenes (`app/scripts/medidas.py`, tabla `CAJA_M`: las cajas de D-141 achicadas parejo). **Nada más cambia de medida:** batería (2 m), teclados, guitarras (1 m de largo), amplificadores, monitores y tarimas quedan igual;
+  - lo que acomoda la app se vuelve a armar solo. Lo puesto a mano (acomodos de las fichas, lo agregado, lo arrastrado, lo que llega de un acomodo) toma la medida nueva **centrado donde estaba**;
+  - las versiones emitidas se ven como salieron (D-075): sus pedestales guardan el tamaño con que se emitieron y no se mueven;
+  - corre una sola vez (`d143-piso` en `store.ts`), entre la de D-141 y la de D-142, y solo para datos que ya traían las medidas de D-141; los demás pasan directo a las medidas de hoy. Cada imagen que cambió guarda su medida anterior en `v2` (`biblioteca.json`).
+- **Cambia:**
+  - D-140 y D-141 en cuanto al pedestal de micrófono: ya no va a 1.5 m (lo había confirmado Memo sin verlo en el plano; al verlo eligió 0.7 m);
+  - D-069 ("cada imagen con la medida real del objeto"): para los pedestales altos la medida es la del piso que ocupan, no la altura.
+- **Respaldo:** StagePlot v2 le da a cada pieza una huella de ancho × fondo; ProSoundWeb recomienda dibujar a escala y no mezclar la vista de arriba con la de frente.
+- Probado:
+  - 138 pruebas pasan (dos nuevas: las medidas y la migración desde los dos estados que ya traían D-141, con lo emitido igual y sin moverse al recargar; y que el cambio no cuenta como cambio del acomodo, D-114. Una ajustada);
+  - con el respaldo del 2026-11-27 (12 eventos): el escenario mínimo no cambia en ninguno y hay 0 encimados;
+  - el caso armado con grupos a mano acaba idéntico desde los cuatro estados posibles (antes de D-140, tras D-140, tras D-141, tras D-142). Ahí Retiro Ameca vuelve de 11 × 4 a 10 × 4 m y baja de 10 a 3 encimados;
+  - capturas de la app compilada, antes y después, en Hermosillo y en el caso con grupos a mano, sin errores;
+  - pasó por `revisor-decisiones`: encontró que los datos con D-141 y sin D-142 quedaban corridos 25–40 cm y con lo emitido encogido (corregido: orden de la migración), y que el pedestal sin micrófono salía más grande que el mismo con micrófono (corregido: cajas parejas).
+- No probado / pendiente de Memo:
+  - **lo demás que es alto y sigue a su altura** (no lo toqué; no suponer reglas): antena en pedestal (1.26 m), pedestal de platillo y hi-hat (≈1 m), line array (1.1 m), contrabajo, cello, arpa y los alientos grandes. La jirafa corta (0.70 × 0.75 m) ahora se ve más grande que el pedestal alto. Se le enseñó en una hoja para que diga cuáles van a medida de piso;
+  - las guitarras no cambiaron (miden 1 m de largo); Memo dijo que se veían chicas junto a los pedestales de 1.5 m. Falta que confirme con el plano nuevo;
+  - un evento ya emitido puede amanecer con "cambios desde la vN": el borrador cambió de tamaños y lo emitido no;
+  - no vi sus datos de hoy ni probé en su navegador; sigue pendiente un respaldo nuevo (guitarras de Alf y Edgar sobre el grupo de Manu);
+  - no corre en modo servidor (D-136). Hoy no hay datos en servidor.
+
 ### D-142 · 2026-12-08 · Todo el plano a tamaño real, también lo acomodado a mano
 - **Pedido (Memo):** "Todo a tamaño real". Fue su respuesta a "¿Dejo lo que acomodaste a mano como lo tenías, o lo paso todo a tamaño real?", después de ver los dos ejemplos de D-141.
 - **Decisión:**

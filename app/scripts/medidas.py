@@ -5,7 +5,8 @@ Lo que se mide es el dibujo, no el archivo (D-140): se quita el borde transparen
 - LARGO_M: el lado más largo del dibujo mide lo que mide el objeto de verdad (un teclado, su ancho).
 - CAJA_M (D-141, revisadas imagen por imagen): ancho y alto reales del objeto tal como está dibujado;
   el dibujo se ajusta para caber en esa caja, así nada ocupa más que el objeto de verdad. Sirve para lo
-  que se ve de lado (pedestales, atriles) o cuando dos imágenes de la misma familia son cosas distintas.
+  que se ve de lado (atriles, bancos) o cuando dos imágenes de la misma familia son cosas distintas.
+  Los pedestales altos de micrófono no van a su altura: van a lo que ocupan en el piso (D-143).
 Lo muy chico (un micrófono suelto, una DI) se dibuja con un mínimo para que se vea.
 
 Uso: python3 scripts/medidas.py   (desde app/) → reescribe src/biblioteca.json
@@ -50,7 +51,7 @@ LARGO_M = {
     'projector': 0.4, 'screen': 3.0, 'small_curtain': 2.0, 'small_curtain_lateral': 2.5, 'smoke': 0.5,
     'sofa': 2.0, 'spotlight': 0.55, 'stage_edge': 10.0, 'stool': 0.6, 'table': 1.2, 'tower': 0.5,
     'truss_large': 3.0, 'truss_medium': 2.0, 'truss_pedestal': 0.6, 'truss_square': 0.3, 'windup': 1.5,
-    # Micrófonos (los pedestales se ven de lado: su medida es la altura, puestos para cantar de pie)
+    # Micrófonos (para los pedestales manda CAJA_M: los altos van a lo que ocupan en el piso, D-143)
     '414_mic': 0.16, 'clamp_mic': 0.15, 'instrument_mic': 0.15, 'km': 0.1, 'mic': 0.18,
     'mic_conf': 0.4, 'vocal_mic': 0.18, 'wireless_mic': 0.25,
     'microphone_jiraffe_large_stand': 1.5, 'microphone_jiraffe_short_stand': 0.8,
@@ -90,10 +91,14 @@ CAJA_M = {
     'atril_2': (0.6, 0.45), 'atril_3': (0.6, 0.6), 'bench_1': (0.76, 0.42), 'bench_2': (0.6, 0.55), 'bench_4': (0.76, 0.5),
     'light_desk_1': (1.2, 0.77), 'light_desk_2': (0.9, 0.6), 'light_desk_3': (0.48, 0.14), 'light_desk_4': (0.5, 0.22),
     'profile_spotlight': (0.25, 0.65), 'table_2': (0.9, 0.9), 'table_3': (0.9, 0.86), 'tower': (1.8, 1.8), 'truss_pedestal': (0.6, 0.8),
-    # Micrófonos: los pedestales se ven de lado. Base y altura reales, puestos para cantar de pie.
-    'microphone_jiraffe_large_stand': (1.25, 1.6), 'microphone_jiraffe_short_stand': (0.75, 0.75),
-    'microphone_jiraffe_short_stand_b52_top_1': (0.25, 0.5), 'microphone_straight_stand': (0.36, 1.5),
-    'microphone_straight_tripod_stand': (0.75, 1.5), 'mic_conf_2': (0.25, 0.22),
+    # Micrófonos. El plano es el piso visto desde arriba, y un pedestal se dibuja de lado: a su altura (1.5 m)
+    # se come el escenario y su micrófono sale de 50 cm. Por eso el pedestal alto mide lo que ocupa en el piso
+    # (D-143, Memo eligió entre 1.5, 1 y 0.7 m): 70 cm el recto, 1 m la jirafa alta con su brazo. Son las cajas de
+    # D-141 (0.36 × 1.5, 0.75 × 1.5, 1.25 × 1.6) achicadas parejo, para que el mismo pedestal con y sin micrófono
+    # siga a la misma escala.
+    'microphone_jiraffe_large_stand': (0.78, 1.0), 'microphone_jiraffe_short_stand': (0.75, 0.75),
+    'microphone_jiraffe_short_stand_b52_top_1': (0.25, 0.5), 'microphone_straight_stand': (0.17, 0.7),
+    'microphone_straight_tripod_stand': (0.35, 0.7), 'mic_conf_2': (0.25, 0.22),
     # Teclados
     'accordion': (0.5, 0.4), 'harpsichord': (0.95, 2.3), 'keytar': (1.1, 0.4),
     'piano_1': (1.5, 1.8), 'piano_2': (1.5, 1.8), 'piano_3': (1.5, 1.4), 'piano_4': (1.5, 1.75), 'piano_5': (1.57, 2.7), 'piano_6': (1.5, 1.3),
@@ -177,6 +182,7 @@ def dibujo(ruta):
 carpeta = 'public/plot/biblioteca'
 viejo = {i['id']: i for i in json.load(open('src/biblioteca.json'))}
 V1 = {k: i.get('v1', [i['w'], i['h']]) for k, i in viejo.items()}
+V2 = {k: i.get('v2', [i['w'], i['h']]) for k, i in viejo.items()}
 r1 = lambda v: round(v, 1)
 items, sin = [], []
 for nombre in sorted(os.listdir(carpeta)):
@@ -215,6 +221,10 @@ for nombre in sorted(os.listdir(carpeta)):
     v1 = V1.get(i)
     if v1 and (abs(v1[0] - item['w']) > 0.05 or abs(v1[1] - item['h']) > 0.05):
         item['v1'] = v1
+    # El tamaño de antes de D-143 (pedestales a su altura): lo puesto a mano se recentra una vez desde ahí.
+    v2 = V2.get(i)
+    if v2 and (abs(v2[0] - item['w']) > 0.05 or abs(v2[1] - item['h']) > 0.05):
+        item['v2'] = v2
     items.append(item)
 
 items.sort(key=lambda x: (x['cat'], x['id']))

@@ -688,38 +688,61 @@ export function aTamanoReal(elementos: ElementoPlot[], { W, H }: { W: number; H:
 }
 
 /**
+ * D-143: los pedestales altos pasaron de su altura a lo que ocupan en el piso. Lo puesto a mano toma la medida nueva
+ * y se queda centrado donde estaba; lo emitido se queda del tamaño con que salió (D-075), sin moverse.
+ */
+export function recentrar(elementos: ElementoPlot[], { W, H }: { W: number; H: number }, emitido = false): void {
+  for (const e of elementos) {
+    if (e.tipo === 'texto') continue;
+    const antes = specEl(e, W, H, 'v2');
+    const hoy = specEl(e, W, H);
+    if (antes.w === hoy.w && antes.h === hoy.h) continue;
+    if (emitido) {
+      e.escala = Math.round((e.escala ?? 1) * (antes.h / hoy.h) * 100) / 100;
+      continue;
+    }
+    e.x = clamp(e.x + (antes.w - hoy.w) / 2, 0, Math.max(0, 100 - hoy.w));
+    e.y = clamp(e.y + (antes.h - hoy.h) / 2, 0, Math.max(0, 92 - hoy.h));
+  }
+}
+
+/**
  * Una sola vez (store.ts): pasa acomodos, plots y versiones emitidas de un ministerio a las medidas de hoy (D-140, D-141).
  * `de`: con qué medidas están los datos. Lo hecho a mano (acomodos de las fichas, lo agregado o movido a mano, lo que
  * viene de un acomodo) y las versiones emitidas (D-075) se conservan como se veían; lo que acomoda la app y nadie
  * movió se vuelve a armar a tamaño real.
  * Con `'real'` (D-142, Memo: "Todo a tamaño real") lo hecho a mano pasa a su medida de verdad; las versiones emitidas no.
+ * Con `'piso'` (D-143) lo hecho a mano toma la medida nueva de los pedestales, centrado donde estaba; lo emitido se ve igual.
  */
-export function migrarTamanos(m: Ministerio, de: Medidas | 'real' = 'antes'): void {
-  const pasar = (els: ElementoPlot[], dims: { W: number; H: number }) => (de === 'real' ? aTamanoReal(els, dims) : conservarVista(els, dims, de));
+export function migrarTamanos(m: Ministerio, de: 'antes' | 'v1' | 'real' | 'piso' = 'antes'): void {
+  const pasar = (els: ElementoPlot[], dims: { W: number; H: number }, emitido = false) =>
+    de === 'real' ? aTamanoReal(els, dims) : de === 'piso' ? recentrar(els, dims, emitido) : conservarVista(els, dims, de);
   // Pasar un acomodo le cambia la firma, pero la persona no lo cambió: lo movido a mano en el evento se queda (D-114).
-  const firmas = new Map<string, string>();
-  const acomodos = (integrantes: Integrante[]) => {
+  const acomodos = (integrantes: Integrante[], emitido = false) => {
+    const firmas = new Map<string, string>();
     for (const i of integrantes)
       for (const a of [i.acomodo, ...Object.values(i.acomodos ?? {})]) {
         if (!a?.escenario) continue;
         const vieja = firmaDe(a);
-        pasar(a.elementos, lienzo(a.escenario.ancho, a.escenario.fondo));
+        pasar(a.elementos, lienzo(a.escenario.ancho, a.escenario.fondo), emitido);
         firmas.set(vieja, firmaDe(a));
       }
+    return firmas;
   };
-  const plot = (min: Ministerio, e: Evento, emitido = false) => {
+  const plot = (min: Ministerio, e: Evento, firmas: Map<string, string>, emitido = false) => {
     // Lo de la app que nadie movió no se toca aquí: `sincronizarPlot` lo vuelve a poner en su lugar.
     const aMano = (el: ElementoPlot) => emitido || !el.clave || !!el.movido || !!el.firmaAcomodo;
-    pasar(e.plot.filter(aMano), dimsPlot(min, e));
+    pasar(e.plot.filter(aMano), dimsPlot(min, e), emitido);
     for (const el of e.plot) if (el.firmaAcomodo) el.firmaAcomodo = firmas.get(el.firmaAcomodo) ?? el.firmaAcomodo;
   };
-  acomodos(m.integrantes);
+  const vivas = acomodos(m.integrantes);
   for (const e of m.eventos) {
     for (const v of de === 'real' ? [] : (e.versiones ?? [])) {
-      if (v.ministerio) acomodos(v.ministerio.integrantes);
-      plot(v.ministerio ? { ...v.ministerio, id: m.id, eventos: [] } : m, v.evento, true);
+      // Lo emitido lleva sus propias firmas: con 'piso' su acomodo no queda igual que el de hoy.
+      const suyas = v.ministerio ? new Map([...vivas, ...acomodos(v.ministerio.integrantes, true)]) : vivas;
+      plot(v.ministerio ? { ...v.ministerio, id: m.id, eventos: [] } : m, v.evento, suyas, true);
     }
-    plot(m, e);
+    plot(m, e, vivas);
     if (plotAutomatico(e)) sincronizarPlot(m, e);
   }
 }

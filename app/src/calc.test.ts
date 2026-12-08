@@ -330,8 +330,8 @@ describe('Plano a escala y sin encimados (D-140)', () => {
       expect(p.x + ahora.w / 2).toBeCloseTo(o.x + (caja.w * -r[2]) / 100 + ancho / 2, 0);
       expect(p.y + ahora.h / 2).toBeCloseTo(o.y + (caja.h * -r[3]) / 100 + (caja.h * 100) / r[1] / 2, 0);
     });
-    // El pedestal ya no se queda de 1.5 m: vuelve a verse del tamaño con que se acomodó.
-    expect(a[0].escala).toBeLessThan(0.8);
+    // El pedestal vuelve a verse del tamaño con que se acomodó (0.95 m), no del de hoy (0.7 m, D-143).
+    expect(a[0].escala).toBeGreaterThan(1.2);
     // Lo que D-140 ya había recolocado (base y centro en su lugar) llega al mismo resultado.
     const b = hechos();
     for (const p of b) {
@@ -380,7 +380,7 @@ describe('Plano a escala y sin encimados (D-140)', () => {
       return migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro', ...(yaD140 ? { migraciones: ['d140-tamanos'] } : {}) });
     };
     const [a, b] = [datos(false), datos(true)];
-    for (const d of [a, b]) expect(d.migraciones).toEqual(expect.arrayContaining(['d140-tamanos', 'd141-medidas', 'd142-real']));
+    for (const d of [a, b]) expect(d.migraciones).toEqual(expect.arrayContaining(['d140-tamanos', 'd141-medidas', 'd142-real', 'd143-piso']));
     const lugar = (d: typeof a) => d.ministerios[0].eventos[0].plot.filter((x) => x.id === 'banco' || x.tipo === 'mic').map((x) => [x.tipo, x.escala, Math.round(x.x), Math.round(x.y)]);
     expect(lugar(b)).toEqual(lugar(a));
     // Todo queda a tamaño real (D-142), también el banco y el micrófono movido; el banco, con su centro donde se veía.
@@ -395,6 +395,79 @@ describe('Plano a escala y sin encimados (D-140)', () => {
     // Volver a abrir la app no mueve nada.
     const otra = JSON.stringify(a);
     expect(JSON.stringify(migrar(a))).toBe(otra);
+  });
+  it('los pedestales altos miden lo que ocupan en el piso (D-143): lo puesto a mano se queda centrado y lo emitido, como salió', async () => {
+    const { migrar } = await import('./store');
+    const PED = 'microphone_straight_tripod_stand_58';
+    const metros = (id: string) => [specDe(id).w * 0.1, specDe(id).h * 0.05625];
+    // 70 cm, no 1.5 m: más chico que una guitarra (1 m de largo, en diagonal) y que la jirafa alta (1 m).
+    expect(metros(PED)[1]).toBeCloseTo(0.7, 1);
+    expect(metros('microphone_jiraffe_large_stand_58')[1]).toBeCloseTo(1, 1);
+    expect(Math.hypot(...metros('electric_guitar_1'))).toBeGreaterThan(metros(PED)[1]);
+    // El mismo pedestal sin micrófono va a la misma escala: no sale más alto ni más ancho que con él.
+    expect(metros('microphone_straight_tripod_stand')[1]).toBeLessThan(metros(PED)[1]);
+    const datos = (escala?: number) => {
+      const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+      const e = m.eventos[0];
+      sincronizarPlot(m, e, true);
+      e.plot.push({ id: 'ped', tipo: PED, etiqueta: '', x: 40, y: 30, ...(escala ? { escala } : {}) });
+      e.versiones = [{ numero: 1, fecha: '2026-01-01', idioma: 'es', evento: structuredClone(e) }];
+      return { m, e, dims: dimsPlot(m, e) };
+    };
+    // Los dos estados que ya traen las medidas de D-141: a tamaño real (D-142), o todavía con el tamaño que dejó D-141.
+    for (const [marcas, k] of [
+      [['d140-tamanos', 'd141-medidas', 'd142-real'], undefined],
+      [['d140-tamanos', 'd141-medidas'], 0.63],
+    ] as const) {
+      const { m, e, dims } = datos(k);
+      const [antes, hoy] = [specDe(PED, undefined, dims.W, dims.H, 'v2'), specDe(PED, undefined, dims.W, dims.H)];
+      const d = migrar({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro', migraciones: [...marcas] });
+      expect(d.migraciones).toEqual(expect.arrayContaining(['d142-real', 'd143-piso']));
+      const ped = e.plot.find((x) => x.id === 'ped')!;
+      expect(ped.escala).toBeUndefined();
+      expect(ped.x + hoy.w / 2).toBeCloseTo(40 + ((k ?? 1) * antes.w) / 2, 0);
+      expect(ped.y + hoy.h / 2).toBeCloseTo(30 + ((k ?? 1) * antes.h) / 2, 0);
+      // Lo emitido no se mueve y se ve del mismo tamaño.
+      const emitido = e.versiones![0].evento.plot.find((x) => x.id === 'ped')!;
+      expect([emitido.x, emitido.y]).toEqual([40, 30]);
+      expect(specEl(emitido, dims.W, dims.H).h / ((k ?? 1) * antes.h)).toBeCloseTo(1, 1);
+      // Volver a abrir la app no mueve nada.
+      const otra = JSON.stringify(d);
+      expect(JSON.stringify(migrar(d))).toBe(otra);
+    }
+    // Quien llega sin D-141 pasa directo a las medidas de hoy en los pasos anteriores: D-143 no lo recorre otra vez.
+    const viejo = datos();
+    const directo = structuredClone(viejo.m);
+    migrarTamanos(directo, 'antes');
+    migrarTamanos(directo, 'real');
+    migrar({ version: 1, ministerios: [viejo.m], idioma: 'es', modo: 'pro' });
+    const lugar = (min: typeof viejo.m) => min.eventos[0].plot.filter((x) => x.id === 'ped').map((x) => [x.x, x.y, x.escala]);
+    expect(lugar(viejo.m)).toEqual(lugar(directo));
+  });
+  it('D-143 no cuenta como cambio del acomodo (D-114), y lo emitido lleva su propio acomodo', async () => {
+    const { eventoDeFicha } = await import('./personas');
+    const { claveForma } = await import('./plotAuto');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const quien = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'voz'))!;
+    const clave = claveForma(quien, e.participaciones.find((p) => p.integranteId === quien.id)!);
+    const f = eventoDeFicha(m, quien, clave);
+    quien.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: structuredClone(f.e.plot) } };
+    sincronizarPlot(m, e, true);
+    const k = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    Object.assign(k, { x: 3, movido: true });
+    const firma = k.firmaAcomodo;
+    e.versiones = [{ numero: 1, fecha: '2026-01-01', idioma: 'es', evento: structuredClone(e), ministerio: structuredClone({ ...m, eventos: [] }) }];
+    migrarTamanos(m, 'piso');
+    const vivo = e.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    expect(vivo.movido).toBe(true);
+    expect(vivo.firmaAcomodo).not.toBe(firma);
+    // El acomodo emitido guarda el tamaño con que salió; el de hoy, no. Cada uno con su firma.
+    const emitido = e.versiones[0].evento.plot.find((x) => x.clave === `${quien.id}:main`)!;
+    expect(emitido.firmaAcomodo).not.toBe(vivo.firmaAcomodo);
+    const acomodoEmitido = Object.values(e.versiones[0].ministerio!.integrantes.find((i) => i.id === quien.id)!.acomodos!)[0];
+    expect(acomodoEmitido.elementos.some((x) => (x.escala ?? 1) > 2)).toBe(true);
+    expect(Object.values(quien.acomodos)[0].elementos.every((x) => x.escala === undefined)).toBe(true);
   });
 });
 

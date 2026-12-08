@@ -27,6 +27,8 @@ export interface ItemBiblioteca {
   antes?: number[];
   /** Su tamaño con las primeras medidas de D-140, si D-141 lo cambió: de ahí parten los datos que ya se recolocaron una vez. */
   v1?: number[];
+  /** Tamaño de antes de D-143 (pedestales a su altura). */
+  v2?: number[];
 }
 
 export const BIB: ItemBiblioteca[] = BIBLIOTECA as ItemBiblioteca[];
@@ -156,8 +158,8 @@ export interface Spec {
 
 const VACIO: Spec = { w: 6, h: 10, ids: [], capas: [], modo: 'una' };
 
-/** Con qué medidas: las de antes de D-140 o las primeras de D-140. Sin decirlo, las de hoy. Solo lo usa la migración. */
-export type Medidas = 'antes' | 'v1';
+/** Con qué medidas: las de antes de D-140, las primeras de D-140 o las de antes de D-143. Sin decirlo, las de hoy. Solo lo usa la migración. */
+export type Medidas = 'antes' | 'v1' | 'v2';
 
 /** Tamaño (a escala real) e imágenes de un tipo, o de una imagen de la biblioteca (tipo "lib"). */
 export function specDe(tipo: string, imagen?: string, anchoM = ESCENARIO_M, altoM = (anchoM * 9) / 16, de?: Medidas): Spec {

@@ -138,11 +138,19 @@ export function migrar(d: AppData, servidor = false): AppData {
 
   // D-140, D-141: las imágenes del plano cambiaron de tamaño (se mide el dibujo, no el archivo, imagen por imagen).
   // Una sola vez: lo acomodado a mano se queda como se veía, y lo que acomoda la app se vuelve a armar a tamaño real.
-  if (falta('d141-medidas')) {
+  const yaMedidas = !falta('d141-medidas');
+  if (!yaMedidas) {
     // Quien ya pasó por D-140 tiene sus imágenes recolocadas con aquellas medidas; los demás, con las de antes.
     const de = d.migraciones?.includes('d140-tamanos') ? 'v1' : 'antes';
     for (const m of d.ministerios) migrarTamanos(m, de);
     d.migraciones = [...new Set([...(d.migraciones ?? []), 'd140-tamanos', 'd141-medidas'])];
+  }
+  // D-143 (Memo: "Sí, la C"): los pedestales altos miden lo que ocupan en el piso, no su altura. Lo puesto a mano se
+  // recentra una vez, y lo emitido se queda como salió. Solo para datos que ya traían las medidas de D-141: los demás
+  // acaban de pasar, arriba, directo a las de hoy. Va antes de D-142 para quien tiene D-141 y todavía no D-142.
+  if (falta('d143-piso')) {
+    if (yaMedidas) for (const m of d.ministerios) migrarTamanos(m, 'piso');
+    d.migraciones = [...(d.migraciones ?? []), 'd143-piso'];
   }
   // D-142 (Memo: "Todo a tamaño real"): lo acomodado a mano pasa a su medida de verdad, cada imagen desde su centro.
   // Las versiones emitidas se quedan como salieron (D-075).

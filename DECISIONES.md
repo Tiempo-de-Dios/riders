@@ -427,7 +427,7 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - en celular (375 px): ninguna pantalla tiene desplazamiento lateral; revisados Inicio, El escenario, El sonido, El rider, Integrantes y el menú del evento.
 - No se probó: "reducir movimiento" del sistema (la regla es la del lineamiento, sin verificar en pantalla), Entrar con cuenta del servidor, Ayuda y el plot a pantalla completa.
 - Pendiente:
-  - está en la rama `diseno-tdd`; no se publica en `rider.tiempodedios.mx` hasta que Memo lo apruebe;
+  - publicado el 2026-12-08: Memo lo aprobó ("Sí, publícalo") y pasó a `main`. El sitio que responde es `riders.tiempodedios.mx` (con s); `rider.tiempodedios.mx` no existe en el DNS, y `og:url` y `og:image` de `app/index.html` (D-139) todavía apuntan ahí. Falta que Memo diga cuál nombre es el bueno;
   - contraste: el Flame sobre crema en texto chico (eyebrow) y el blanco sobre Flame de los botones no llegan a AA (cerca de 3.3:1). Así los pide el lineamiento; si se quiere AA estricto, es un cambio al lineamiento.
 
 ### D-144 · 2026-12-08 · La antena en pedestal también va a medida de piso; lo demás alto se queda

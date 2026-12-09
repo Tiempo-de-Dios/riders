@@ -26,7 +26,7 @@ App web de riders técnicos de Tiempo de Dios. Plan en `PLAN.md`, **lo decidido 
 
 ## Despliegue
 
-- Producción: `rider.tiempodedios.mx` (Hostinger).
+- Producción: `riders.tiempodedios.mx` (Hostinger).
 - Repo: `Tiempo-de-Dios/riders`, rama `main`.
 - GitHub Actions por FTP (`.github/workflows/desplegar.yml`) en cada push a `main`.
 - Secretos: `FTP_SERVIDOR`, `FTP_USUARIO`, `FTP_CONTRASENA` (y opcionales `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).

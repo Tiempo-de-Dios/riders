@@ -1,4 +1,4 @@
-# Sube Riders a Hostinger por FTP en cada push a main (rider.tiempodedios.mx).
+# Sube Riders a Hostinger por FTP en cada push a main (riders.tiempodedios.mx).
 # Compila la app (npm ci + tsc + vitest + vite build) y sube solo app/dist/.
 # Necesita 3 secretos en GitHub → Settings → Secrets and variables → Actions:
 #   FTP_SERVIDOR, FTP_USUARIO, FTP_CONTRASENA  (cuenta FTP limitada a la carpeta de rider)

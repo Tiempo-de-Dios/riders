@@ -406,6 +406,14 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-146 · 2026-12-09 · El dominio es riders.tiempodedios.mx (con s)
+- **Pedido (Memo):** "me equivoqué, siempre fue riders".
+- **Decisión:**
+  - la vista previa al compartir el link (`og:url` y `og:image` en `app/index.html`) apunta a `https://riders.tiempodedios.mx/`. Antes apuntaba a `rider.` (sin s), un nombre que no existe en el DNS, así que la imagen no cargaba;
+  - el `CLAUDE.md` del proyecto y el comentario de `.github/workflows/desplegar.yml` dicen `riders.tiempodedios.mx`.
+- **Cambia:** D-139 en cuanto al dominio de la imagen al compartir.
+- Probado: pasan las 139 pruebas y los tipos. En el sitio publicado se revisó que la página traiga las dos etiquetas con `riders.` y que `og.png` responda. No se probó la vista previa en WhatsApp ni en otra app de mensajes; pueden guardar la anterior un tiempo.
+
 ### D-145 · 2026-12-08 · La app toma los Lineamientos de diseño de Tiempo de Dios v1.0
 - **Pedido (Memo):** "aplica este nuevo lineamiento de diseño sin tocar funcionalidad", con el documento "Lineamientos de diseño · Tiempo de Dios, versión 1.0". Aprobó el inventario y el plan ("Sí, empieza") y, al ver las capturas de Entrar e Inicio, el resto ("Sí, sigue").
 - **Decisión:**
@@ -427,7 +435,7 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - en celular (375 px): ninguna pantalla tiene desplazamiento lateral; revisados Inicio, El escenario, El sonido, El rider, Integrantes y el menú del evento.
 - No se probó: "reducir movimiento" del sistema (la regla es la del lineamiento, sin verificar en pantalla), Entrar con cuenta del servidor, Ayuda y el plot a pantalla completa.
 - Pendiente:
-  - publicado el 2026-12-08: Memo lo aprobó ("Sí, publícalo") y pasó a `main`. El sitio que responde es `riders.tiempodedios.mx` (con s); `rider.tiempodedios.mx` no existe en el DNS, y `og:url` y `og:image` de `app/index.html` (D-139) todavía apuntan ahí. Falta que Memo diga cuál nombre es el bueno;
+  - publicado el 2026-12-08: Memo lo aprobó ("Sí, publícalo") y pasó a `main`. El sitio que responde es `riders.tiempodedios.mx` (con s); `rider.tiempodedios.mx` no existe en el DNS, y `og:url` y `og:image` de `app/index.html` (D-139) todavía apuntan ahí. Resuelto en D-146;
   - contraste: el Flame sobre crema en texto chico (eyebrow) y el blanco sobre Flame de los botones no llegan a AA (cerca de 3.3:1). Así los pide el lineamiento; si se quiere AA estricto, es un cambio al lineamiento.
 
 ### D-144 · 2026-12-08 · La antena en pedestal también va a medida de piso; lo demás alto se queda

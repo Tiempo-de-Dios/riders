@@ -147,8 +147,7 @@ export function escenarioMinimo(min: Ministerio, ev: Evento): EscenarioMinimo | 
     // D-113: si la persona guardó su acomodo y ocupa más (cosas abiertas o agrandadas), cuenta lo que de verdad ocupa.
     const ac = ev.id.startsWith('ficha_') ? null : partesDeAcomodo(integrante, pf.forma);
     if (ac?.length) {
-      const w = Math.max(...ac.map((p) => p.x + p.w));
-      const h = Math.max(...ac.map((p) => p.y + p.h));
+      const { x1: w, y1: h } = extremos(ac);
       m2 = Math.max(m2, Math.round(w * h * 100) / 100);
       fondoAcomodo = Math.max(fondoAcomodo, Math.ceil(h * 2) / 2);
       // Y lo ancho: un acomodo abierto no cabe en un escenario más angosto que él (D-120).
@@ -261,8 +260,7 @@ function partesDeAcomodo(i: Integrante, forma: string): Parte[] | null {
         h: (sp.h * esc * H) / 100,
       };
     });
-  const x0 = Math.min(...partes.map((p) => p.x));
-  const y0 = Math.min(...partes.map((p) => p.y));
+  const { x0, y0 } = extremos(partes);
   for (const p of partes) {
     p.x -= x0;
     p.y -= y0;
@@ -280,8 +278,6 @@ interface Grupo {
   base: number;
   /** Caja de la imagen principal, relativa al grupo. */
   main: Caja;
-  /** Viene del acomodo de su ficha: ya trae amplificador, mesa y tomas donde los quiso. */
-  deAcomodo?: boolean;
 }
 
 type Lado = 'izq' | 'der' | 'centro';
@@ -297,6 +293,12 @@ export function cajaNombre(texto: string, W: number): { w: number; h: number } {
   return { w: ((Math.min(n, LETRAS_RENGLON) * 0.75 + 2) * W) / 100, h: (0.02 + (Math.ceil(n / LETRAS_RENGLON) - 1) * 0.0165) * W };
 }
 
+/** El nombre va centrado bajo su imagen; solo se recarga a un lado si centrado se saldría del plano. `x` y `w` en % del lienzo. */
+export function ladoNombre(etiqueta: string, x: number, w: number, W: number): string {
+  const medio = (cajaNombre(etiqueta, W).w / W) * 50;
+  return x + w / 2 + medio > 100 ? ' a-la-der' : x + w / 2 - medio < 0 ? ' a-la-izq' : '';
+}
+
 /** Lo que ocupa cada imagen ya puesta, y su nombre debajo, en metros dentro del escenario (D-140). */
 export function cajasPuestas(min: Ministerio, ev: Evento): { el: ElementoPlot; img: Caja; nombre: Caja | null }[] {
   const esc = escenarioPlot(min, ev);
@@ -308,9 +310,10 @@ export function cajasPuestas(min: Ministerio, ev: Evento): { el: ElementoPlot; i
     .filter((e) => e.tipo !== 'texto')
     .map((el) => {
       const s = specEl(el, W, H);
+      // El nombre se dibuja bajo la imagen sin girar; lo que ocupa la imagen sí cuenta el giro.
       const img = { x: ((el.x - L) / 100) * W, y: ((el.y - T) / 100) * H, w: (s.w * W) / 100, h: (s.h * H) / 100 };
       const n = cajaNombre(el.etiqueta, W);
-      return { el, img, nombre: n.w ? { x: img.x + img.w / 2 - n.w / 2, y: img.y + img.h, ...n } : null };
+      return { el, img: girada(img, el.rot), nombre: n.w ? { x: img.x + img.w / 2 - n.w / 2, y: img.y + img.h, ...n } : null };
     });
 }
 
@@ -321,6 +324,19 @@ export function encimados(min: Ministerio, ev: Evento): string[] {
   for (let a = 0; a < cajas.length; a++)
     for (let b = a + 1; b < cajas.length; b++) if (cajas[a].el !== cajas[b].el && seEnciman(cajas[a].c, cajas[b].c, -0.03)) out.push(`${cajas[a].que} × ${cajas[b].que}`);
   return out;
+}
+
+/** Lo que de verdad ocupa una imagen girada: la caja que la envuelve, con el mismo centro. Sin giro, la misma caja. */
+function girada(c: Caja, rot?: number): Caja {
+  const a = ((rot ?? 0) * Math.PI) / 180;
+  const w = c.w * Math.abs(Math.cos(a)) + c.h * Math.abs(Math.sin(a));
+  const h = c.w * Math.abs(Math.sin(a)) + c.h * Math.abs(Math.cos(a));
+  return { x: c.x + (c.w - w) / 2, y: c.y + (c.h - h) / 2, w, h };
+}
+/** De dónde a dónde llega un grupo de imágenes, contando lo girado como de verdad queda. */
+function extremos(partes: (Caja & { rot?: number })[]): { x0: number; y0: number; x1: number; y1: number } {
+  const cs = partes.map((p) => girada(p, p.rot));
+  return { x0: Math.min(...cs.map((c) => c.x)), y0: Math.min(...cs.map((c) => c.y)), x1: Math.max(...cs.map((c) => c.x + c.w)), y1: Math.max(...cs.map((c) => c.y + c.h)) };
 }
 
 const seEnciman = (a: Caja, b: Caja, aire = 0.04) => a.x < b.x + b.w + aire && b.x < a.x + a.w + aire && a.y < b.y + b.h + aire && b.y < a.y + a.h + aire;
@@ -347,7 +363,6 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     const sp = specDe(tipo, undefined, W, H);
     return { w: (sp.w * W) / 100, h: (sp.h * H) / 100 };
   };
-  const mic = m('mic');
   const mon = m('monitor');
   const ETQ = cajaNombre('x', W).h; // alto de un nombre de un renglón
 
@@ -358,7 +373,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     const ac = ev.id.startsWith('ficha_') ? null : partesDeAcomodo(integrante, pf.forma);
     if (ac) {
       const mainA = ac.find((p) => p.k === 'main') ?? ac[0];
-      const baseA = Math.max(...ac.map((p) => p.y + p.h));
+      const baseA = extremos(ac).y1;
       // Cada imagen con nombre aparta el lugar de su nombre, para que nada lo tape (D-140).
       const partesA: Parte[] = [
         ...ac,
@@ -375,49 +390,63 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
         if (pf.zona === 'bateria') partesA.push({ k: 'mon', tipo: 'monitor', x: mainA.x - mon.w - 0.1, y: baseA - mon.h, w: mon.w, h: mon.h });
         else partesA.push({ k: 'mon', tipo: 'monitor', x: mainA.x + mainA.w / 2 - mon.w / 2, y: baseA + nombreA, w: mon.w, h: mon.h });
       }
-      const x0 = Math.min(...partesA.map((p) => p.x));
+      const { x0 } = extremos(partesA);
       for (const p of partesA) p.x -= x0;
-      const mainX = partesA.find((p) => p === mainA)!.x;
-      return {
-        integrante,
-        pf,
-        partes: partesA,
-        w: Math.max(...partesA.map((p) => p.x + p.w)),
-        h: Math.max(...partesA.map((p) => p.y + p.h)),
-        base: baseA,
-        main: { x: mainX, y: mainA.y, w: mainA.w, h: mainA.h },
-        deAcomodo: true,
-      };
+      const { x1, y1 } = extremos(partesA);
+      return { integrante, pf, partes: partesA, w: x1, h: y1, base: baseA, main: { x: mainA.x, y: mainA.y, w: mainA.w, h: mainA.h } };
     }
+    // Su puesto: todo lo suyo va junto y siempre en el mismo lugar. Se arma con el centro del escenario a la derecha
+    // (y = 0 es la línea donde se apoyan sus cosas) y al final se voltea para quien va del lado derecho.
     const pm = m(pf.principal);
-    const base = Math.max(pm.h, pf.canta ? mic.h : 0);
-    const partes: Parte[] = [];
-    // El micrófono va al lado que mira al centro del escenario.
-    const micIzq = pf.canta && lado === 'der';
-    const xMain = micIzq ? mic.w + 0.04 : 0;
     const rot = pf.zona === 'teclados' ? (lado === 'der' ? 14 : -14) : undefined;
-    partes.push({ k: 'main', tipo: pf.principal, x: xMain, y: base - pm.h, w: pm.w, h: pm.h, etiqueta: integrante.nombre, rot });
-    if (pf.canta) partes.push({ k: 'mic', tipo: 'mic', x: micIzq ? 0 : pm.w + 0.04, y: base - mic.h, w: mic.w, h: mic.h });
+    // Un teclado girado ocupa más que su caja: se aparta lo que sobresale, para que ni su nombre ni lo de junto lo toquen.
+    const giro = rot ? (14 * Math.PI) / 180 : 0;
+    const dw = Math.max(0, (pm.w * Math.cos(giro) + pm.h * Math.sin(giro) - pm.w) / 2);
+    const dh = Math.max(0, (pm.w * Math.sin(giro) + pm.h * Math.cos(giro) - pm.h) / 2);
+    const partes: Parte[] = [{ k: 'main', tipo: pf.principal, x: 0, y: -pm.h, w: pm.w, h: pm.h, etiqueta: integrante.nombre, rot }];
+    let dentro = pm.w + dw; // hasta dónde llega lo suyo del lado que mira al centro
+    let fuera = -dw; // y del lado de la orilla
+    /** Agrega una imagen a un lado, a `hueco` m de lo que ya hay. */
+    const alLado = (k: string, tipo: string, haciaDentro: boolean, hueco: number, y: (h: number) => number) => {
+      const c = m(tipo);
+      partes.push({ k, tipo, x: haciaDentro ? dentro + hueco : fuera - hueco - c.w, y: y(c.h), ...c });
+      if (haciaDentro) dentro += hueco + c.w;
+      else fuera -= hueco + c.w;
+    };
+    const enLaBase = (h: number) => -h;
+    // El micrófono va al lado que mira al centro del escenario.
+    if (pf.canta) alLado('mic', 'mic', true, 0.04, enLaBase);
     const nombre = cajaNombre(integrante.nombre, W);
     const wn = Math.max(pm.w, nombre.w);
-    partes.push({ k: 'nombre', tipo: '', x: xMain + pm.w / 2 - wn / 2, y: base, w: wn, h: nombre.h });
-    if (pf.piso) {
-      // El monitor de la batería va a un lado del kit; el de los demás, frente a ellos.
-      if (pf.zona === 'bateria') partes.push({ k: 'mon', tipo: 'monitor', x: xMain - mon.w - 0.1, y: base - mon.h, w: mon.w, h: mon.h });
-      else partes.push({ k: 'mon', tipo: 'monitor', x: xMain + pm.w / 2 - mon.w / 2, y: base + nombre.h, w: mon.w, h: mon.h });
+    partes.push({ k: 'nombre', tipo: '', x: pm.w / 2 - wn / 2, y: 0, w: wn, h: nombre.h });
+    // El monitor de la batería va a un lado del kit; el de los demás, frente a ellos.
+    if (pf.piso && pf.zona === 'bateria') alLado('mon', 'monitor', false, 0.1, enLaBase);
+    else if (pf.piso) partes.push({ k: 'mon', tipo: 'monitor', x: pm.w / 2 - mon.w / 2, y: dh + nombre.h, w: mon.w, h: mon.h });
+    if (pf.zona === 'frente' || pf.zona === 'electricas') {
+      // Al frente y en los flancos, detrás de la persona: la toma y el amplificador, centrados con ella. La mesa, a un costado.
+      const detras = [...(pf.toma ? ['toma'] : []), ...(pf.amp ? ['amplificador'] : [])].map((tipo) => ({ tipo, ...m(tipo) }));
+      let x = pm.w / 2 - (detras.reduce((t, c) => t + c.w, 0) + 0.1 * (detras.length - 1)) / 2;
+      for (const c of detras) {
+        partes.push({ k: c.tipo === 'toma' ? 'toma' : 'amp', tipo: c.tipo, x, y: -pm.h - 0.15 - c.h, w: c.w, h: c.h });
+        x += c.w + 0.1;
+      }
+      if (pf.laptop) alLado('laptop', 'mesa_laptop', false, 0.15, enLaBase);
+    } else {
+      // Atrás, en línea junto a la pared del fondo: el amplificador y la toma hacia el centro; la mesa, hacia la orilla.
+      const alFondo = () => -pm.h - dh;
+      if (pf.amp) alLado('amp', 'amplificador', true, 0.15, alFondo);
+      if (pf.toma) alLado('toma', 'toma', true, 0.1, alFondo);
+      if (pf.laptop) alLado('laptop', 'mesa_laptop', false, 0.15, alFondo);
     }
-    const x0 = Math.min(...partes.map((p) => p.x));
-    for (const p of partes) p.x -= x0;
+    if (lado === 'der') for (const p of partes) p.x = -p.x - p.w;
+    const { x0, y0 } = extremos(partes);
+    for (const p of partes) {
+      p.x -= x0;
+      p.y -= y0;
+    }
     const mainP = partes[0];
-    return {
-      integrante,
-      pf,
-      partes,
-      w: Math.max(...partes.map((p) => p.x + p.w)),
-      h: Math.max(...partes.map((p) => p.y + p.h)),
-      base,
-      main: { x: mainP.x, y: mainP.y, w: mainP.w, h: mainP.h },
-    };
+    const { x1, y1 } = extremos(partes);
+    return { integrante, pf, partes, w: x1, h: y1, base: -y0, main: { x: mainP.x, y: mainP.y, w: mainP.w, h: mainP.h } };
   };
 
   const piezas: Pieza[] = [];
@@ -437,7 +466,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
       // El nombre de una pieza fija es el mismo que el de su grupo ("persona:nombre"), para que no se esquive a sí mismo.
       ...(nombre ? [{ ...nombre, fijo: true, clave: el.clave?.replace(/:([^:]+)$/, (_, k) => (k === 'main' ? ':nombre' : `:nombre_${k}`)) }] : []),
     ]);
-  const cajasDe = (partes: Parte[], x: number, y: number): (Caja & { k: string })[] => partes.map((p) => ({ x: x + p.x, y: y + p.y, w: p.w, h: p.h, k: p.k }));
+  const cajasDe = (partes: Parte[], x: number, y: number): (Caja & { k: string })[] => partes.map((p) => ({ ...girada({ x: x + p.x, y: y + p.y, w: p.w, h: p.h }, p.rot), k: p.k }));
   /** ¿Esa caja fija es la misma pieza que se está colocando? (la misma clave "persona:pieza"). */
   const esLaMisma = (o: { clave?: string; fijo?: boolean }, c: { k: string }, dueno?: string) => !!o.fijo && !!dueno && o.clave === `${dueno}:${c.k}`;
   const cabe = (cajas: (Caja & { k: string })[], dueno?: string) =>
@@ -454,8 +483,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
       for (let b = a + 1; b < dirs.length; b++)
         for (let n = 1; n <= 12; n++) for (let k = 1; k <= 12; k++) candidatos.push([(dirs[a][0] * n + dirs[b][0] * k) * PASO, (dirs[a][1] * n + dirs[b][1] * k) * PASO]);
     candidatos.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - (Math.abs(q[0]) + Math.abs(q[1])));
-    const wG = Math.max(...partes.map((p) => p.x + p.w));
-    const hG = Math.max(...partes.map((p) => p.y + p.h));
+    const { x1: wG, y1: hG } = extremos(partes);
     let fx = Math.max(0, Math.min(ancho - wG, x));
     let fy = Math.max(0, Math.min(fondo - hG, y));
     let hallado = false;
@@ -499,13 +527,17 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
       if (p.tipo) {
         const sp0 = specDe(p.tipo, p.imagen, W, H);
         const sp = { w: sp0.w * (p.escala ?? 1), h: sp0.h * (p.escala ?? 1) };
+        // Nada sale del lienzo, medido como de verdad queda: girada, una imagen asoma más (o menos) que su caja sin girar (D-114).
+        const real = girada({ x: 0, y: 0, w: (sp.w * W) / 100, h: (sp.h * H) / 100 }, p.rot);
+        const ex = (-real.x / W) * 100; // % que la imagen girada sobresale de su caja a cada lado (negativo si se mete)
+        const ey = (-real.y / H) * 100;
         piezas.push({
           clave: `${integrante.id}:${p.k}`,
           tipo: p.tipo,
           etiqueta: p.etiqueta ?? '',
           integranteId: integrante.id,
-          x: clamp(L + ((fx + p.x) / W) * 100, 0, 100 - sp.w),
-          y: clamp(T + ((fy + p.y) / H) * 100, 0, 92 - sp.h),
+          x: clamp(L + ((fx + p.x) / W) * 100, ex, 100 - sp.w - ex),
+          y: clamp(T + ((fy + p.y) / H) * 100, ey, 92 - sp.h - ey),
           rot: p.rot,
           imagen: p.imagen,
           voltear: p.voltear,
@@ -515,17 +547,12 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
       }
     return { x: fx, y: fy };
   };
-  const suelto = (integrante: Integrante, k: string, tipo: string, x: number, y: number, dirs: [number, number][]) => colocar(integrante, [{ k, tipo, x: 0, y: 0, ...m(tipo) }], x, y, dirs);
 
   const IZQ: [number, number] = [-1, 0];
   const DER: [number, number] = [1, 0];
   const FONDO: [number, number] = [0, -1];
   const FRENTE: [number, number] = [0, 1];
-  const lugares = new Map<string, { g: Grupo; x: number; y: number; lado: Lado }>();
-  const poner = (g: Grupo, x: number, y: number, lado: Lado, dirs: [number, number][]) => {
-    const en = colocar(g.integrante, g.partes, x, y, dirs);
-    lugares.set(g.integrante.id, { g, ...en, lado });
-  };
+  const poner = (g: Grupo, x: number, y: number, dirs: [number, number][]) => colocar(g.integrante, g.partes, x, y, dirs);
 
   // 1. Atrás a la izquierda: la batería. Atrás a la derecha: la percusión.
   const ESQUINA = 0.3; // m entre la orilla del escenario y lo que va en las esquinas de atrás
@@ -533,13 +560,11 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   let atrasDer = ancho - ESQUINA; // y viniendo desde la derecha
   for (const { integrante, pf } of porZona('bateria')) {
     const g = armar(integrante, pf, 'izq');
-    poner(g, atrasIzq, MARGEN, 'izq', [DER, FRENTE]);
-    atrasIzq = lugares.get(integrante.id)!.x + g.w + 0.3;
+    atrasIzq = poner(g, atrasIzq, MARGEN, [DER, FRENTE]).x + g.w + 0.3;
   }
   for (const { integrante, pf } of porZona('percusion')) {
     const g = armar(integrante, pf, 'der');
-    poner(g, atrasDer - g.w, MARGEN, 'der', [IZQ, FRENTE]);
-    atrasDer = lugares.get(integrante.id)!.x - 0.3;
+    atrasDer = poner(g, atrasDer - g.w, MARGEN, [IZQ, FRENTE]).x - 0.3;
   }
 
   // 2. Al frente: quien dirige al centro y las demás voces a sus lados, juntas.
@@ -588,7 +613,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     let arriba = linea;
     for (const quien of f) {
       const g = grupoDe.get(quien)!;
-      poner(g, x, linea - g.base, 'centro', [FONDO, IZQ, DER]);
+      poner(g, x, linea - g.base, [FONDO, IZQ, DER]);
       arriba = Math.min(arriba, linea - g.base);
       x += g.w + hueco;
     }
@@ -600,45 +625,22 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   // 3. El bajo, atrás junto a la batería (la sección rítmica junta), hacia el centro.
   for (const { integrante, pf } of porZona('bajo')) {
     const g = armar(integrante, pf, 'izq');
-    poner(g, atrasIzq, MARGEN + 0.25, 'izq', [DER, FRENTE]);
-    atrasIzq = lugares.get(integrante.id)!.x + g.w + 0.3;
+    atrasIzq = poner(g, atrasIzq, MARGEN + 0.25, [DER, FRENTE]).x + g.w + 0.3;
   }
   // 4. Los teclados, atrás junto a la percusión, girados hacia el centro.
   for (const { integrante, pf } of porZona('teclados')) {
     const g = armar(integrante, pf, 'der');
-    poner(g, atrasDer - g.w, MARGEN + 0.1, 'der', [IZQ, FRENTE]);
-    atrasDer = lugares.get(integrante.id)!.x - 0.3;
+    atrasDer = poner(g, atrasDer - g.w, MARGEN + 0.1, [IZQ, FRENTE]).x - 0.3;
   }
   // 5. Las guitarras eléctricas, a los flancos y un poco atrás de las voces: una a la derecha, una a la izquierda…
   const carga = { izq: 0, der: 0 };
   for (const { lado, g } of electricas) {
     const x = lado === 'izq' ? MARGEN + carga.izq : ancho - MARGEN - carga.der - g.w;
-    poner(g, x, lineaFrente - 0.35 - g.base, lado, [FONDO, lado === 'izq' ? DER : IZQ]);
+    // Si su lugar está ocupado, primero un poco hacia el público: irse hacia atrás la dejaría detrás de la batería.
+    poner(g, x, lineaFrente - 0.35 - g.base, [FRENTE, FONDO, lado === 'izq' ? DER : IZQ]);
     carga[lado] += g.w + 0.3;
   }
 
-  // 6. Amplificadores: el de guitarra, detrás de quien lo usa; el del bajo, a su lado. Mesas de laptop y tomas, junto a su dueño.
-  for (const { g, x, y, lado } of lugares.values()) {
-    if (g.deAcomodo) continue;
-    const { integrante, pf } = g;
-    const afuera = lado === 'izq' ? IZQ : DER;
-    const adentro = lado === 'izq' ? DER : IZQ;
-    if (pf.amp) {
-      const a = m('amplificador');
-      if (pf.zona === 'bajo') suelto(integrante, 'amp', 'amplificador', x + g.w + 0.15, y, [DER, FRENTE, FONDO]);
-      else suelto(integrante, 'amp', 'amplificador', x + g.main.x + g.main.w / 2 - a.w / 2, Math.max(MARGEN, y + g.main.y - a.h - 0.15), [FONDO, afuera, adentro]);
-    }
-    if (pf.laptop) {
-      const mesa = m('mesa_laptop');
-      const xm = lado === 'izq' ? x - mesa.w - 0.15 : x + g.w + 0.15;
-      suelto(integrante, 'laptop', 'mesa_laptop', xm, y + g.main.y, [afuera, FONDO, adentro, FRENTE]);
-    }
-    if (pf.toma) {
-      const t = m('toma');
-      const xt = lado === 'izq' ? x + g.main.x - t.w - 0.05 : x + g.main.x + g.main.w + 0.05;
-      suelto(integrante, 'toma', 'toma', xt, y + g.main.y, [FONDO, afuera, adentro, FRENTE]);
-    }
-  }
   return piezas;
 }
 

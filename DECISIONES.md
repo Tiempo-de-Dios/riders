@@ -406,6 +406,35 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-147 · 2026-12-11 · Stage plot automático: lo girado se mide como queda y cada quien con lo suyo junto (en rama, sin publicar)
+- **Pedido (Memo):** "dame el reporte de que paso con la creacion de stageplots, y sigue desarrollando una forma proporcional y amena de que se creen automaticamente". Después, con su respaldo del 2026-12-11: "fijate como me creo el stage de el evento de charros".
+- **Qué pasaba en Charros (medido con su respaldo):**
+  - una mesa girada 90° de Chester quedaba fuera del escenario, ahí y en otros 6 eventos: lo girado se medía como si no estuviera girado;
+  - la batería de Manu, con su mesa y su atril atrás, ocupa 3.75 m de fondo contando su nombre, y el escenario mínimo tiene 4 m. No queda lugar para la fila del frente delante de ella: por eso Edgar acaba detrás de la batería y la fila se recarga a la derecha. Pasa en los 5 eventos donde Manu lleva batería acústica.
+- **Decisión (rama `plot-parejo`):**
+  - una imagen girada se mide por lo que de verdad ocupa: al buscar lugar, al revisar encimados, al topar con la orilla del lienzo y al medir el acomodo guardado (`girada` y `extremos` en `app/src/plotAuto.ts`);
+  - quien no ha guardado su acomodo: su toma, su amplificador y su mesa con laptop van siempre pegados a su instrumento, como parte de su grupo; ya no se colocan sueltos al final.
+    - atrás: en línea junto a la pared del fondo, amplificador y toma hacia el centro, mesa hacia la orilla;
+    - al frente y en los flancos: toma y amplificador detrás de la persona; la mesa, a un costado;
+  - las guitarras de los flancos, si su lugar está ocupado, primero se mueven hacia el público. Antes solo podían irse hacia atrás o hacia el centro;
+  - el nombre va centrado bajo su imagen; solo se recarga a un lado si centrado se saldría del plano (`ladoNombre`);
+  - `.gitignore` ignora todo `app/public/__prueba-*` (antes solo los `.json`);
+  - `app/scripts/hoja-plots.ts` saca de un respaldo la hoja con el plano de cada evento.
+- **Cambia:** D-113 y D-120 en cuanto a cómo se mide el acomodo guardado para el escenario mínimo: ahora cuenta el giro.
+  - Con los datos de hoy, ancho × fondo queda igual en los eventos de los dos respaldos.
+  - Según el revisor: los m² cambian en 8 eventos (Charros 48.9 → 48.3; Hermosillo 42.3 → 41.3; Rise Up 41 → 41.3), y con una persona más o menos el ancho puede cambiar 1 m (15 de 387 combinaciones; ej. Hermosillo más Caro: 12 × 4 → 11 × 4).
+- **Deducido, a revisar por Memo:** dónde va cada cosa junto al instrumento y sus distancias (0.15 m del instrumento, 0.1 m entre toma y amplificador).
+- **No se hizo, porque cambia una regla de Memo:**
+  - separar parejo a los del frente: cambia D-076 (juntos, de 25 a 70 cm entre cada quien). Se probó y se quitó;
+  - dar más fondo al escenario mínimo: cambia D-070. Es la causa de que Charros salga amontonado. Ejemplo con 11 × 5.5 m en `proyectos/riders-muestras/plots-auto/1-charros.png`. **Decisión de Memo pendiente.**
+- Probado: 143 pruebas, 4 nuevas (las 4 fallan con el código publicado). Pasó por `revisor-decisiones`.
+  - Respaldo del 2026-12-11, 13 eventos: nada queda fuera del escenario (antes, una pieza en 7 eventos) y nada se encima entre personas distintas. Lo movido a mano en Ameca queda idéntico.
+  - Respaldo del 2026-11-27, 12 eventos armados desde cero: sin encimados.
+  - En `prueba.localhost`, Charros abre sin errores, con sus 34 piezas.
+  - En Charros a 13 × 4 el cambio casi no se nota, y "Guitarra acústica 2" queda más pegada a Ale (según el revisor, 13 cm; antes 52): la batería ahora se mide 12 cm más honda.
+  - No se probó: el PDF ni el celular. El movimiento de las guitarras hacia el público no tiene prueba propia.
+- **Pendiente:** no está publicado. Al publicar, cada evento se reacomoda al abrirlo (lo movido a mano no) y los riders emitidos pueden marcar "cambios desde la vN".
+
 ### D-146 · 2026-12-09 · El dominio es riders.tiempodedios.mx (con s)
 - **Pedido (Memo):** "me equivoqué, siempre fue riders".
 - **Decisión:**

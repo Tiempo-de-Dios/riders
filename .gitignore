@@ -8,5 +8,5 @@ app/.env.local
 !app/.env.example
 # Tus datos reales: respaldos y copias de prueba
 respaldos/
-app/public/__prueba-*.json
+app/public/__prueba-*
 .DS_Store

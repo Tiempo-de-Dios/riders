@@ -3,7 +3,7 @@ import { quienesVan } from './calc';
 import { normalizar, textoBusqueda } from './bibliotecaNombres';
 import type { ElementoPlot, Evento, Ministerio } from './model';
 import { uid } from './model';
-import { dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, plotAutomatico, sincronizarPlot } from './plotAuto';
+import { dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, ladoNombre, plotAutomatico, sincronizarPlot } from './plotAuto';
 import { BIB, CATEGORIAS_BIB, ESENCIALES, IconoPlot, nombreDe, specDe, specEl, subcategoriaDe, subcategorias, TIPOS_ESENCIALES, urlImagen } from './plotIconos';
 import { Desplegable, Field, Ico, useApp } from './ui';
 
@@ -121,7 +121,7 @@ export function PlotView({
                   <span className="plot-etiqueta editando">{entrada}</span>
                 ) : (
                   el.etiqueta && (
-                    <span className={'plot-etiqueta' + (el.x + s.w > 88 ? ' a-la-der' : el.x < 12 ? ' a-la-izq' : '')} style={estiloEtiqueta}>
+                    <span className={'plot-etiqueta' + ladoNombre(el.etiqueta, el.x, s.w, W)} style={estiloEtiqueta}>
                       {el.etiqueta}
                     </span>
                   )

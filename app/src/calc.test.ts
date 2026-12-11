@@ -1789,3 +1789,75 @@ describe('D-135: lo guardado que no abre no se borra', () => {
     expect(JSON.stringify(cargar(KEY).data)).toBe(guardado);
   });
 });
+
+describe('Plano parejo: cada quien con lo suyo junto (D-147)', () => {
+  /** Metros libres entre dos cajas (0 si se tocan). */
+  const separacion = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
+    Math.hypot(Math.max(0, a.x - (b.x + b.w), b.x - (a.x + a.w)), Math.max(0, a.y - (b.y + b.h), b.y - (a.y + a.h)));
+
+  it('la toma, el amplificador y la mesa de cada quien quedan pegados a lo suyo, no sueltos por el escenario', async () => {
+    const { cajasPuestas } = await import('./plotAuto');
+    let revisadas = 0;
+    for (const mn of ejemplos('es'))
+      for (const e0 of mn.eventos) {
+        const e: Evento = { ...e0, plot: [] };
+        sincronizarPlot(mn, e, true);
+        const cajas = cajasPuestas(mn, e);
+        for (const c of cajas.filter(({ el }) => /:(toma|amp|laptop)$/.test(el.clave ?? ''))) {
+          const suyas = cajas.filter((o) => o !== c && o.el.integranteId === c.el.integranteId);
+          expect(Math.min(...suyas.map((o) => separacion(c.img, o.img))), `${mn.nombre} · ${e.nombre} · ${c.el.clave}`).toBeLessThanOrEqual(0.25);
+          revisadas++;
+        }
+      }
+    expect(revisadas).toBeGreaterThan(3);
+  });
+
+  it('una mesa girada en el acomodo de alguien no se sale del escenario (lo girado se mide como de verdad queda)', async () => {
+    const { eventoDeFicha } = await import('./personas');
+    const { claveForma } = await import('./plotAuto');
+    const { specEl } = await import('./plotIconos');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const clave = claveForma(bat, e.participaciones.find((p) => p.integranteId === bat.id)!);
+    const f = eventoDeFicha(m, bat, clave);
+    // Como Chester en Charros: una mesa de pie (girada 90°) cuya orilla de arriba es lo más alto de su acomodo.
+    const kit = f.e.plot.find((x) => x.clave?.endsWith(':main'))!;
+    f.e.plot.push({ id: 'mesa', tipo: 'mesa_laptop', x: kit.x + 30, y: kit.y, rot: 90, etiqueta: '' });
+    bat.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+    sincronizarPlot(m, e, true);
+    const { W, H } = dimsPlot(m, e);
+    const esc = escenarioPlot(m, e)!;
+    const T = Math.max(0, 92 - (esc.fondo / H) * 100);
+    const mesa = e.plot.find((x) => x.clave === `${bat.id}:ac_mesa`)!;
+    const s = specEl(mesa, W, H);
+    // Girada 90°, de alto ocupa lo que mide de ancho.
+    const centroY = ((mesa.y - T) / 100) * H + (s.h * H) / 200;
+    expect(centroY - (s.w * W) / 200).toBeGreaterThanOrEqual(-0.01);
+  });
+
+  it('el escenario mínimo mide lo girado como de verdad queda (cambia D-113 y D-120)', async () => {
+    const { eventoDeFicha } = await import('./personas');
+    const { claveForma } = await import('./plotAuto');
+    const m2Con = (rot: number) => {
+      const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+      const e = m.eventos[0];
+      const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+      const clave = claveForma(bat, e.participaciones.find((p) => p.integranteId === bat.id)!);
+      const f = eventoDeFicha(m, bat, clave);
+      const kit = f.e.plot.find((x) => x.clave?.endsWith(':main'))!;
+      // Una mesa grande a la derecha de la batería: acostada ensancha el acomodo; de pie lo hace más hondo.
+      f.e.plot.push({ id: 'mesa', tipo: 'mesa_laptop', x: kit.x + 50, y: kit.y, rot, escala: 2, etiqueta: '' });
+      bat.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+      return escenarioMinimo(m, e)!.detalle.find((d) => d.nombre === bat.nombre)!.m2;
+    };
+    expect(m2Con(90)).toBeGreaterThan(m2Con(0) + 1);
+  });
+
+  it('el nombre va centrado bajo su imagen, y solo se recarga si centrado se saldría del plano', async () => {
+    const { ladoNombre } = await import('./plotAuto');
+    expect(ladoNombre('Manu', 2, 19, 10)).toBe('');
+    expect(ladoNombre('Guitarra acústica 2', 0, 3, 10)).toBe(' a-la-izq');
+    expect(ladoNombre('Guitarra acústica 2', 97, 3, 10)).toBe(' a-la-der');
+  });
+});

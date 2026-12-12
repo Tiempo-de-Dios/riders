@@ -444,6 +444,36 @@ describe('Plano a escala y sin encimados (D-140)', () => {
     const lugar = (min: typeof viejo.m) => min.eventos[0].plot.filter((x) => x.id === 'ped').map((x) => [x.x, x.y, x.escala]);
     expect(lugar(viejo.m)).toEqual(lugar(directo));
   });
+  it('restaurar un respaldo de antes de D-140 con una versión emitida: lo emitido se ve como salió y lo vivo queda a tamaño real', async () => {
+    const { leerRespaldo, migrar } = await import('./store');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    sincronizarPlot(m, e, true);
+    e.plot.push({ id: 'banco', tipo: 'stool_1', etiqueta: '', x: 30, y: 30 });
+    e.versiones = [{ numero: 1, fecha: '2026-01-01', idioma: 'es', evento: structuredClone(e) }];
+    const dims = dimsPlot(m, e);
+    // El respaldo no trae marcas de migración: es de antes de D-140.
+    const archivo = new File([JSON.stringify({ version: 1, ministerios: [m], idioma: 'es', modo: 'pro' })], 'respaldo-viejo.json');
+    const d = (await leerRespaldo(archivo))!;
+    expect(d.migraciones).toEqual(expect.arrayContaining(['d140-tamanos', 'd141-medidas', 'd142-real', 'd143-piso', 'd144-antena']));
+    const ev = d.ministerios[0].eventos[0];
+    // Cómo se veía: el dibujo de antes de D-140 (sin el margen vacío que traía la imagen), con su tamaño y su centro.
+    const visto = [{ id: 'banco', tipo: 'stool_1', etiqueta: '', x: 30, y: 30 }];
+    conservarVista(visto, dims);
+    // Lo emitido (D-075) se queda así: ni D-142 (tamaño real) ni D-143/D-144 lo tocan después.
+    const emitido = ev.versiones![0].evento.plot.find((x) => x.id === 'banco')!;
+    expect([emitido.x, emitido.y, emitido.escala]).toEqual([visto[0].x, visto[0].y, (visto[0] as { escala?: number }).escala]);
+    expect(emitido.escala).toBeDefined();
+    // Lo vivo, a tamaño real (D-142), con el centro del dibujo donde se veía.
+    const vivo = ev.plot.find((x) => x.id === 'banco')!;
+    const [s0, s1] = [specEl(visto[0], dims.W, dims.H), specDe('stool_1', undefined, dims.W, dims.H)];
+    expect(vivo.escala).toBeUndefined();
+    expect(vivo.x + s1.w / 2).toBeCloseTo(visto[0].x + s0.w / 2, 0);
+    expect(vivo.y + s1.h / 2).toBeCloseTo(visto[0].y + s0.h / 2, 0);
+    // Abrirlo otra vez no mueve nada.
+    const otra = JSON.stringify(d);
+    expect(JSON.stringify(migrar(d))).toBe(otra);
+  });
   it('la antena en pedestal también va a medida de piso (D-144), sin volver a recorrer los pedestales', async () => {
     const { migrar } = await import('./store');
     const [ANT, PED] = ['paddle_antenna_1', 'microphone_straight_tripod_stand_58'];

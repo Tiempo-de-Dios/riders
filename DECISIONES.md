@@ -406,6 +406,14 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-152 · 2026-12-12 · Prueba de restaurar un respaldo de antes de D-140 con versiones emitidas
+- **Pedido (Memo):** el brief "Paso 1" de la auditoría (Asistente, zona horaria, multi-ministerio, modo nube, rendimiento, Escape, pruebas).
+- **Decisión:**
+  - el brief repite lo que ya resolvieron D-149, D-150 y D-151; se revisó punto por punto en el código y todo está: el paso del Asistente por nombre, el aviso del talkback, `hoyLocal`, el link de la ficha en todos los ministerios, "Empezar sin subir estos datos", el aviso al no poder cambiar el nombre, la entrada sin contraseña falsa, "Mandando…" / reenviar / corregir el correo, el rider oculto que solo se arma al imprimir, Escape en el menú ⋮, el Asistente y "Pedir su ficha", confirmar "Quitar" en el equipo técnico, las tablas del documento dentro de su recuadro y el toque cancelado y el teclado en el escenario;
+  - lo único que faltaba era la prueba que D-148 dejó anotada: restaurar un respaldo de antes de D-140 que trae una versión emitida. Ahora pasa por el mismo camino que el botón de restaurar (`leerRespaldo`) y comprueba que lo emitido se ve como salió (D-075), que lo vivo queda a tamaño real (D-142) con su centro donde se veía, y que abrirlo otra vez no mueve nada;
+  - no encontró ningún error. La app no cambia.
+- Probado: 153 pruebas, 1 nueva. Para saber que la prueba sirve, se quitó a propósito la migración de lo emitido y la prueba falló; luego se regresó el código. No se probó en el navegador porque no hay nada nuevo que ver.
+
 ### D-151 · 2026-12-12 · Entrar sin contraseña falsa, enlace mágico más claro y "Pedir su ficha" como vista previa
 - **Pedido (Memo):** el brief "Limpieza del flujo de entrada y Pedir su ficha", y "te apruebo los commits para que lo ejecutes todo".
 - **Decisión:**

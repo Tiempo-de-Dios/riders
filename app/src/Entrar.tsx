@@ -10,7 +10,6 @@ export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => v
   const t = useMemo(() => makeT(lang), [lang]);
   const [correo, setCorreo] = useState('');
   const [nombre, setNombre] = useState('');
-  const [clave, setClave] = useState('');
   const [traer, setTraer] = useState(true);
   const [error, setError] = useState('');
   const existentes = usuarios();
@@ -20,7 +19,6 @@ export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => v
   const enviar = () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) return setError(t('entrarCorreoMal'));
     if (nuevo && !nombre.trim()) return setError(t('entrarFaltaNombre'));
-    setClave('');
     onEntrar(entrar(correo, nombre, traer && sinDueno));
   };
   return (
@@ -60,11 +58,8 @@ export function Entrar({ onEntrar, alUsarCuenta }: { onEntrar: (u: Usuario) => v
               <span className="hint">{t('entrarNuevo')}</span>
             </div>
           )}
-          <div className="field">
-            <label htmlFor="en-clave">{t('entrarClave')}</label>
-            <input id="en-clave" type="password" autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} />
-          </div>
-          <p className="aviso small">{t('entrarMaqueta')}</p>
+          {/* Sin contraseña (D-151): no se revisaba ni se guardaba, y parecía que protegía algo. */}
+          <p className="hint">{t('entrarMaqueta')}</p>
           {sinDueno && (!conocido || !existentes.length) && (
             <label className="check">
               <input type="checkbox" checked={traer} onChange={(e) => setTraer(e.target.checked)} />

@@ -472,8 +472,12 @@ export function PedirFicha({ integrante, onClose, onAbrir }: { integrante: Integ
   return (
     <div className="modal-fondo" role="dialog" aria-modal="true" aria-label={t('fxPedir')} onClick={onClose}>
       <div className="modal stack-sm" onClick={(e) => e.stopPropagation()}>
-        <span className="label">{t('fxPedir')}</span>
+        <span className="label">
+          {t('fxPedir')} · {t('fxVistaPrevia')}
+        </span>
         <h2>{t('fxPedirTitulo', { n: nombre })}</h2>
+        {/* Primero el aviso (D-151): el link todavía no abre en el teléfono de nadie más. */}
+        <p className="aviso small">{t('fxMaqueta', { n: nombre })}</p>
         <p className="muted">{t('fxPedirTxt')}</p>
         <div className="row">
           <input readOnly value={link} aria-label="Link" onFocus={(e) => e.target.select()} />
@@ -488,7 +492,6 @@ export function PedirFicha({ integrante, onClose, onAbrir }: { integrante: Integ
             {copiado ? t('fxCopiado') : t('fxCopiar')}
           </button>
         </div>
-        <p className="aviso small">{t('fxMaqueta')}</p>
         <div className="row flexwrap">
           <button type="button" className="btn" onClick={onAbrir}>
             {t('fxAbrirComo', { n: nombre })}

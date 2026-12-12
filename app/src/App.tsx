@@ -131,6 +131,7 @@ function AppServidor({ cuenta, alSinCuenta }: { cuenta: CuentaNube; alSinCuenta:
   const st = useStoreServidor(cuenta.id, (n) => window.confirm(t('nubeReconfirmar', { n: String(n) })));
   const [subiendo, setSubiendo] = useState(false);
   const [msgSubida, setMsgSubida] = useState('');
+  const [sinSubir, setSinSubir] = useState(false);
   const salirDeLaCuenta = async () => {
     await salirNube();
     location.reload();
@@ -146,7 +147,7 @@ function AppServidor({ cuenta, alSinCuenta }: { cuenta: CuentaNube; alSinCuenta:
       </div>
     );
   // Nunca parece que se perdieron los datos: si el servidor está vacío y este navegador tiene datos, se dice.
-  const locales = st.data.ministerios.length ? [] : buscarDatosLocales();
+  const locales = st.data.ministerios.length || sinSubir ? [] : buscarDatosLocales();
   if (locales.length)
     return (
       <div className="wrap contenido stack angosto">
@@ -179,6 +180,13 @@ function AppServidor({ cuenta, alSinCuenta }: { cuenta: CuentaNube; alSinCuenta:
           </div>
         ))}
         {msgSubida && <p className="aviso-version">{msgSubida}</p>}
+        {/* Empezar la cuenta vacía (D-151): lo de este navegador se queda ahí y se puede subir después desde Mi perfil. */}
+        <div className="stack-xs">
+          <button type="button" className="btn alinear-izq" disabled={subiendo} onClick={() => setSinSubir(true)}>
+            {t('nubeEmpezarSinSubir')}
+          </button>
+          <span className="hint">{t('nubeEmpezarSinSubirTxt')}</span>
+        </div>
         <button type="button" className="btn ghost alinear-izq" onClick={alSinCuenta}>
           {t('nubeSinCuenta')}
         </button>

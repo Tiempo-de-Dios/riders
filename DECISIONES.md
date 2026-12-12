@@ -406,6 +406,21 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-151 · 2026-12-12 · Entrar sin contraseña falsa, enlace mágico más claro y "Pedir su ficha" como vista previa
+- **Pedido (Memo):** el brief "Limpieza del flujo de entrada y Pedir su ficha", y "te apruebo los commits para que lo ejecutes todo".
+- **Decisión:**
+  - **Entrar sin cuenta en línea:** ya no hay campo de contraseña. No se revisaba ni se guardaba, y parecía que protegía algo. Debajo del correo dice "Sin contraseña por ahora: tus datos se guardan solo en este navegador";
+  - **Entrar con el link al correo (modo servidor):** mientras sale el link, el botón dice "Mandando…" y no se puede volver a picar. Ya enviado, hay "Reenviar el link" y "Corregir el correo";
+  - **Cuenta nueva con datos en este navegador (modo servidor):** además de "Subir al servidor" y "Usar sin cuenta", está "Empezar sin subir estos datos". La cuenta empieza vacía y lo del navegador se queda ahí; se puede subir después desde Mi perfil, como antes;
+  - **"Pedir su ficha":** dice "vista previa" arriba y empieza con el aviso: el link solo abre en esta computadora y en el teléfono de la persona todavía no funciona. Lo que hará el link va después, como "Así va a funcionar";
+  - **Tarjeta de cada músico en Integrantes:** "Editar" ahora dice "Editar todo" (toda la ficha a la vista), junto a "Asistente" (preguntas una por una, como las vería esa persona). Con mouse, cada botón lo explica al pasar encima.
+- **Cambia:** D-093 en cuanto a la contraseña: se quita el campo.
+- **No cambia** lo que se calcula, lo que se le pide al lugar ni cómo se guardan los datos.
+- Probado: 152 pruebas. En el navegador:
+  - en `prueba2.localhost` (almacenamiento vacío): la entrada solo pide el correo y muestra la línea nueva;
+  - en `prueba.localhost` con la copia de Kayrós, a 375 px: las 22 tarjetas dicen "Editar todo" y "Asistente" sin salirse de la pantalla; "Pedir su ficha" de Manu muestra "vista previa" y el aviso primero; Escape lo cierra; sin errores en la consola.
+- **No se probó en el navegador:** la entrada con link al correo ni la pantalla de cuenta nueva. Las dos solo existen en modo servidor, y aquí no hay Supabase para correrlo; quedan revisadas por tipos.
+
 ### D-150 · 2026-12-12 · El escenario en celular: barra de botones fija, medida sin encimarse y edición más ligera
 - **Pedido (Memo):** el brief "UX móvil del Stage Plot y fluidez al editar", y "te apruebo los commits para que lo ejecutes todo".
 - **Decisión:**

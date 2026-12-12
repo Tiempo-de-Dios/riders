@@ -180,10 +180,10 @@ export function Roster({ min, onAyuda }: { min: Ministerio; onAyuda?: () => void
                 </span>
                 {/* Su ficha se edita completa, o con el Asistente de preguntas (D-090). */}
                 <span className="row persona-resumen-acciones">
-                  <button type="button" className="btn ghost sm" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))}>
-                    {t('editar')}
+                  <button type="button" className="btn ghost sm" onClick={() => enSuLugar(i.id, () => setAbierta(i.id))} title={t('editarTodoTxt')}>
+                    {t('editarTodo')}
                   </button>
-                  <a className="btn ghost sm" href={`#/ficha/${i.id}`}>
+                  <a className="btn ghost sm" href={`#/ficha/${i.id}`} title={t('fxAsistenteTxt')}>
                     <Ico n="asistente" /> {t('aAbrir')}
                   </a>
                 </span>

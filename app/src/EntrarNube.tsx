@@ -12,6 +12,22 @@ export function EntrarNube({ alSinCuenta }: { alSinCuenta: () => void }) {
   const [correo, setCorreo] = useState('');
   const [enviado, setEnviado] = useState('');
   const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [reenviado, setReenviado] = useState(false);
+  // Un solo envío a la vez (D-151): el botón se apaga mientras sale el link.
+  const mandar = async (c: string) => {
+    setError('');
+    setEnviando(true);
+    try {
+      await entrarConCorreo(c);
+      return true;
+    } catch (err) {
+      setError((err as Error).message);
+      return false;
+    } finally {
+      setEnviando(false);
+    }
+  };
   return (
     <div className="primer-pagina pagina-entrar">
       <Hero
@@ -35,26 +51,32 @@ export function EntrarNube({ alSinCuenta }: { alSinCuenta: () => void }) {
           className="entrar card stack-sm"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (enviando) return;
             setError('');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) return setError(t('entrarCorreoMal'));
-            try {
-              await entrarConCorreo(correo);
-              setEnviado(correo.trim());
-            } catch (err) {
-              setError((err as Error).message);
-            }
+            if (await mandar(correo)) setEnviado(correo.trim());
           }}
         >
           {enviado ? (
-            <p className="aviso-version">{t('nubeRevisaCorreo', { c: enviado })}</p>
+            <>
+              <p className="aviso-version">{t(reenviado ? 'nubeReenviado' : 'nubeRevisaCorreo', { c: enviado })}</p>
+              <div className="row flexwrap">
+                <button type="button" className="btn ghost" disabled={enviando} onClick={async () => setReenviado(await mandar(enviado))}>
+                  {enviando ? t('nubeEnviando') : t('nubeReenviar')}
+                </button>
+                <button type="button" className="btn ghost" disabled={enviando} onClick={() => (setEnviado(''), setReenviado(false), setError(''))}>
+                  {t('nubeCorregir')}
+                </button>
+              </div>
+            </>
           ) : (
             <>
               <div className="field">
                 <label htmlFor="nb-correo">{t('entrarCorreo')}</label>
                 <input id="nb-correo" type="email" autoComplete="email" value={correo} onChange={(e) => (setCorreo(e.target.value), setError(''))} />
               </div>
-              <button type="submit" className="btn grande">
-                {t('nubeEntrarCorreo')}
+              <button type="submit" className="btn grande" disabled={enviando}>
+                {enviando ? t('nubeEnviando') : t('nubeEntrarCorreo')}
               </button>
               <button type="button" className="btn ghost" onClick={() => entrarConGoogle().catch((e: Error) => setError(e.message))}>
                 {t('nubeEntrarGoogle')}

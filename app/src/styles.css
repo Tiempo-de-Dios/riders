@@ -452,7 +452,8 @@ input[type='number'] { padding-right: 8px; }
 .plot-minimo { position: absolute; border: 1.5px solid var(--tenue); border-bottom: 0; border-radius: 4px 4px 0 0; background-color: var(--bg);
   background-image: linear-gradient(to right, color-mix(in srgb, var(--deep-sea) 16%, transparent) 1px, transparent 1px), linear-gradient(to top, color-mix(in srgb, var(--deep-sea) 16%, transparent) 1px, transparent 1px);
   background-position: left bottom; }
-.plot-minimo-titulo { position: absolute; left: 12px; font: 500 11px var(--mono); font-size: clamp(7px, 1.35cqw, 11px); letter-spacing: 0; color: var(--tenue); pointer-events: none; }
+.plot-minimo-titulo { grid-column: 1; justify-self: start; padding: 0 8px 0 12px; font: 500 11px/1.05 var(--mono); font-size: clamp(7px, 1.35cqw, 11px); letter-spacing: 0; color: var(--tenue); pointer-events: none; }
+.plot-publico-txt { grid-column: 2; }
 .plot-eje { position: absolute; pointer-events: none; }
 .plot-eje.v { left: 50%; top: 0; bottom: 0; border-left: 1px dashed color-mix(in srgb, var(--deep-sea) 55%, transparent); }
 .plot-eje.h { top: 50%; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--deep-sea) 55%, transparent); }
@@ -482,7 +483,8 @@ input[type='number'] { padding-right: 8px; }
 .plot-el.es-texto { justify-content: center; }
 .plot-texto { font: 700 12px var(--display); color: var(--fg); white-space: nowrap; padding: 1px 8px; border-radius: 8px; pointer-events: none; }
 .plot-el.sel { outline: 2px dashed var(--flame); outline-offset: 3px; border-radius: 8px; }
-.plot-publico { position: absolute; left: 0; right: 0; bottom: 0; height: 8%; border-top: 1px solid var(--tenue); display: flex; align-items: center; justify-content: center; font: 500 11px var(--mono); font-size: clamp(7px, 1.35cqw, 11px); letter-spacing: 0.14em; color: var(--tenue); background: var(--surface); border-radius: 0 0 14px 14px; }
+/* Tres columnas (D-150): la medida a la izquierda, PÚBLICO al centro; si la medida no cabe, se parte en dos renglones en vez de encimarse. */
+.plot-publico { position: absolute; left: 0; right: 0; bottom: 0; height: 8%; border-top: 1px solid var(--tenue); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; font: 500 11px var(--mono); font-size: clamp(7px, 1.35cqw, 11px); letter-spacing: 0.14em; color: var(--tenue); background: var(--surface); border-radius: 0 0 14px 14px; }
 .plot-controles { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 4px; border: 1px solid var(--linea); border-radius: 18px; box-shadow: var(--sombra); transform: translateY(calc(-100% - 8px)); }
 .plot-controles.abajo { transform: translateY(14px); }
 .ctl { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; border-radius: 50%; font-size: 14px; line-height: 1; color: var(--fg); }
@@ -490,6 +492,15 @@ input[type='number'] { padding-right: 8px; }
 .ctl.peligro { color: var(--flame); }
 .plot-mas { position: absolute; top: calc(100% + 6px); left: 0; width: 250px; border: 1px solid var(--linea); border-radius: 18px; padding: 12px; box-shadow: var(--sombra); cursor: default; }
 .plot-mas label.row { white-space: nowrap; }
+/* Del lado derecho, "más opciones" se abre hacia la izquierda para no salirse de la pantalla (D-150). */
+.plot-controles.a-la-der .plot-mas { left: auto; right: 0; }
+/* En celular o con el dedo (D-150): la barra de lo elegido va fija debajo del escenario, a lo ancho, con botones de 44 px. */
+.plot-controles.fija { position: relative; transform: none; flex-wrap: wrap; justify-content: center; gap: 4px; border-radius: 16px; }
+.plot-controles.fija .ctl { width: 44px; height: 44px; }
+.plot-controles.fija :is(.ctl.ctl-texto, .ctl-cuenta) { width: auto; min-height: 44px; }
+.plot-controles.fija .plot-mas { left: 0; right: 0; width: auto; }
+/* Al aparecer o quitarse la barra, el navegador movía la página para dejar fijo lo de abajo y el escenario brincaba (D-150). */
+html:has(.plot-editor) { overflow-anchor: none; }
 .opciones-img { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .opcion-img { border: 1px solid var(--linea); background: #fff; border-radius: 8px; padding: 4px; aspect-ratio: 1; }
 .opcion-img img { width: 100%; height: 100%; object-fit: contain; }

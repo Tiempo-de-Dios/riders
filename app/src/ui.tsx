@@ -18,6 +18,19 @@ export interface Ctx {
 export const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
 
+/** ¿Se cumple esta media query? Cambia sola al girar el celular o achicar la ventana. */
+export function useMedia(q: string) {
+  const [si, setSi] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const cambio = () => setSi(m.matches);
+    cambio();
+    m.addEventListener('change', cambio);
+    return () => m.removeEventListener('change', cambio);
+  }, [q]);
+  return si;
+}
+
 /**
  * Escape cierra lo que está abierto (una ventana o un menú); con `caja`, también un clic fuera de ella.
  * Si una lista o sugerencia de adentro ya usó el Escape (lo frena), no se cierra todo.

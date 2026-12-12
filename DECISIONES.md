@@ -406,6 +406,23 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-150 · 2026-12-12 · El escenario en celular: barra de botones fija, medida sin encimarse y edición más ligera
+- **Pedido (Memo):** el brief "UX móvil del Stage Plot y fluidez al editar", y "te apruebo los commits para que lo ejecutes todo".
+- **Decisión:**
+  - **Barra de lo elegido en celular** (pantalla de 900 px o menos, o con el dedo): ya no flota sobre el escenario. Va fija debajo de él, a lo ancho, con botones de 44 px que bajan de renglón si no caben. "Más opciones" se abre debajo de la barra, a lo ancho. Con mouse sigue junto a lo elegido (D-111);
+  - **"Más opciones" con mouse:** si lo elegido está del lado derecho, se abre hacia la izquierda para no salirse de la pantalla;
+  - **Al tocar una imagen, la página ya no brinca:** el navegador movía la página para dejar fijo lo de abajo cuando aparecía la barra. En la página del escenario ese ajuste está apagado;
+  - **Pie del escenario:** la medida ("Escenario mínimo: 13 × 5 m") va a la izquierda y PÚBLICO al centro, cada una en su lugar. Si la medida no cabe, se parte en dos renglones en vez de encimarse;
+  - **Editar es más ligero:** fuera de "Ver el rider", el rider completo ya no se vuelve a armar con cada tecla; se arma al imprimir. Sigue saliendo completo desde cualquier sección (D-090). Los dibujos del escenario se cargan desde antes para que el PDF no salga sin ellos.
+- **No cambia** lo que se calcula, lo que se le pide al lugar ni lo que sale en el PDF.
+- Probado: 152 pruebas; la ida y vuelta con la base de Management (3) pasa. En `prueba.localhost` con la copia de Kayrós (Revival Estadio Charros):
+  - a 375 px: tocar a Manu muestra la barra debajo del escenario, 12 botones de 44 px, nada sale de la pantalla y la página no se mueve al elegir ni al soltar; "más opciones" queda dentro de la pantalla;
+  - en escritorio: con una mesa del lado derecho, "más opciones" se abre hacia la izquierda y no se sale;
+  - la medida y PÚBLICO no se tocan en los 13 eventos, en el escenario y en el rider, a 375 px y en escritorio. También con escenarios del lugar de 6.5 × 12.5 m y 40.5 × 2.5 m;
+  - una tecla en "El día" tardaba 11 ms y ahora 4 a 5 ms (en una Mac; en un celular la diferencia es mayor).
+  - PDF real, sacado con el motor de impresión de Chrome a partir de una copia del respaldo del 27 de noviembre (Eleva tu Música — Mérida): desde "El día" y desde "Ver el rider", en carta y en A4, el rider completo, la Hoja 1 (anfitrión) y la Hoja 2 (técnica). Sale lo mismo desde las dos secciones: 9 hojas carta, o 8 en A4, con los 52 dibujos del escenario.
+- **No se probó:** el modo servidor. Aquí no hay Supabase para correr Riders contra la base; este cambio no toca el guardado. Tampoco se probó en un celular de verdad. Con un escenario muy plano y angosto en el celular (24 × 2.5 m), la franja de PÚBLICO mide 3 px y su texto se sale de ella; ya pasaba antes.
+
 ### D-149 · 2026-12-12 · Correcciones de la auditoría: fecha de hoy, Asistente, link de la ficha, Escape y tablas en celular
 - **Pedido (Memo):** el brief "Corrección de bugs críticos y detalles de seguridad UX", sin cambiar el diseño general.
 - **Decisión:**

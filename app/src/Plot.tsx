@@ -5,7 +5,7 @@ import type { ElementoPlot, Evento, Ministerio } from './model';
 import { uid } from './model';
 import { dimsPlot, escenarioChico, escenarioMinimo, escenarioPlot, ladoNombre, plotAutomatico, sincronizarPlot } from './plotAuto';
 import { BIB, CATEGORIAS_BIB, ESENCIALES, IconoPlot, nombreDe, specDe, specEl, subcategoriaDe, subcategorias, TIPOS_ESENCIALES, urlImagen } from './plotIconos';
-import { Desplegable, Field, Ico, useApp } from './ui';
+import { Desplegable, Field, Ico, useApp, useMedia } from './ui';
 
 const num = (x: number, lang: string) => x.toLocaleString(lang === 'es' ? 'es-MX' : 'en-US');
 
@@ -132,13 +132,13 @@ export function PlotView({
         );
       })}
       <div className="plot-publico">
-        {/* La medida del escenario va aquí abajo, donde ninguna imagen la tapa (D-140). */}
+        {/* La medida del escenario va aquí abajo, donde ninguna imagen la tapa (D-140); a la izquierda de PÚBLICO, sin encimarse (D-150). */}
         {esc && (
           <span className="plot-minimo-titulo">
             {t(esc.real ? 'escenarioLugar' : 'escenarioMinimo')}: {num(esc.ancho, lang)} × {num(esc.fondo, lang)} m
           </span>
         )}
-        {t('publico')}
+        <span className="plot-publico-txt">{t('publico')}</span>
       </div>
     </>
   );
@@ -309,6 +309,7 @@ export function PlotEditor({
    * pero el botón que estás picando no se mueve de debajo del dedo. Se suelta al salir de la barra o al tocar otra cosa.
    */
   const [barraFija, setBarraFija] = useState<{ style: React.CSSProperties; arriba: boolean } | undefined>();
+  const tactil = useMedia('(max-width: 900px), (pointer: coarse)');
   const [recuadro, setRecuadro] = useState<{ x0: number; y0: number; x1: number; y1: number; sumar: boolean } | undefined>();
   const van = quienesVan(min, ev);
   const { W, H } = dimsPlot(min, ev);
@@ -692,6 +693,155 @@ export function PlotEditor({
       if (plotAutomatico(ev2)) sincronizarPlot(min, ev2);
     });
 
+  // La barra de lo elegido. En celular o con el dedo (D-150) va fija debajo del escenario, a lo ancho y con botones de 44 px;
+  // con mouse, junto a lo elegido (D-111).
+  const barra = marco && !bloqueado && !editando && (elegido || grupo) && (
+    <div
+      className={'plot-controles' + (tactil ? ' fija' : (arriba ? '' : ' abajo') + ('right' in estiloBarra ? ' a-la-der' : ''))}
+      // Del lado derecho, la barra se alinea al borde derecho de lo elegido para no salirse del escenario (D-111).
+      style={tactil ? undefined : estiloBarra}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        if (!barraFija) setBarraFija({ style: estiloCalc, arriba: arribaCalc });
+      }}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && !barraFija && setBarraFija({ style: estiloCalc, arriba: arribaCalc })}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setBarraFija(undefined)}
+      role="toolbar"
+      aria-label={elegido ? nombreDe(elegido.tipo, elegido.imagen, lang) : t('plotVarias', { n: String(elegidos.length) })}
+    >
+      {grupo && <span className="ctl-cuenta">{t('plotVarias', { n: String(elegidos.length) })}</span>}
+      <button type="button" className="ctl peligro" onClick={quitar} title={t('quitar')} aria-label={t('quitar')}>
+        <Ico n="x" />
+      </button>
+      <button type="button" className="ctl" onClick={duplicar} title={t('duplicar')} aria-label={t('duplicar')}>
+        <Ico n="copiar" />
+      </button>
+      {elegido && (
+        <button type="button" className="ctl" onClick={() => setEditando(elegido.id)} title={t('escribirNombre')} aria-label={t('escribirNombre')}>
+          T
+        </button>
+      )}
+      {!soloTexto && (
+        <>
+          <button type="button" className="ctl" onClick={(e) => girar(e.metaKey || e.ctrlKey ? -1 : -15)} title={t('girarIzq')} aria-label={t('girarIzq')}>
+            <Ico n="girarIzq" />
+          </button>
+          <button type="button" className="ctl" onClick={(e) => girar(e.metaKey || e.ctrlKey ? 1 : 15)} title={t('girarDer')} aria-label={t('girarDer')}>
+            <Ico n="girarDer" />
+          </button>
+          <button type="button" className="ctl" onClick={voltear} title={t('voltear')} aria-label={t('voltear')}>
+            <Ico n="voltear" />
+          </button>
+          {elegido ? (
+            <>
+              <button type="button" className="ctl" onClick={() => escalar(1 / 1.15)} title={t('achicar')} aria-label={t('achicar')} disabled={(elegido.escala ?? 1) <= 0.4}>
+                −
+              </button>
+              <button type="button" className="ctl" onClick={() => escalar(1.15)} title={t('agrandar')} aria-label={t('agrandar')} disabled={(elegido.escala ?? 1) >= 4}>
+                +
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="ctl" onClick={() => escalarGrupo(1 / 1.15)} title={t('achicar')} aria-label={t('achicar')} disabled={kMin >= 0.995}>
+                −
+              </button>
+              <button type="button" className="ctl" onClick={() => escalarGrupo(1.15)} title={t('agrandar')} aria-label={t('agrandar')} disabled={kMax <= 1.005}>
+                +
+              </button>
+              {conTamano.some((x) => (x.escala ?? 1) !== 1) && (
+                <button type="button" className="ctl ctl-texto" onClick={grupoReal}>
+                  {t('tamanoReal')}
+                </button>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {persona && faltanDeLaPersona && (
+        <button type="button" className="ctl ctl-texto" onClick={() => elegir(deLaPersona)} title={t('plotTodoDeTxt')}>
+          {t('plotTodoDe', { n: persona.nombre })}
+        </button>
+      )}
+      {elegido && sEl && (
+        <>
+          <button type="button" className="ctl" onClick={() => capa(1)} title={t('capaArriba')} aria-label={t('capaArriba')}>
+            <Ico n="arriba" />
+          </button>
+          <button type="button" className="ctl" onClick={() => capa(-1)} title={t('capaAbajo')} aria-label={t('capaAbajo')}>
+            <Ico n="abajo" />
+          </button>
+          <button type="button" className={'ctl' + (mas ? ' on' : '')} onClick={() => setMas(!mas)} title={t('masOpciones')} aria-label={t('masOpciones')} aria-expanded={mas}>
+            <Ico n="mas" />
+          </button>
+          {mas && (
+            <div className="plot-mas stack-sm">
+              <span className="label">{nombreDe(elegido.tipo, elegido.imagen, lang)}</span>
+              {elegido.tipo !== 'texto' && (
+                <div className="stack-xs">
+                  <label className="row-between small" htmlFor="pl-tam">
+                    <span>{t('tamano')}</span>
+                    <span className="mono">{Math.round((elegido.escala ?? 1) * 100)} %</span>
+                  </label>
+                  <input
+                    id="pl-tam"
+                    type="range"
+                    min={Math.min(40, Math.round((elegido.escala ?? 1) * 100))}
+                    max={Math.max(400, Math.round((elegido.escala ?? 1) * 100))}
+                    step={5}
+                    value={Math.round((elegido.escala ?? 1) * 100)}
+                    onChange={(e) => escalar(Number(e.target.value) / 100 / (elegido.escala ?? 1))}
+                  />
+                  {(elegido.escala ?? 1) !== 1 && (
+                    <button type="button" className="link small alinear-izq" onClick={() => escalar('real')}>
+                      {t('tamanoReal')}
+                    </button>
+                  )}
+                </div>
+              )}
+              {opciones.length > 1 && (
+                <div className="opciones-img">
+                  {opciones.map((id) => (
+                    <button key={id} type="button" className={'opcion-img' + (sEl.ids[0] === id ? ' on' : '')} onClick={() => conElegido((el) => (el.imagen = id))} aria-label={id}>
+                      <img src={urlImagen(id)} alt="" draggable={false} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {elegido.tipo !== 'texto' && (
+                <Field id="pl-lig" label={t('ligadoA')}>
+                  <Desplegable
+                    id="pl-lig"
+                    label={t('ligadoA')}
+                    value={elegido.integranteId ?? ''}
+                    opciones={[{ v: '', label: t('nadie') }, ...van.map(({ integrante }) => ({ v: integrante.id, label: integrante.nombre }))]}
+                    onChange={(v) =>
+                      conElegido((el) => {
+                        el.integranteId = v || undefined;
+                        const persona = min.integrantes.find((i) => i.id === v);
+                        if (persona && !el.etiqueta) el.etiqueta = persona.nombre;
+                      })
+                    }
+                  />
+                </Field>
+              )}
+              <div className="row flexwrap">
+                <label className="row small">
+                  {t('colorTexto')}
+                  <input type="color" value={elegido.colorEtiqueta ?? '#1B1C1A'} onChange={(e) => conElegido((el) => (el.colorEtiqueta = e.target.value))} />
+                </label>
+                <label className="check small">
+                  <input type="checkbox" checked={!!elegido.invertida} onChange={(e) => conElegido((el) => (el.invertida = e.target.checked))} />
+                  {t('invertir')}
+                </label>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div ref={caja} className={'plot-editor' + (paleta ? '' : ' sin-paleta') + (completa ? ' completa' : '')}>
       {paleta && <Paleta agregar={agregar} />}
@@ -856,153 +1006,9 @@ export function PlotEditor({
             />
           )}
           {grupo && marco && !bloqueado && <div className="plot-grupo" style={{ left: `${marco.x0}%`, top: `${marco.y0}%`, width: `${marco.x1 - marco.x0}%`, height: `${marco.y1 - marco.y0}%` }} />}
-          {marco && !bloqueado && !editando && (elegido || grupo) && (
-            <div
-              className={'plot-controles' + (arriba ? '' : ' abajo')}
-              // Del lado derecho, la barra se alinea al borde derecho de lo elegido para no salirse del escenario (D-111).
-              style={estiloBarra}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                if (!barraFija) setBarraFija({ style: estiloCalc, arriba: arribaCalc });
-              }}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && !barraFija && setBarraFija({ style: estiloCalc, arriba: arribaCalc })}
-              onPointerLeave={(e) => e.pointerType === 'mouse' && setBarraFija(undefined)}
-              role="toolbar"
-              aria-label={elegido ? nombreDe(elegido.tipo, elegido.imagen, lang) : t('plotVarias', { n: String(elegidos.length) })}
-            >
-              {grupo && <span className="ctl-cuenta">{t('plotVarias', { n: String(elegidos.length) })}</span>}
-              <button type="button" className="ctl peligro" onClick={quitar} title={t('quitar')} aria-label={t('quitar')}>
-                <Ico n="x" />
-              </button>
-              <button type="button" className="ctl" onClick={duplicar} title={t('duplicar')} aria-label={t('duplicar')}>
-                <Ico n="copiar" />
-              </button>
-              {elegido && (
-                <button type="button" className="ctl" onClick={() => setEditando(elegido.id)} title={t('escribirNombre')} aria-label={t('escribirNombre')}>
-                  T
-                </button>
-              )}
-              {!soloTexto && (
-                <>
-                  <button type="button" className="ctl" onClick={(e) => girar(e.metaKey || e.ctrlKey ? -1 : -15)} title={t('girarIzq')} aria-label={t('girarIzq')}>
-                    <Ico n="girarIzq" />
-                  </button>
-                  <button type="button" className="ctl" onClick={(e) => girar(e.metaKey || e.ctrlKey ? 1 : 15)} title={t('girarDer')} aria-label={t('girarDer')}>
-                    <Ico n="girarDer" />
-                  </button>
-                  <button type="button" className="ctl" onClick={voltear} title={t('voltear')} aria-label={t('voltear')}>
-                    <Ico n="voltear" />
-                  </button>
-                  {elegido ? (
-                    <>
-                      <button type="button" className="ctl" onClick={() => escalar(1 / 1.15)} title={t('achicar')} aria-label={t('achicar')} disabled={(elegido.escala ?? 1) <= 0.4}>
-                        −
-                      </button>
-                      <button type="button" className="ctl" onClick={() => escalar(1.15)} title={t('agrandar')} aria-label={t('agrandar')} disabled={(elegido.escala ?? 1) >= 4}>
-                        +
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" className="ctl" onClick={() => escalarGrupo(1 / 1.15)} title={t('achicar')} aria-label={t('achicar')} disabled={kMin >= 0.995}>
-                        −
-                      </button>
-                      <button type="button" className="ctl" onClick={() => escalarGrupo(1.15)} title={t('agrandar')} aria-label={t('agrandar')} disabled={kMax <= 1.005}>
-                        +
-                      </button>
-                      {conTamano.some((x) => (x.escala ?? 1) !== 1) && (
-                        <button type="button" className="ctl ctl-texto" onClick={grupoReal}>
-                          {t('tamanoReal')}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-              {persona && faltanDeLaPersona && (
-                <button type="button" className="ctl ctl-texto" onClick={() => elegir(deLaPersona)} title={t('plotTodoDeTxt')}>
-                  {t('plotTodoDe', { n: persona.nombre })}
-                </button>
-              )}
-              {elegido && sEl && (
-                <>
-                  <button type="button" className="ctl" onClick={() => capa(1)} title={t('capaArriba')} aria-label={t('capaArriba')}>
-                    <Ico n="arriba" />
-                  </button>
-                  <button type="button" className="ctl" onClick={() => capa(-1)} title={t('capaAbajo')} aria-label={t('capaAbajo')}>
-                    <Ico n="abajo" />
-                  </button>
-                  <button type="button" className={'ctl' + (mas ? ' on' : '')} onClick={() => setMas(!mas)} title={t('masOpciones')} aria-label={t('masOpciones')} aria-expanded={mas}>
-                    <Ico n="mas" />
-                  </button>
-                  {mas && (
-                    <div className="plot-mas stack-sm">
-                      <span className="label">{nombreDe(elegido.tipo, elegido.imagen, lang)}</span>
-                      {elegido.tipo !== 'texto' && (
-                        <div className="stack-xs">
-                          <label className="row-between small" htmlFor="pl-tam">
-                            <span>{t('tamano')}</span>
-                            <span className="mono">{Math.round((elegido.escala ?? 1) * 100)} %</span>
-                          </label>
-                          <input
-                            id="pl-tam"
-                            type="range"
-                            min={Math.min(40, Math.round((elegido.escala ?? 1) * 100))}
-                            max={Math.max(400, Math.round((elegido.escala ?? 1) * 100))}
-                            step={5}
-                            value={Math.round((elegido.escala ?? 1) * 100)}
-                            onChange={(e) => escalar(Number(e.target.value) / 100 / (elegido.escala ?? 1))}
-                          />
-                          {(elegido.escala ?? 1) !== 1 && (
-                            <button type="button" className="link small alinear-izq" onClick={() => escalar('real')}>
-                              {t('tamanoReal')}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                      {opciones.length > 1 && (
-                        <div className="opciones-img">
-                          {opciones.map((id) => (
-                            <button key={id} type="button" className={'opcion-img' + (sEl.ids[0] === id ? ' on' : '')} onClick={() => conElegido((el) => (el.imagen = id))} aria-label={id}>
-                              <img src={urlImagen(id)} alt="" draggable={false} />
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {elegido.tipo !== 'texto' && (
-                        <Field id="pl-lig" label={t('ligadoA')}>
-                          <Desplegable
-                            id="pl-lig"
-                            label={t('ligadoA')}
-                            value={elegido.integranteId ?? ''}
-                            opciones={[{ v: '', label: t('nadie') }, ...van.map(({ integrante }) => ({ v: integrante.id, label: integrante.nombre }))]}
-                            onChange={(v) =>
-                              conElegido((el) => {
-                                el.integranteId = v || undefined;
-                                const persona = min.integrantes.find((i) => i.id === v);
-                                if (persona && !el.etiqueta) el.etiqueta = persona.nombre;
-                              })
-                            }
-                          />
-                        </Field>
-                      )}
-                      <div className="row flexwrap">
-                        <label className="row small">
-                          {t('colorTexto')}
-                          <input type="color" value={elegido.colorEtiqueta ?? '#1B1C1A'} onChange={(e) => conElegido((el) => (el.colorEtiqueta = e.target.value))} />
-                        </label>
-                        <label className="check small">
-                          <input type="checkbox" checked={!!elegido.invertida} onChange={(e) => conElegido((el) => (el.invertida = e.target.checked))} />
-                          {t('invertir')}
-                        </label>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+          {!tactil && barra}
         </div>
+        {tactil && barra}
         <p className="muted small no-print">{bloqueado ? t('bloqueadoTxt') : t('plotAyuda')}</p>
       </div>
     </div>

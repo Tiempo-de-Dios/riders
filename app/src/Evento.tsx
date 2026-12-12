@@ -1,11 +1,13 @@
 import type { AvisoRider } from './nube';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { nombreParte } from './catalog';
 import { avisos, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida, visiblesEn } from './calc';
 import { Guiado } from './Guiado';
 import { Documento } from './Documento';
 import type { Categoria, Cubre, Evento as Ev, Integrante, Logistica, Ministerio, Monitoreo, Participacion, QuienPone } from './model';
 import { PlotEditor } from './Plot';
+import { specEl, urlImagen } from './plotIconos';
 import { escenarioPlot, plotAutomatico, sincronizarPlot } from './plotAuto';
 import { opciones as opcionesEquipo } from './equipo';
 import { embedMaps, esFechaISO, fechasEvento, linkMaps, urlSegura } from './fecha';
@@ -67,6 +69,24 @@ export function EventoView({
     cajaMenu,
   );
   useCerrar(asistente, () => setAsistente(false));
+  // El rider impreso sale completo desde cualquier sección (D-090), pero fuera de "Ver el rider" solo se arma al imprimir:
+  // armarlo con cada tecla hacía lenta la edición (D-150).
+  const [imprimiendo, setImprimiendo] = useState(false);
+  // Los dibujos del escenario se cargan desde antes: al imprimir no da tiempo de bajarlos y saldrían vacíos.
+  const precargadas = useRef<HTMLImageElement[]>([]);
+  useEffect(() => {
+    if (tab === 'rider') return;
+    const ids = new Set(ev.plot.flatMap((el) => specEl(el).ids));
+    precargadas.current = [...ids].map((id) => Object.assign(new Image(), { src: urlImagen(id) }));
+    const antes = () => flushSync(() => setImprimiendo(true));
+    const despues = () => setImprimiendo(false);
+    window.addEventListener('beforeprint', antes);
+    window.addEventListener('afterprint', despues);
+    return () => {
+      window.removeEventListener('beforeprint', antes);
+      window.removeEventListener('afterprint', despues);
+    };
+  }, [tab, ev.plot]);
   const [viendo, setViendo] = useState<number | undefined>();
   const edit: EditFn = (fn) =>
     update((d) => {
@@ -344,9 +364,11 @@ export function EventoView({
       ) : (
         <>
           <section className={'seccion-cuerpo no-print est-' + estados[tab]}>{cuerpo[tab]}</section>
-          <div className="rider-hoja-panel" aria-hidden="true">
-            {documento}
-          </div>
+          {imprimiendo && (
+            <div className="rider-hoja-panel" aria-hidden="true">
+              {documento}
+            </div>
+          )}
         </>
       )}
 

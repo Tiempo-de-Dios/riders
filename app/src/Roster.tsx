@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Avanzado, PedidosEditor } from './Avanzado';
+import { PedidosEditor } from './Avanzado';
 import {
   BACKLINE,
   BASES,
@@ -459,8 +459,8 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
         <button type="button" className="btn ghost sm" onClick={() => setVerFicha(!verFicha)}>
           {verFicha ? t('fxEditarFicha') : t('fxVerFicha')}
         </button>
-        <button type="button" className="btn ghost sm" onClick={() => setPidiendo(true)}>
-          {t('fxPedir')}
+        <button type="button" className="btn ghost sm" onClick={() => setPidiendo(true)} title={t('fxPedirBotonTxt')}>
+          {t('fxPedir')} · {t('fxVistaPrevia')}
         </button>
         <button type="button" className="btn sm" onClick={onClose}>
           {t('listo')}
@@ -486,20 +486,18 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
       : acomodadas
         ? t('acomodoGuardado', { n: String(acomodoDe(integrante, formasP[0].clave)!.elementos.length) })
         : t('acomodoVacio');
+  const piezasBL = integrante.partes.reduce((a, p) => a + (BACKLINE[p.tipo] ? (p.backline?.piezas?.length ?? 0) : 0), 0);
+  const eq = integrante.equipaje;
+  const capa2 = [
+    integrante.necesidades?.length && `${t('capaLugar')} (${integrante.necesidades.reduce((a, x) => a + x.cantidad, 0)})`,
+    piezasBL && `${t('capaBackline')} (${piezasBL})`,
+    (eq?.documentadas || eq?.mano || eq?.instrumentos) && t('capaAvion'),
+    integrante.pedidos?.length && `${t('capaPedidos')} (${integrante.pedidos.length})`,
+  ].filter((x): x is string => !!x);
   return (
     <div className="card stack-sm abierta" data-tarjeta={integrante.id}>
       {cabeza}
       <PersonaBasica min={min} integrante={integrante} autoFocus={!integrante.nombre} />
-
-      {/* Lo que usa en su lugar y quién lo pone (D-091): una lista, y lo que pasa cuando llevamos el equipo y cuando lo pone el lugar. */}
-      <div className="field">
-        <span className="ficha-titulo">{t('fichaLugar')}</span>
-        <NecesidadesPersona integrante={integrante} edit={edit} />
-      </div>
-      <div className="field">
-        <span className="ficha-titulo">{t('qlpTitulo')}</span>
-        <QuienLoPone integrante={integrante} />
-      </div>
 
       <label className="check">
         <input type="checkbox" checked={!!integrante.rol?.md} onChange={(e) => edit((i) => void (i.rol = { ...i.rol, md: e.target.checked || undefined }))} />
@@ -591,58 +589,78 @@ function PersonaCard({ min, integrante, onClose, onDuplicada }: { min: Ministeri
               </div>
             );
           })}
-          {BACKLINE[parte.tipo] && (
-            <BacklineEditor
-              parte={parte}
-              abierta={formaAbierta === `bl_${parte.id}`}
-              onToggle={() => setFormaAbierta(formaAbierta === `bl_${parte.id}` ? undefined : `bl_${parte.id}`)}
-              edit={(fn) => editParte(parte.id, fn)}
-            />
-          )}
         </div>
       ))}
 
-      <div className="field">
-        <span className="ficha-titulo">{t('fichaEquipaje')}</span>
-        <div className="row flexwrap">
-          <label className="row small">
-            {t('documentadas')}
-            <input
-              type="number"
-              min={0}
-              className="corto"
-              value={integrante.equipaje?.documentadas ?? ''}
-              onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, documentadas: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
-            />
-          </label>
-          <label className="row small">
-            {t('deMano')}
-            <input
-              type="number"
-              min={0}
-              className="corto"
-              value={integrante.equipaje?.mano ?? ''}
-              onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, mano: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
-            />
-          </label>
-          <input
-            className="grow"
-            aria-label={t('instrumentosDoc')}
-            placeholder={t('instrumentosPh')}
-            value={integrante.equipaje?.instrumentos ?? ''}
-            onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, instrumentos: e.target.value || undefined }))}
-          />
-        </div>
-        <span className="hint">{t('fichaEquipajeTxt')}</span>
-      </div>
       <label className="check small">
         <input type="checkbox" checked={!!integrante.invitado} onChange={(e) => edit((i) => void (i.invitado = e.target.checked))} />
         {t('invitadoTxt')}
       </label>
-      <Avanzado titulo={`${t('pedidosExtra')}${integrante.pedidos?.length ? ` (${integrante.pedidos.length})` : ''}`}>
-        <p className="muted small">{t('avanzadoPersonaTxt')}</p>
-        <PedidosEditor deAvion pedidos={integrante.pedidos ?? []} onChange={(fn) => edit((i) => fn((i.pedidos ??= [])))} />
-      </Avanzado>
+      {/* Capa 2 (D-153): lo de gira, el backline que pone el lugar y los dos escenarios, plegado con su resumen. */}
+      <details className="avanzado capa-gira">
+        <summary>
+          {t('capa2')} <span className="muted small">{capa2.length ? capa2.join(' · ') : t('capaNada')}</span>
+        </summary>
+        <div className="stack-sm avanzado-body">
+          <div className="field">
+            <span className="ficha-titulo">{t('fichaLugar')}</span>
+            <NecesidadesPersona integrante={integrante} edit={edit} />
+          </div>
+          <div className="field">
+            <span className="ficha-titulo">{t('qlpTitulo')}</span>
+            <QuienLoPone integrante={integrante} />
+          </div>
+          {integrante.partes
+            .filter((parte) => BACKLINE[parte.tipo])
+            .map((parte) => (
+              <BacklineEditor
+                key={parte.id}
+                parte={parte}
+                abierta={formaAbierta === `bl_${parte.id}`}
+                onToggle={() => setFormaAbierta(formaAbierta === `bl_${parte.id}` ? undefined : `bl_${parte.id}`)}
+                edit={(fn) => editParte(parte.id, fn)}
+              />
+            ))}
+          <div className="field">
+            <span className="ficha-titulo">{t('fichaEquipaje')}</span>
+            <div className="row flexwrap">
+              <label className="row small">
+                {t('documentadas')}
+                <input
+                  type="number"
+                  min={0}
+                  className="corto"
+                  value={integrante.equipaje?.documentadas ?? ''}
+                  onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, documentadas: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
+                />
+              </label>
+              <label className="row small">
+                {t('deMano')}
+                <input
+                  type="number"
+                  min={0}
+                  className="corto"
+                  value={integrante.equipaje?.mano ?? ''}
+                  onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, mano: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) }))}
+                />
+              </label>
+              <input
+                className="grow"
+                aria-label={t('instrumentosDoc')}
+                placeholder={t('instrumentosPh')}
+                value={integrante.equipaje?.instrumentos ?? ''}
+                onChange={(e) => edit((i) => void (i.equipaje = { ...i.equipaje, instrumentos: e.target.value || undefined }))}
+              />
+            </div>
+            <span className="hint">{t('fichaEquipajeTxt')}</span>
+          </div>
+          <div className="field">
+            <span className="ficha-titulo">{t('pedidosExtra')}</span>
+            <p className="muted small">{t('avanzadoPersonaTxt')}</p>
+            <PedidosEditor deAvion pedidos={integrante.pedidos ?? []} onChange={(fn) => edit((i) => fn((i.pedidos ??= [])))} />
+          </div>
+        </div>
+      </details>
       <div className="row">
         {borrando ? (
           <>

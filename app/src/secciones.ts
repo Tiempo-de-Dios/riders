@@ -8,11 +8,13 @@ import type { Categoria, Evento as Ev, Ministerio, Monitoreo } from './model';
  * El evento se navega por secciones desde la barra izquierda (D-105): una a la vez, a lo ancho,
  * y "rider" es la página del documento para ver, imprimir y emitir.
  */
-export type Seccion = 'quien' | 'escenario' | 'sonido' | 'dia' | 'viaje' | 'clausulas';
-export const SECCIONES: Seccion[] = ['quien', 'escenario', 'sonido', 'dia', 'viaje', 'clausulas'];
+export type Seccion = 'resumen' | 'quien' | 'escenario' | 'sonido' | 'dia' | 'viaje' | 'clausulas';
+/** En el orden en que se arma una fecha (D-153): el resumen al abrir, luego cuándo, quién, sonido, escenario y lo opcional. */
+export const SECCIONES: Seccion[] = ['resumen', 'dia', 'quien', 'sonido', 'escenario', 'viaje', 'clausulas'];
 export type Tab = Seccion | 'rider';
 export const TABS: Tab[] = [...SECCIONES, 'rider'];
 export const TITULO: Record<Seccion, Clave> = {
+  resumen: 'secResumen',
   quien: 'secQuien',
   sonido: 'secSonido',
   dia: 'secDia',
@@ -29,7 +31,7 @@ export function estadosEvento(min: Ministerio, ev: Ev, lang: 'es' | 'en'): Recor
       .map((a) => a.ir)
       .filter(Boolean),
   );
-  return {
+  const e: Record<Exclude<Seccion, 'resumen'>, Estado> = {
     quien: conAviso.has('quien') ? 'aviso' : ev.participaciones.length ? 'ok' : 'falta',
     escenario: conAviso.has('plot') ? 'aviso' : ev.plot.length ? 'ok' : 'falta',
     sonido: ev.monitoreoSinElegir ? 'falta' : conAviso.has('equipo') ? 'aviso' : 'ok',
@@ -38,9 +40,15 @@ export function estadosEvento(min: Ministerio, ev: Ev, lang: 'es' | 'en'): Recor
     viaje: ev.logistica?.viaja ? 'ok' : 'opc',
     clausulas: clausulasDelEvento(min, ev).activas.length ? 'ok' : 'opc',
   };
+  // El resumen junta a las demás: un aviso en cualquiera, o algo que falta.
+  const todas = Object.values(e);
+  return { resumen: todas.includes('aviso') ? 'aviso' : todas.includes('falta') ? 'falta' : 'ok', ...e };
 }
 export type EditFn = (fn: (e: Ev) => void) => void;
-export const MONITOREOS: Monitoreo[] = ['piso', 'inear_propio', 'inear_lugar', 'ninguno'];
+/** Las tres formas de escucharse que se ofrecen, en este orden (D-153). "Sin monitores" ya no se ofrece. */
+export const MONITOREOS: Monitoreo[] = ['inear_propio', 'inear_lugar', 'piso'];
+/** Lo que se ofrece en un selector: las tres, y "sin monitores" solo si ese evento viejo ya lo tenía elegido. */
+export const monitoreosCon = (actual?: Monitoreo): Monitoreo[] => (actual === 'ninguno' ? [...MONITOREOS, 'ninguno'] : MONITOREOS);
 /** "El sonido" son estas cuatro cosas; los instrumentos grandes (backline) se preguntan aparte. */
 export const DE_SONIDO: Categoria[] = ['pa', 'consola', 'microfonos', 'cajas'];
 
@@ -59,6 +67,30 @@ export const monitoreoTodos = (editP: EditFn, m: Monitoreo) =>
   editP((e) => {
     e.monitoreoTodos = m;
     e.monitoreoSinElegir = undefined;
+    e.monitoreoPorPersona = undefined;
     for (const p of e.participaciones) p.monitoreo = m;
   });
-export const monitoreoUnificado = (ev: Ev) => !!ev.monitoreoSinElegir || ev.monitoreoTodos !== undefined;
+export const monitoreoUnificado = (ev: Ev) => (!!ev.monitoreoSinElegir && !ev.monitoreoPorPersona) || ev.monitoreoTodos !== undefined;
+/**
+ * Mientras el evento sigue sin elegir (D-081), 'ninguno' en una persona quiere decir "falta elegir", no "sin monitores" (D-153).
+ * Pasar a "cada quien" no lo da por elegido: cada persona empieza sin elegir.
+ */
+export const faltaElegir = (ev: Ev, m: Monitoreo) => !!ev.monitoreoSinElegir && m === 'ninguno';
+export function ponerMonitoreoPersona(e: Ev, integranteId: string, m: Monitoreo) {
+  e.participaciones.find((x) => x.integranteId === integranteId)!.monitoreo = m;
+  // Deja de estar pendiente cuando ya nadie queda sin elegir.
+  if (!e.participaciones.some((p) => faltaElegir(e, p.monitoreo))) {
+    e.monitoreoSinElegir = undefined;
+    e.monitoreoPorPersona = undefined;
+  }
+}
+/** De "todos igual" a "cada quien" y de regreso. Si seguía sin elegir, sigue así; si no, todos toman lo del primero. */
+export function cambiarModoMonitoreo(editP: EditFn, ev: Ev, primero: Monitoreo | undefined) {
+  if (monitoreoUnificado(ev))
+    editP((e) => {
+      e.monitoreoTodos = undefined;
+      if (e.monitoreoSinElegir) e.monitoreoPorPersona = true;
+    });
+  else if (ev.monitoreoSinElegir) editP((e) => void (e.monitoreoPorPersona = undefined));
+  else monitoreoTodos(editP, primero ?? 'piso');
+}

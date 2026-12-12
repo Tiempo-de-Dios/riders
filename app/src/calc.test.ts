@@ -2164,3 +2164,53 @@ describe('Correcciones de la auditoría (D-149)', () => {
     expect(indicePaso(sinBackline, undefined)).toBe(0);
   });
 });
+
+describe('Resumen rápido y monitoreo en tres opciones (D-153)', () => {
+  it('se ofrecen tres formas de escucharse, en orden; "sin monitores" solo si el evento ya lo tenía', async () => {
+    const { MONITOREOS, monitoreosCon } = await import('./secciones');
+    expect(MONITOREOS).toEqual(['inear_propio', 'inear_lugar', 'piso']);
+    expect(monitoreosCon(undefined)).toEqual(MONITOREOS);
+    expect(monitoreosCon('piso')).toEqual(MONITOREOS);
+    expect(monitoreosCon('ninguno')).toEqual([...MONITOREOS, 'ninguno']);
+  });
+  it('un evento nuevo que pasa a "cada quien" no da por elegido "sin monitores": cada persona queda por elegir', async () => {
+    const { cambiarModoMonitoreo, faltaElegir, monitoreoUnificado, ponerMonitoreoPersona } = await import('./secciones');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = eventoListo(m, 'Nuevo');
+    const editP = (fn: (x: Evento) => void) => fn(e);
+    expect(monitoreoUnificado(e)).toBe(true);
+    cambiarModoMonitoreo(editP, e, undefined);
+    expect(monitoreoUnificado(e)).toBe(false);
+    // Sigue pendiente: el aviso y "falta" siguen, y nadie aparece con "sin monitores" elegido.
+    expect(e.monitoreoSinElegir).toBe(true);
+    expect(avisos(m, e, 'es').some((a) => a.texto.includes('cómo se escuchan'))).toBe(true);
+    expect(e.participaciones.every((p) => faltaElegir(e, p.monitoreo))).toBe(true);
+    // Elegir a todos menos uno no lo da por terminado; al elegir al último, sí.
+    const [ultimo, ...resto] = e.participaciones;
+    for (const p of resto) ponerMonitoreoPersona(e, p.integranteId, 'piso');
+    expect(e.monitoreoSinElegir).toBe(true);
+    ponerMonitoreoPersona(e, ultimo.integranteId, 'inear_propio');
+    expect(e.monitoreoSinElegir).toBeUndefined();
+    expect(monitoreoUnificado(e)).toBe(false);
+    // Regresar a "todos igual" desde pendiente lo deja pendiente, no en "sin monitores".
+    const f = eventoListo(m, 'Otro');
+    const editF = (fn: (x: Evento) => void) => fn(f);
+    cambiarModoMonitoreo(editF, f, undefined);
+    cambiarModoMonitoreo(editF, f, undefined);
+    expect(monitoreoUnificado(f)).toBe(true);
+    expect(f.monitoreoSinElegir).toBe(true);
+    expect(f.monitoreoTodos).toBeUndefined();
+  });
+  it('las secciones van en el orden de armar una fecha, y el resumen junta el estado de las demás', async () => {
+    const { SECCIONES, estadosEvento } = await import('./secciones');
+    expect(SECCIONES).toEqual(['resumen', 'dia', 'quien', 'sonido', 'escenario', 'viaje', 'clausulas']);
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    const e = m.eventos[0];
+    const est = estadosEvento(m, e, 'es');
+    const otras = SECCIONES.filter((s) => s !== 'resumen').map((s) => est[s]);
+    expect(est.resumen).toBe(otras.includes('aviso') ? 'aviso' : otras.includes('falta') ? 'falta' : 'ok');
+    // Un evento sin nadie le falta algo: el resumen no puede decir "listo".
+    e.participaciones = [];
+    expect(estadosEvento(m, e, 'es').resumen).not.toBe('ok');
+  });
+});

@@ -490,7 +490,7 @@ input[type='number'] { padding-right: 8px; }
 .ctl { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; border-radius: 50%; font-size: 14px; line-height: 1; color: var(--fg); }
 .ctl:hover, .ctl.on { background: var(--surface); }
 .ctl.peligro { color: var(--flame); }
-.plot-mas { position: absolute; top: calc(100% + 6px); left: 0; width: 250px; border: 1px solid var(--linea); border-radius: 18px; padding: 12px; box-shadow: var(--sombra); cursor: default; }
+.plot-mas { position: absolute; top: calc(100% + 6px); left: 0; width: 250px; max-width: calc(100vw - 32px); border: 1px solid var(--linea); border-radius: 18px; padding: 12px; box-shadow: var(--sombra); cursor: default; }
 .plot-mas label.row { white-space: nowrap; }
 /* Del lado derecho, "más opciones" se abre hacia la izquierda para no salirse de la pantalla (D-150). */
 .plot-controles.a-la-der .plot-mas { left: auto; right: 0; }
@@ -685,9 +685,7 @@ html:has(.plot-editor) { overflow-anchor: none; }
 .asistente-fondo { align-items: flex-start; padding-top: 6vh; }
 .asistente-modal { width: min(620px, 100%); max-height: 88vh; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .asistente-modal .guiado { border: 0; padding: 0; }
-.asistente-flotante { display: none; }
 @media (max-width: 900px) {
-  .asistente-flotante { display: inline-flex; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 45; box-shadow: var(--sombra); }
   .asistente-fondo { padding: 0; align-items: stretch; }
   .asistente-modal { max-height: none; height: 100%; border-radius: 0; }
 }
@@ -773,10 +771,6 @@ html:has(.plot-editor) { overflow-anchor: none; }
   .plot-barra .sep { display: none; }
   .plot-barra .grow { display: none; }
 }
-@media (max-width: 900px) {
-  /* El botón flotante del Asistente no tapa lo último de la página. */
-  body:has(.asistente-flotante) main { padding-bottom: 152px; }
-}
 @media (max-width: 640px) {
   /* La barra de "Ver el rider": cerrar arriba, y elegir hojas + imprimir debajo, a lo ancho. */
   .rider-hoja-barra { flex-wrap: wrap; }
@@ -850,9 +844,6 @@ html:has(.plot-editor) { overflow-anchor: none; }
   .seccion-cuerpo { padding: 16px; }
 }
 @media (max-width: 900px) {
-  /* Prueba unslop: en celular el Asistente va en la banda, no flotando sobre los campos. */
-  .asistente-flotante { display: none !important; }
-  body:has(.asistente-flotante) main { padding-bottom: 0; }
   /* Encabezado compacto: la fecha y el lugar ya están en "El día" y en el menú del evento. */
   .banda-compacta .band-sub > .solo-movil:not(.sync) { display: none !important; }
 }
@@ -1064,3 +1055,22 @@ body.ordenando .lista-personas > * { will-change: transform; }
   :is(.chip, .falta-chip, .paleta-cat, .marca-muestra, .link, .movil-top .marca)::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; min-width: 44px; transform: translateY(-50%); }
 }
 @media print { *, *::before, *::after { animation: none !important; } }
+
+/* D-153: barra viva del rider, resumen rápido y hojas del rider en pantalla. */
+.impacto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 16px; border: 1px solid var(--linea); border-radius: 16px; }
+.impacto-datos { font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; flex: 1 1 auto; min-width: 0; }
+.impacto-estado { font-size: 13px; font-weight: 600; }
+.impacto-estado.pend { color: var(--sol-ink, var(--fg)); }
+.impacto-estado.ok { color: var(--sea-text, var(--fg)); }
+.resumen-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.resumen-grid > .card { min-width: 0; }
+.resumen-grid .seg { flex-wrap: wrap; }
+.resumen-opc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border: 1px solid var(--linea); border-radius: 16px; }
+@media (max-width: 900px) {
+  .resumen-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen {
+  .rider-papel.ver-h1 .doc-sec-tecnica, .rider-papel.ver-h2 .doc-sec-anfitrion { display: none; }
+}
+/* El resumen ya va en tarjetas: la sección no les pone otro marco. */
+.seccion-cuerpo.sin-marco, .seccion-cuerpo.sin-marco.est-falta, .seccion-cuerpo.sin-marco.est-aviso { border: 0; padding: 0; }

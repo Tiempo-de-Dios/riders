@@ -463,7 +463,7 @@ export function FichaTecnica({ min, integrante }: { min: Ministerio; integrante:
 
 /** "Pedir su ficha": el link que se le mandaría a la persona (maqueta). */
 export function PedirFicha({ integrante, onClose, onAbrir }: { integrante: Integrante; onClose: () => void; onAbrir: () => void }) {
-  const { t } = useApp();
+  const { t, nube } = useApp();
   const [copiado, setCopiado] = useState(false);
   useCerrar(true, onClose);
   // D-137: la dirección donde corre Riders y la ruta que entiende la app (#/ficha/<id>, como `hashDe` en App.tsx).
@@ -477,7 +477,7 @@ export function PedirFicha({ integrante, onClose, onAbrir }: { integrante: Integ
         </span>
         <h2>{t('fxPedirTitulo', { n: nombre })}</h2>
         {/* Primero el aviso (D-151): el link todavía no abre en el teléfono de nadie más. */}
-        <p className="aviso small">{t('fxMaqueta', { n: nombre })}</p>
+        <p className="aviso small">{t(nube ? 'fxMaquetaNube' : 'fxMaqueta', { n: nombre })}</p>
         <p className="muted">{t('fxPedirTxt')}</p>
         <div className="row">
           <input readOnly value={link} aria-label="Link" onFocus={(e) => e.target.select()} />

@@ -266,6 +266,8 @@ export interface Evento {
   monitoreoTodos?: Monitoreo;
   /** Aún no se elige cómo se escuchan (D-081): no se da nada por hecho; cada ministerio lo elige. */
   monitoreoSinElegir?: boolean;
+  /** Sin elegir todavía, pero ya por persona (D-153): cada quien empieza en "falta elegir". */
+  monitoreoPorPersona?: boolean;
   quienPone: Partial<Record<Categoria, QuienPone>>;
   /** Último día, si dura más de uno (D-088). */
   fin?: string;

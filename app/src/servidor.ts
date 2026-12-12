@@ -116,7 +116,7 @@ export function armarAppData(f: Filas, prefs: Preferencias): { data: AppData; in
         const vers = f.versiones.filter((v) => v.evento_id === fe.id).sort((a, b) => a.numero - b.numero);
         indice.eventos[`${fm.ref_riders}:${fe.ref_riders}`] = { id: fe.id, base: fe.version, rider: r?.version ?? 1, versiones: vers.length };
         // Un evento que nació en Management no tiene lo técnico todavía: se completa como un evento nuevo de Riders.
-        const tecnico = (r?.datos && 'horarios' in r.datos ? r.datos : { ...eventoVacio(fe.nombre), ...r?.datos }) as unknown as Evento;
+        const tecnico = (r?.datos && 'horarios' in r.datos ? r.datos : { ...eventoVacio(fe.nombre), monitoreoSinElegir: true, ...r?.datos }) as unknown as Evento;
         const llegada = hhmm(fe.hora_llegada) ?? (esHora(tecnico.horarios?.llegada) ? '' : (tecnico.horarios?.llegada ?? ''));
         const ev: Evento = {
           ...tecnico,

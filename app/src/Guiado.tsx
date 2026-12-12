@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { avisos, backlineDelEvento, instrumentoSePide, loQuePedimos } from './calc';
 import { BACKLINE } from './catalog';
 import { BacklineQuien, CambiarMonitoreo, LoQuePedimos, Lugar, MonitoreoPorPersona, Opciones, PalabraDetalle, Quien, QuienPoneSonido, Viaje } from './Evento';
-import { MONITOREOS, monitoreoTodos, monitoreoUnificado, ponerPalabra, ponerSonido, sonidoDe, type EditFn, type Sonido } from './secciones';
+import { monitoreosCon, monitoreoTodos, monitoreoUnificado, ponerPalabra, ponerSonido, sonidoDe, type EditFn, type Sonido } from './secciones';
 import { alternarTalkback } from './personas';
 import { esFechaISO, fechasEvento } from './fecha';
 import type { Clave } from './i18n';
@@ -211,7 +211,7 @@ export function Guiado({
       indispensable: true,
       hecho: !ev.monitoreoSinElegir,
       resumen: ev.monitoreoSinElegir ? '' : ev.monitoreoTodos !== undefined ? t(`mon_${ev.monitoreoTodos}` as Clave) : t('monCadaQuien'),
-      cuerpo: <PasoMonitoreo min={min} ev={ev} van={van} edit={edit} editP={editP} />,
+      cuerpo: <PasoMonitoreo min={min} ev={ev} van={van} editP={editP} />,
     },
     {
       id: 'talkback',
@@ -495,7 +495,7 @@ function PasoSonido({ ev, edit, sonido }: { ev: Ev; edit: EditFn; sonido: Sonido
 }
 
 /** ¿Cómo se escuchan? Todos igual, o cada quien distinto. */
-function PasoMonitoreo({ min, ev, van, edit, editP }: { min: Ministerio; ev: Ev; van: Integrante[]; edit: EditFn; editP: EditFn }) {
+function PasoMonitoreo({ min, ev, van, editP }: { min: Ministerio; ev: Ev; van: Integrante[]; editP: EditFn }) {
   const { t } = useApp();
   const unificado = monitoreoUnificado(ev);
   return (
@@ -504,7 +504,7 @@ function PasoMonitoreo({ min, ev, van, edit, editP }: { min: Ministerio; ev: Ev;
         <Opciones
           pregunta=""
           valor={ev.monitoreoSinElegir ? undefined : ev.monitoreoTodos}
-          opciones={MONITOREOS.map((m) => ({
+          opciones={monitoreosCon(ev.monitoreoSinElegir ? undefined : ev.monitoreoTodos).map((m) => ({
             v: m,
             titulo: t(`mon_${m}` as Clave),
             desc: t(`mon_${m}_txt` as Clave),
@@ -514,7 +514,7 @@ function PasoMonitoreo({ min, ev, van, edit, editP }: { min: Ministerio; ev: Ev;
       ) : (
         <MonitoreoPorPersona ev={ev} van={van} editP={editP} />
       )}
-      <CambiarMonitoreo min={min} ev={ev} edit={edit} editP={editP} />
+      <CambiarMonitoreo min={min} ev={ev} editP={editP} />
     </div>
   );
 }

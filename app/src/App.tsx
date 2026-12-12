@@ -50,7 +50,7 @@ function leerRuta(): Ruta {
   }
   if (partes[0] === 'ficha' && partes[1]) return { vista: 'roster', fichaId: partes[1], tab: 'quien' };
   // D-105: cada sección del evento tiene su dirección; "plot" de antes es ahora "escenario".
-  const tab = partes[2] === 'plot' ? 'escenario' : TABS.includes(partes[2] as Tab) ? (partes[2] as Tab) : 'quien';
+  const tab = partes[2] === 'plot' ? 'escenario' : TABS.includes(partes[2] as Tab) ? (partes[2] as Tab) : 'resumen';
   if (partes[0] === 'evento' && partes[1]) return { vista: 'inicio', eventoId: partes[1], tab };
   return { vista: VISTAS.includes(partes[0] as Vista) ? (partes[0] as Vista) : 'inicio', tab: 'quien' };
 }
@@ -272,7 +272,7 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
     nube: ctxNube,
   };
   const ir = (v: Vista) => navegar({ vista: v, tab: 'quien' });
-  const abrir = (id: string) => navegar({ vista: 'inicio', eventoId: id, tab: 'quien' });
+  const abrir = (id: string) => navegar({ vista: 'inicio', eventoId: id, tab: 'resumen' });
   const [menuSec, setMenuSec] = useState(false);
   const irSeccion = (tab: Tab) => {
     setMenuSec(false);

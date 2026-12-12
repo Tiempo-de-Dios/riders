@@ -2,13 +2,13 @@ import type { AvisoRider } from './nube';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { nombreParte } from './catalog';
-import { avisos, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida, visiblesEn } from './calc';
+import { avisos, clausulasDelEvento, comitiva, loQuePedimos, type ItemLugar, conteos, monitoreoInicial, quienesVan, varianteElegida, visiblesEn } from './calc';
 import { Guiado } from './Guiado';
 import { Documento } from './Documento';
 import type { Categoria, Cubre, Evento as Ev, Integrante, Logistica, Ministerio, Monitoreo, Participacion, QuienPone } from './model';
-import { PlotEditor } from './Plot';
+import { PlotEditor, PlotView } from './Plot';
 import { specEl, urlImagen } from './plotIconos';
-import { escenarioPlot, plotAutomatico, sincronizarPlot } from './plotAuto';
+import { dimsPlot, escenarioMinimo, escenarioPlot, plotAutomatico, sincronizarPlot } from './plotAuto';
 import { opciones as opcionesEquipo } from './equipo';
 import { embedMaps, esFechaISO, fechasEvento, linkMaps, urlSegura } from './fecha';
 import { detalleLugar, MAPS_KEY, nuevoToken, sugerencias, type Sugerencia } from './mapsLugar';
@@ -18,7 +18,11 @@ import { nuevaPersona } from './personas';
 import {
   DE_SONIDO,
   estadosEvento,
+  cambiarModoMonitoreo,
+  faltaElegir,
   MONITOREOS,
+  monitoreosCon,
+  ponerMonitoreoPersona,
   monitoreoTodos,
   monitoreoUnificado,
   ponerPalabra,
@@ -88,6 +92,13 @@ export function EventoView({
     };
   }, [tab, ev.plot]);
   const [viendo, setViendo] = useState<number | undefined>();
+  // Qué hoja se lee en pantalla (D-153). Al imprimir salen las dos siempre: el filtro es solo de pantalla (styles.css).
+  const [hojas, setHojas] = useState<'ambas' | 'h1' | 'h2'>('ambas');
+  // "Parte y parte" elegido en el resumen: El sonido abre con la lista de qué pone cada quien.
+  const [mixtoPedido, setMixtoPedido] = useState(false);
+  useEffect(() => {
+    if (tab !== 'sonido') setMixtoPedido(false);
+  }, [tab]);
   const edit: EditFn = (fn) =>
     update((d) => {
       const m = d.ministerios.find((x) => x.id === min.id)!;
@@ -161,11 +172,9 @@ export function EventoView({
       {/* Menos botones a la vez (D-110): en las secciones, ayudar y ver; emitir e imprimir viven en la página del rider. */}
       {tab !== 'rider' ? (
         <>
-          <button type="button" className="btn asistente" onClick={() => setAsistente(true)} title={t('aAbrirTxt')}>
-            <Ico n="asistente" /> {t('aAbrir')}
-          </button>
-          <button type="button" className="btn ghost" onClick={() => setTab('rider')}>
-            {t('vistaRider')}
+          {/* Una sola entrada al Asistente (D-153); "Ver el rider" vive en la barra de abajo. */}
+          <button type="button" className="btn ghost" onClick={() => setAsistente(true)} title={t('aAbrirTxt')}>
+            <Ico n="asistente" /> {t('aModoPaso')}
           </button>
         </>
       ) : (
@@ -247,7 +256,21 @@ export function EventoView({
 
   const estados = estadosEvento(min, ev, lang);
   const c = conteos(min, ev);
+  const minimo = escenarioMinimo(min, ev);
   const cuerpo: Record<Seccion, ReactNode> = {
+    resumen: (
+      <Resumen
+        min={min}
+        ev={ev}
+        edit={edit}
+        editP={editP}
+        ir={setTab}
+        pedirMixto={() => {
+          setMixtoPedido(true);
+          setTab('sonido');
+        }}
+      />
+    ),
     quien: <Quien min={min} ev={ev} editP={editP} irRoster={irRoster} />,
     escenario: (
       <div className="stack-sm">
@@ -255,7 +278,7 @@ export function EventoView({
         {ev.participaciones.length > 0 && <PlotEditor min={min} ev={ev} edit={edit} />}
       </div>
     ),
-    sonido: <Sonido min={min} ev={ev} edit={edit} editP={editP} sonido={sonido} />,
+    sonido: <Sonido min={min} ev={ev} edit={edit} editP={editP} sonido={sonido} mixtoInicial={mixtoPedido} />,
     dia: <Dia ev={ev} edit={edit} />,
     viaje: <Viaje min={min} ev={ev} edit={edit} />,
     clausulas: <ClausulasEvento min={min} ev={ev} edit={edit} irMinisterio={irMinisterio} />,
@@ -277,9 +300,20 @@ export function EventoView({
   const k = orden.indexOf(tab);
   const nombreTab = (x: Tab) => (x === 'rider' ? t('secRider') : t(TITULO[x]));
   const documento = (
-    <div className="rider-papel">
-      {ev.versiones.length > 0 && (
-        <div className="row no-print papel-barra">
+    <div className={'rider-papel ver-' + hojas}>
+      <div className="row flexwrap no-print papel-barra">
+        <Seg
+          label={t('hojaVer')}
+          value={hojas}
+          options={[
+            { v: 'ambas', label: t('hojaAmbas') },
+            { v: 'h1', label: t('hojaUno') },
+            { v: 'h2', label: t('hojaDos') },
+          ]}
+          onChange={setHojas}
+        />
+        {hojas !== 'ambas' && <span className="muted small">{t('hojaImprime')}</span>}
+        {ev.versiones.length > 0 && (
           <label className="row small">
             {t('verVersion')}
             <Desplegable
@@ -294,8 +328,8 @@ export function EventoView({
               onChange={(v) => setViendo(v ? Number(v) : undefined)}
             />
           </label>
-        </div>
-      )}
+        )}
+      </div>
       {vieja ? (
         <>
           <p className="aviso-version no-print" role="status">
@@ -341,29 +375,51 @@ export function EventoView({
           </button>
         </div>
       )}
-      <div className={'le-falta no-print' + (faltan.length ? '' : ' ok')} role="status">
-        {faltan.length ? (
-          <>
-            <span className="label">{t('leFalta')}</span>
-            {faltan.map((f, i) => (
-              <button type="button" key={i} className="falta-chip" onClick={() => irA(f.ir)}>
-                {f.texto}
-              </button>
-            ))}
-          </>
-        ) : (
-          <span>
-            <Ico n="check" /> {t('nadaFalta')}
+      {tab !== 'rider' && (
+        <div className="impacto no-print" role="status">
+          <span className="impacto-datos">
+            {[
+              ev.participaciones.length === 1 ? t('impMusico') : t('impMusicos', { n: n(ev.participaciones.length) }),
+              t('impCanales', { n: n(c.entradas) }),
+              t('impMezclas', { n: n(c.mezclas) }),
+              minimo && t('impEscenario', { a: n(minimo.ancho), b: n(minimo.fondo) }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
-        )}
-      </div>
+          <span className={'impacto-estado' + (faltan.length ? ' pend' : ' ok')}>
+            {faltan.length === 1 ? t('impPendiente') : faltan.length ? t('impPendientes', { n: String(faltan.length) }) : t('impListo')}
+          </span>
+          <button type="button" className="link-fuerte" onClick={() => setTab('rider')}>
+            {t('verYEmitir')} <Ico n="flechaDer" />
+          </button>
+        </div>
+      )}
+      {(faltan.length > 0 || tab === 'rider') && (
+        <div className={'le-falta no-print' + (faltan.length ? '' : ' ok')} role="status">
+          {faltan.length ? (
+            <>
+              <span className="label">{t('leFalta')}</span>
+              {faltan.map((f, i) => (
+                <button type="button" key={i} className="falta-chip" onClick={() => irA(f.ir)}>
+                  {f.texto}
+                </button>
+              ))}
+            </>
+          ) : (
+            <span>
+              <Ico n="check" /> {t('nadaFalta')}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* La sección abierta, a lo ancho. El rider impreso siempre sale completo (D-090). */}
       {tab === 'rider' ? (
         <div className="rider-hoja-panel en-pagina">{documento}</div>
       ) : (
         <>
-          <section className={'seccion-cuerpo no-print est-' + estados[tab]}>{cuerpo[tab]}</section>
+          <section className={'seccion-cuerpo no-print est-' + estados[tab] + (tab === 'resumen' ? ' sin-marco' : '')}>{cuerpo[tab]}</section>
           {imprimiendo && (
             <div className="rider-hoja-panel" aria-hidden="true">
               {documento}
@@ -414,11 +470,132 @@ export function EventoView({
           </div>
         </div>
       )}
-
-      <button type="button" className="btn asistente asistente-flotante no-print" onClick={() => setAsistente(true)}>
-        <Ico n="asistente" /> {t('aAbrir')}
-      </button>
     </div>,
+  );
+}
+
+/** Marca o quita a alguien del evento; quien llega toma cómo se escucha el evento (D-080). */
+const alternarVa = (min: Ministerio, e: Ev, id: string) => {
+  if (e.participaciones.some((p) => p.integranteId === id)) e.participaciones = e.participaciones.filter((p) => p.integranteId !== id);
+  else e.participaciones.push({ integranteId: id, variantes: {}, monitoreo: monitoreoInicial(min, e) });
+};
+
+/**
+ * Resumen rápido (D-153): lo que más cambia de una fecha a otra, en cuatro tarjetas, para ajustar un evento copiado
+ * sin recorrer todas las secciones. Usa las mismas piezas y cálculos que cada sección.
+ */
+function Resumen({ min, ev, edit, editP, ir, pedirMixto }: { min: Ministerio; ev: Ev; edit: EditFn; editP: EditFn; ir: (s: Tab) => void; pedirMixto: () => void }) {
+  const { t, lang } = useApp();
+  const [mixto, setMixto] = useState(false);
+  const integrantes = visiblesEn(min.integrantes, ev.id);
+  const sonido = sonidoDe(ev.quienPone);
+  const sinElegir = !!ev.monitoreoSinElegir;
+  const minimo = escenarioMinimo(min, ev);
+  const dims = dimsPlot(min, ev);
+  const cond = clausulasDelEvento(min, ev).activas.length;
+  const n = (x: number) => x.toLocaleString(lang === 'es' ? 'es-MX' : 'en-US');
+  const mas = (texto: string, s: Tab, antes?: () => void) => (
+    <button type="button" className="link-fuerte alinear-izq" onClick={antes ?? (() => ir(s))}>
+      {texto} <Ico n="flechaDer" />
+    </button>
+  );
+  return (
+    <div className="stack">
+      <div className="resumen-grid">
+        <section className="card stack-sm">
+          <span className="ficha-titulo">{t('rDia')}</span>
+          <Field id="r-fecha" label={t('fecha')}>
+            <input id="r-fecha" type="date" value={esFechaISO(ev.fecha) ? ev.fecha : ''} onChange={(e) => edit((x) => void (x.fecha = e.target.value))} />
+          </Field>
+          <Lugar ev={ev} edit={edit} />
+          {mas(t('rHorarios'), 'dia')}
+        </section>
+
+        <section className="card stack-sm">
+          <span className="ficha-titulo">{t('secQuien')}</span>
+          {integrantes.length ? (
+            <div className="chips">
+              {integrantes.map((i) => {
+                const va = ev.participaciones.some((p) => p.integranteId === i.id);
+                return (
+                  <button type="button" key={i.id} className={'chip' + (va ? ' on' : '')} aria-pressed={va} onClick={() => editP((e) => alternarVa(min, e, i.id))}>
+                    {i.nombre || t('sinNombre')}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <span className="muted small">{t('quienTxt')}</span>
+          )}
+          {mas(t('rDetalles'), 'quien')}
+        </section>
+
+        <section className="card stack-sm">
+          <span className="ficha-titulo">{t('rSonido')}</span>
+          <span className="label">{t('pregSonido')}</span>
+          <Seg<Sonido>
+            label={t('pregSonido')}
+            value={mixto || sonido === 'mixto' ? 'mixto' : sonido}
+            options={[
+              { v: 'lugar', label: t('sonCortoLugar') },
+              { v: 'nosotros', label: t('sonCortoNosotros') },
+              { v: 'mixto', label: t('sonMixto') },
+            ]}
+            onChange={(v) => {
+              setMixto(v === 'mixto');
+              ponerSonido(edit, v);
+            }}
+          />
+          {(mixto || sonido === 'mixto') && mas(t('rCadaQuienPone'), 'sonido', pedirMixto)}
+          <span className="label">{t('pregMonitoreo')}</span>
+          {monitoreoUnificado(ev) ? (
+            <Seg<Monitoreo>
+              label={t('pregMonitoreo')}
+              value={sinElegir ? undefined : ev.monitoreoTodos}
+              options={monitoreosCon(sinElegir ? undefined : ev.monitoreoTodos).map((m) => ({ v: m, label: t(`monCorto_${m}` as Clave) }))}
+              onChange={(m) => monitoreoTodos(editP, m)}
+            />
+          ) : (
+            <>
+              <span className="muted small">{t('rMonCadaQuien')}</span>
+              {mas(t('rMonElegir'), 'sonido')}
+            </>
+          )}
+        </section>
+
+        <section className="card stack-sm">
+          <span className="ficha-titulo">{t('secEscenario')}</span>
+          {ev.plot.length > 0 ? (
+            <div className="plot-stage doc-plot" style={{ aspectRatio: `${dims.W} / ${dims.H}` }}>
+              <PlotView min={min} ev={ev} />
+            </div>
+          ) : (
+            <span className="muted small">{t('escenarioSinGente')}</span>
+          )}
+          {minimo && (
+            <span className="muted small">
+              {t('escenarioMinimo')}: {n(minimo.ancho)} × {n(minimo.fondo)} m
+            </span>
+          )}
+          {mas(t('rMover'), 'escenario')}
+        </section>
+      </div>
+
+      <div className="resumen-opc">
+        <span className="label">{t('rOpcionales')}</span>
+        <span className="muted small grow">
+          {t('secViaje')}: {ev.logistica?.viaja ? t('viajeSi') : t('viajeLocal')} · {t('secClausulas')}: {cond === 1 ? t('rCondUna') : cond ? t('rCondN', { n: String(cond) }) : t('rCondNinguna')}
+        </span>
+        <span className="row">
+          <button type="button" className="btn ghost sm" onClick={() => ir('viaje')}>
+            {t('secViaje')}
+          </button>
+          <button type="button" className="btn ghost sm" onClick={() => ir('clausulas')}>
+            {t('secClausulas')}
+          </button>
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -432,11 +609,7 @@ export function Quien({ min, ev, editP, irRoster }: { min: Ministerio; ev: Ev; e
     variantes: {},
     monitoreo: monitoreoInicial(min, e),
   });
-  const toggle = (id: string) =>
-    editP((e) => {
-      if (e.participaciones.some((p) => p.integranteId === id)) e.participaciones = e.participaciones.filter((p) => p.integranteId !== id);
-      else e.participaciones.push(nueva(id, e));
-    });
+  const toggle = (id: string) => editP((e) => alternarVa(min, e, id));
   const todos = (van: boolean) =>
     editP((e) => {
       if (!van) e.participaciones = [];
@@ -773,13 +946,12 @@ export function MonitoreoPorPersona({ ev, van, editP }: { ev: Ev; van: Integrant
               className="corto-select"
               label={i.nombre || '—'}
               value={p.monitoreo}
-              opciones={MONITOREOS.map((m) => ({ v: m, label: t(`mon_${m}` as Clave) }))}
-              onChange={(v) =>
-                editP((ev2) => {
-                  ev2.participaciones.find((x) => x.integranteId === i.id)!.monitoreo = v;
-                  ev2.monitoreoSinElegir = undefined;
-                })
+              opciones={
+                faltaElegir(ev, p.monitoreo)
+                  ? [{ v: 'ninguno' as Monitoreo, label: t('monFaltaElegir') }, ...MONITOREOS.map((m) => ({ v: m, label: t(`mon_${m}` as Clave) }))]
+                  : monitoreosCon(p.monitoreo).map((m) => ({ v: m, label: t(`mon_${m}` as Clave) }))
               }
+              onChange={(v) => v !== 'ninguno' && editP((ev2) => ponerMonitoreoPersona(ev2, i.id, v))}
             />
           </label>
         );
@@ -789,30 +961,19 @@ export function MonitoreoPorPersona({ ev, van, editP }: { ev: Ev; van: Integrant
 }
 
 /** Pasar de "todos igual" a "cada quien distinto", y de regreso. */
-export function CambiarMonitoreo({ min, ev, edit, editP }: { min: Ministerio; ev: Ev; edit: EditFn; editP: EditFn }) {
+export function CambiarMonitoreo({ min, ev, editP }: { min: Ministerio; ev: Ev; editP: EditFn }) {
   const { t } = useApp();
   const unificado = monitoreoUnificado(ev);
   return (
-    <button
-      type="button"
-      className="link small alinear-izq"
-      onClick={() =>
-        unificado
-          ? edit((e) => {
-              e.monitoreoTodos = undefined;
-              e.monitoreoSinElegir = undefined;
-            })
-          : monitoreoTodos(editP, quienesVan(min, ev)[0]?.part.monitoreo ?? 'piso')
-      }
-    >
+    <button type="button" className="link small alinear-izq" onClick={() => cambiarModoMonitoreo(editP, ev, quienesVan(min, ev)[0]?.part.monitoreo)}>
       {unificado ? t('monDistinto') : t('monTodosIgual')}
     </button>
   );
 }
 
-function Sonido({ min, ev, edit, editP, sonido }: { min: Ministerio; ev: Ev; edit: EditFn; editP: EditFn; sonido: Sonido }) {
+function Sonido({ min, ev, edit, editP, sonido, mixtoInicial }: { min: Ministerio; ev: Ev; edit: EditFn; editP: EditFn; sonido: Sonido; mixtoInicial?: boolean }) {
   const { t } = useApp();
-  const [mixto, setMixto] = useState(sonido === 'mixto');
+  const [mixto, setMixto] = useState(sonido === 'mixto' || !!mixtoInicial);
   const sinElegir = !!ev.monitoreoSinElegir;
   const unificado = monitoreoUnificado(ev);
   const elegir = (v: Sonido) => {
@@ -864,7 +1025,7 @@ function Sonido({ min, ev, edit, editP, sonido }: { min: Ministerio; ev: Ev; edi
         <Pregunta
           pregunta={t('pregMonitoreo')}
           valor={sinElegir ? undefined : ev.monitoreoTodos}
-          opciones={MONITOREOS.map((m) => ({
+          opciones={monitoreosCon(sinElegir ? undefined : ev.monitoreoTodos).map((m) => ({
             v: m,
             titulo: t(`monCorto_${m}` as Clave),
             desc: t(`mon_${m}_txt` as Clave),
@@ -877,7 +1038,7 @@ function Sonido({ min, ev, edit, editP, sonido }: { min: Ministerio; ev: Ev; edi
           <MonitoreoPorPersona ev={ev} van={van} editP={editP} />
         </fieldset>
       )}
-      <CambiarMonitoreo min={min} ev={ev} edit={edit} editP={editP} />
+      <CambiarMonitoreo min={min} ev={ev} editP={editP} />
 
       <SalidasEvento ev={ev} edit={edit} />
 

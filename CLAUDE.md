@@ -23,6 +23,8 @@ App web de riders técnicos de Tiempo de Dios. Plan en `PLAN.md`, **lo decidido 
 2. Si se ve en pantalla, probarlo con `/probar-riders`: una copia del respaldo en `prueba.localhost:5178`, **nunca** en `localhost:5178`, donde están los datos de Memo.
 3. Si cambió cálculos o lo que se pide al lugar, pasarlo por el subagente `revisor-decisiones`.
 4. Registrarlo con `/decision`: la D-NNN en `DECISIONES.md`, la memoria, un commit y subirlo a GitHub (repo `Tiempo-de-Dios/riders`).
+5. `python3 proyectos/sistema/verificar.py riders` (desde la carpeta `Sol`) tiene que dar **aceptado** para ese commit. Un hook no deja subir sin eso, porque subir publica.
+6. Si Memo encuentra un error a mano, primero se agrega como prueba que lo reproduzca, y después se arregla.
 
 ## Despliegue
 

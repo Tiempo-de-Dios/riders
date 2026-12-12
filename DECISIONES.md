@@ -406,9 +406,9 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
-### D-148 · 2026-12-11 · El escenario mínimo crece cuando el plano no cabe, con cualquier banda y cualquier acomodo (en rama, sin publicar)
+### D-148 · 2026-12-11 · El escenario mínimo crece cuando el plano no cabe, con cualquier banda y cualquier acomodo
 - **Pedido (Memo):** "sí tiene que tener un fondo mínimo, pero no te estoy hablando de este evento en específico […] una regla de fondo y una programación excelente que haga que siempre el stage plot lo cree de manera correcta sin importar el acomodo personal de cada uno de los integrantes. […] el tamaño del escenario que se va a pedir […] tenemos nosotros que calcularlo de acuerdo al stage plot individual de cada uno de los integrantes. Es decir, puede haber más o menos dependiendo de qué tantas cosas traigan. Y lo mismo, tiene que funcionar siempre."
-- **Decisión (rama `plot-parejo`):**
+- **Decisión:**
   - la base es lo que se pedía hasta hoy: el área de D-070 y el fondo y el ancho del acomodo que alguien guardó (D-113, D-120). Nunca se pide menos ancho ni menos fondo que eso;
   - con esa medida la app arma el plano, desde cero, y revisa que quepa:
     - ninguna imagen queda fuera del escenario;
@@ -474,19 +474,19 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
     - La segunda encontró que un atajo de tiempo recién metido hacía pedir de más (85 de 300 bandas; el coro de 24 "Corista NN" pedía 24 × 4 en vez de 24 × 2.5), frases que no se sostenían y comentarios viejos. El atajo se cambió por el corte de arriba, y se comprobó contra el mismo código sin corte (la copia que dejó el revisor). Después de eso no hubo tercera pasada.
   - Muestras en `proyectos/riders-muestras/plots-auto/`: `1-charros.png`, `3-tus-13-eventos.png`, `4-bandas-inventadas.png`, `5-coros.png`.
   - No se probó: el PDF ni el modo servidor. Sin caso de prueba: `migrarTamanos` al restaurar un respaldo anterior a D-140 con versiones emitidas.
-- **Pendiente:** no está publicado. Al publicar:
+- **Publicado el 2026-12-12:** Memo lo aprobó ("Sí, publícalo") y pasó a `main`, junto con D-147. Con esto:
   - los 5 eventos de arriba piden un metro más de fondo y se reacomodan al abrirlos (lo movido a mano no; Charros tiene 1 pieza movida y Ameca 8);
   - los riders ya emitidos de esos eventos pueden marcar "cambios desde la vN".
 - **Decisión de Memo pendiente:**
   - si los nombres deben contar para lo que se pide al lugar (hoy cuentan);
   - qué hacer con los coros de 50 voces o más (hoy se pide la base y el plano sale con nombres encimados).
 
-### D-147 · 2026-12-11 · Stage plot automático: lo girado se mide como queda y cada quien con lo suyo junto (en rama, sin publicar)
+### D-147 · 2026-12-11 · Stage plot automático: lo girado se mide como queda y cada quien con lo suyo junto
 - **Pedido (Memo):** "dame el reporte de que paso con la creacion de stageplots, y sigue desarrollando una forma proporcional y amena de que se creen automaticamente". Después, con su respaldo del 2026-12-11: "fijate como me creo el stage de el evento de charros".
 - **Qué pasaba en Charros (medido con su respaldo):**
   - una mesa girada 90° de Chester quedaba fuera del escenario, ahí y en otros 6 eventos: lo girado se medía como si no estuviera girado;
   - la batería de Manu, con su mesa y su atril atrás, ocupa 3.75 m de fondo contando su nombre, y el escenario mínimo tiene 4 m. No queda lugar para la fila del frente delante de ella: por eso Edgar acaba detrás de la batería y la fila se recarga a la derecha. Pasa en los 5 eventos donde Manu lleva batería acústica.
-- **Decisión (rama `plot-parejo`):**
+- **Decisión:**
   - una imagen girada se mide por lo que de verdad ocupa: al buscar lugar, al revisar encimados, al topar con la orilla del lienzo y al medir el acomodo guardado (`girada` y `extremos` en `app/src/plotAuto.ts`);
   - quien no ha guardado su acomodo: su toma, su amplificador y su mesa con laptop van siempre pegados a su instrumento, como parte de su grupo; ya no se colocan sueltos al final.
     - atrás: en línea junto a la pared del fondo, amplificador y toma hacia el centro, mesa hacia la orilla;
@@ -508,7 +508,7 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - En `prueba.localhost`, Charros abre sin errores, con sus 34 piezas.
   - En Charros a 13 × 4 el cambio casi no se nota, y "Guitarra acústica 2" queda más pegada a Ale (según el revisor, 13 cm; antes 52): la batería ahora se mide 12 cm más honda.
   - No se probó: el PDF ni el celular. El movimiento de las guitarras hacia el público no tiene prueba propia.
-- **Pendiente:** no está publicado. Al publicar, cada evento se reacomoda al abrirlo (lo movido a mano no) y los riders emitidos pueden marcar "cambios desde la vN".
+- **Publicado el 2026-12-12**, junto con D-148 (Memo: "Sí, publícalo"). Cada evento se reacomoda al abrirlo (lo movido a mano no) y los riders emitidos pueden marcar "cambios desde la vN".
 
 ### D-146 · 2026-12-09 · El dominio es riders.tiempodedios.mx (con s)
 - **Pedido (Memo):** "me equivoqué, siempre fue riders".

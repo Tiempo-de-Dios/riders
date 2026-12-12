@@ -527,47 +527,50 @@ export function PlotEditor({
     });
 
   // Teclado: Cmd/Ctrl+Z deshace, Shift+Cmd/Ctrl+Z rehace, Supr/Borrar quita lo elegido, Cmd/Ctrl+A elige todo, Esc suelta.
+  // Se escucha una sola vez; `teclas` siempre trae lo de este momento (lo elegido, el plot).
+  const teclas = useRef<(e: KeyboardEvent) => void>();
+  teclas.current = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    // Con una lista desplegable enfocada (D-123), las teclas son suyas: Borrar o las flechas no tocan el escenario.
+    if ((e.target as HTMLElement).closest?.('.despl, [role="listbox"]')) return;
+    const hay = sel.length > 0 && !bloqueado && !editando;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) rehacer();
+      else deshacer();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a' && !bloqueado && !editando) {
+      e.preventDefault();
+      elegir(ev.plot.map((x) => x.id));
+    } else if (e.key === 'Escape' && sel.length) {
+      elegir([]);
+    } else if ((e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') && hay) {
+      e.preventDefault();
+      const f = e.key === '+' || e.key === '=' ? 1.15 : 1 / 1.15;
+      if (grupo) escalarGrupo(f);
+      else escalar(f);
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length && !bloqueado) {
+      e.preventDefault();
+      quitar();
+    } else if (e.key.startsWith('Arrow') && hay) {
+      // Flechas: mueve lo elegido medio punto; con Shift, dos (D-075).
+      e.preventDefault();
+      const paso = e.shiftKey ? 2 : 0.5;
+      const dx = e.key === 'ArrowLeft' ? -paso : e.key === 'ArrowRight' ? paso : 0;
+      const dy = e.key === 'ArrowUp' ? -paso : e.key === 'ArrowDown' ? paso : 0;
+      conElegidas((els) => {
+        for (const el of els) {
+          el.x += dx;
+          el.y += dy;
+        }
+      });
+    }
+  };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      // Con una lista desplegable enfocada (D-123), las teclas son suyas: Borrar o las flechas no tocan el escenario.
-      if ((e.target as HTMLElement).closest?.('.despl, [role="listbox"]')) return;
-      const hay = sel.length > 0 && !bloqueado && !editando;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) rehacer();
-        else deshacer();
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a' && !bloqueado && !editando) {
-        e.preventDefault();
-        elegir(ev.plot.map((x) => x.id));
-      } else if (e.key === 'Escape' && sel.length) {
-        elegir([]);
-      } else if ((e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') && hay) {
-        e.preventDefault();
-        const f = e.key === '+' || e.key === '=' ? 1.15 : 1 / 1.15;
-        if (grupo) escalarGrupo(f);
-        else escalar(f);
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length && !bloqueado) {
-        e.preventDefault();
-        quitar();
-      } else if (e.key.startsWith('Arrow') && hay) {
-        // Flechas: mueve lo elegido medio punto; con Shift, dos (D-075).
-        e.preventDefault();
-        const paso = e.shiftKey ? 2 : 0.5;
-        const dx = e.key === 'ArrowLeft' ? -paso : e.key === 'ArrowRight' ? paso : 0;
-        const dy = e.key === 'ArrowUp' ? -paso : e.key === 'ArrowDown' ? paso : 0;
-        conElegidas((els) => {
-          for (const el of els) {
-            el.x += dx;
-            el.y += dy;
-          }
-        });
-      }
-    };
+    const onKey = (e: KeyboardEvent) => teclas.current?.(e);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
 
   useEffect(() => {
     const onFs = () => setCompleta(document.fullscreenElement === caja.current);
@@ -806,6 +809,7 @@ export function PlotEditor({
           style={{ aspectRatio: `${W} / ${H}`, maxWidth: `calc(72vh * ${(W / H).toFixed(3)})`, marginInline: 'auto', width: '100%' }}
           onPointerMove={onMove}
           onPointerUp={onUp}
+          onPointerCancel={onUp}
           onPointerLeave={onUp}
           onPointerDown={(e) => {
             const c = (e.target as HTMLElement).classList;

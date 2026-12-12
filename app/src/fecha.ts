@@ -5,6 +5,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export const esFechaISO = (f: string) => ISO.test(f);
 
+/** Hoy en el calendario de quien usa la app ("2026-12-12"). No `toISOString()`: en México, desde las 18:00 ya da mañana. */
+export const hoyLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 /** "2027-02-13" → "sábado 13 de febrero de 2027". Si no es una fecha del calendario, se deja tal cual. */
 export function formatoFecha(f: string, lang: Lang): string {
   if (!esFechaISO(f)) return f;

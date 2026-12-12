@@ -8,7 +8,7 @@ import { PlotEditor, PlotView } from './Plot';
 import { acomodoDe, claveForma, dimsPlot, formasDe, sincronizarPlot } from './plotAuto';
 import { BacklineEditor, NecesidadesPersona, PersonaBasica } from './Roster';
 import { alternarTalkback, eventoDeFicha, useEditar } from './personas';
-import { conEm, Ico, Nota, useApp } from './ui';
+import { conEm, Ico, Nota, useApp, useCerrar } from './ui';
 
 /** La pregunta del backline, según lo que pone el lugar en cada instrumento. */
 const PREGUNTA_BACKLINE: Partial<Record<TipoParte, Record<Lang, string>>> = {
@@ -465,6 +465,7 @@ export function FichaTecnica({ min, integrante }: { min: Ministerio; integrante:
 export function PedirFicha({ integrante, onClose, onAbrir }: { integrante: Integrante; onClose: () => void; onAbrir: () => void }) {
   const { t } = useApp();
   const [copiado, setCopiado] = useState(false);
+  useCerrar(true, onClose);
   // D-137: la dirección donde corre Riders y la ruta que entiende la app (#/ficha/<id>, como `hashDe` en App.tsx).
   const link = `${location.origin}${location.pathname}#/ficha/${encodeURIComponent(integrante.id)}`;
   const nombre = integrante.nombre || t('sinNombre');

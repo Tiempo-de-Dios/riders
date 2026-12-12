@@ -272,7 +272,13 @@ function PuestoEquipo({ m, edit }: { m: MiembroEquipo; edit: (fn: (m: MiembroEqu
 export function EquipoMinisterio({ min }: { min: Ministerio }) {
   const { t, update, lang } = useApp();
   const equipo = (min.equipo ?? []).filter((e) => !e.soloEventoId);
-  const [abierto, setAbierto] = useState<string | undefined>();
+  const [abierto, setAbiertoInterno] = useState<string | undefined>();
+  /** Quitar a alguien del equipo se confirma, como con los músicos. */
+  const [quitando, setQuitando] = useState(false);
+  const setAbierto = (id: string | undefined) => {
+    setAbiertoInterno(id);
+    setQuitando(false);
+  };
   const edit = (fn: (eq: NonNullable<Ministerio['equipo']>) => void) =>
     update((d) => {
       const m = d.ministerios.find((x) => x.id === min.id)!;
@@ -309,23 +315,36 @@ export function EquipoMinisterio({ min }: { min: Ministerio }) {
                   <PuestoEquipo m={m} edit={(fn) => edit((eq) => fn(eq.find((x) => x.id === m.id)!))} />
                 </div>
                 <span className="row equipo-acciones">
-                  <button
-                    type="button"
-                    className="btn ghost sm"
-                    onClick={() => {
-                      setAbierto(undefined);
-                      update((d) => {
-                        const mm = d.ministerios.find((x) => x.id === min.id)!;
-                        mm.equipo = (mm.equipo ?? []).filter((x) => x.id !== m.id);
-                        for (const e of mm.eventos) if (e.logistica?.equipo) e.logistica.equipo = e.logistica.equipo.filter((x) => x !== m.id);
-                      });
-                    }}
-                  >
-                    {t('quitar')}
-                  </button>
-                  <button type="button" className="btn sm" onClick={() => enSuLugar(m.id, () => setAbierto(undefined))}>
-                    {t('listo')}
-                  </button>
+                  {quitando ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn sm peligro-lleno"
+                        onClick={() => {
+                          setAbierto(undefined);
+                          update((d) => {
+                            const mm = d.ministerios.find((x) => x.id === min.id)!;
+                            mm.equipo = (mm.equipo ?? []).filter((x) => x.id !== m.id);
+                            for (const e of mm.eventos) if (e.logistica?.equipo) e.logistica.equipo = e.logistica.equipo.filter((x) => x !== m.id);
+                          });
+                        }}
+                      >
+                        {t('confirmarQuitarPersona', { n: m.nombre || t('sinNombre') })}
+                      </button>
+                      <button type="button" className="btn ghost sm" onClick={() => setQuitando(false)}>
+                        {t('cancelar')}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="btn ghost sm" onClick={() => setQuitando(true)}>
+                        {t('quitar')}
+                      </button>
+                      <button type="button" className="btn sm" onClick={() => enSuLugar(m.id, () => setAbierto(undefined))}>
+                        {t('listo')}
+                      </button>
+                    </>
+                  )}
                 </span>
               </div>
             ) : (

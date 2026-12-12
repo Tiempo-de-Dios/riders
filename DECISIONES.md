@@ -406,6 +406,28 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-149 · 2026-12-12 · Correcciones de la auditoría: fecha de hoy, Asistente, link de la ficha, Escape y tablas en celular
+- **Pedido (Memo):** el brief "Corrección de bugs críticos y detalles de seguridad UX", sin cambiar el diseño general.
+- **Decisión:**
+  - **Inicio:** "hoy" es la fecha del calendario de quien usa la app. Antes se tomaba la de Greenwich, y en México, desde las 18:00, el evento de ese día dejaba de contar como próximo (`hoyLocal` en `fecha.ts`);
+  - **Asistente:** recuerda la pregunta donde te quedaste por su nombre, no por su número. Cuando una pregunta aparece o desaparece (por ejemplo la del backline), ya no brinca a otra. Si la pregunta ya no existe, empieza en la primera; un salto a una pregunta que no está no hace nada;
+  - **Talkback en el Asistente:** sigue guardándose en la ficha de cada persona (como siempre), pero ahora lo dice debajo de los nombres: "vale para todos sus eventos, no solo para este". No se cambió a "solo este evento": eso sería una regla nueva y le toca a Memo;
+  - **Link de la ficha (`#/ficha/<id>`):** se busca a la persona en todos los ministerios, no solo en el abierto. Al salir, se abre el ministerio de esa persona. Si no se encuentra, dice "No encontramos esta ficha" con un botón a Integrantes (antes mostraba Integrantes sin explicar nada);
+  - **Nombre en modo servidor:** si no se puede guardar, sale un aviso con el error (antes fallaba sin decir nada);
+  - **Escape:** cierra el menú ⋮ del evento (también un clic fuera de él), el Asistente y "Pedir su ficha". Si el Escape es para cerrar una lista o unas sugerencias de adentro, solo cierra esa lista (`useCerrar` en `ui.tsx`);
+  - **Equipo técnico:** "Quitar" pide confirmación ("Sí, quitar a …" / Cancelar), igual que con los músicos;
+  - **Documento en celular:** las tablas de salidas, mezclas, equipaje y backline se deslizan de lado dentro de su recuadro, como la lista de canales, en vez de salirse de la pantalla;
+  - **Escenario:** si el sistema cancela un toque (por ejemplo, una llamada entrante a medio arrastre), la pieza se suelta. El teclado se escucha una sola vez en vez de en cada dibujo; hace lo mismo que antes.
+- **No cambia** lo que se calcula ni lo que se le pide al lugar.
+- Probado: 152 pruebas, 2 nuevas (la fecha de hoy a las 19:30 en México y el paso del Asistente cuando desaparece una pregunta). La migración de tamaños con datos de antes de D-140 ya tenía pruebas (`calc.test.ts`). Además se abrió con la app, fuera del repo, el respaldo del 27 de noviembre (sin marcas de migración): 12 eventos y 202 piezas, nada fuera del lienzo, y abrirlo otra vez no mueve nada. En `prueba.localhost` con la copia de Kayrós:
+  - el link de la ficha de Manu abre con otro ministerio abierto, y al salir regresa a Kayrós; un link que no existe muestra el aviso;
+  - el menú ⋮ cierra con Escape y con clic afuera, no con un clic adentro;
+  - el Asistente cierra con Escape, vuelve a la misma pregunta, y Escape en una lista de adentro solo cierra la lista;
+  - "Pedir su ficha" cierra con Escape; quitar a alguien del equipo técnico pide confirmación y Cancelar no borra nada;
+  - a 375 px, en los 13 eventos ninguna tabla del rider se sale de la pantalla;
+  - en el escenario de Charros, flecha, Cmd+Z y Escape funcionan como antes. Sin errores en la consola.
+- No se probó: el aviso de error al cambiar el nombre (necesita el modo servidor) ni la cancelación de un toque en un celular de verdad.
+
 ### D-148 · 2026-12-11 · El escenario mínimo crece cuando el plano no cabe, con cualquier banda y cualquier acomodo
 - **Pedido (Memo):** "sí tiene que tener un fondo mínimo, pero no te estoy hablando de este evento en específico […] una regla de fondo y una programación excelente que haga que siempre el stage plot lo cree de manera correcta sin importar el acomodo personal de cada uno de los integrantes. […] el tamaño del escenario que se va a pedir […] tenemos nosotros que calcularlo de acuerdo al stage plot individual de cada uno de los integrantes. Es decir, puede haber más o menos dependiendo de qué tantas cosas traigan. Y lo mismo, tiene que funcionar siempre."
 - **Decisión:**

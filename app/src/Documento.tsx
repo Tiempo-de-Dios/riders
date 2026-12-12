@@ -302,26 +302,28 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
                 {equipaje.length > 0 && (
                   <div className={junta(equipaje.length)}>
                     <h3>{t('docEquipaje')}</h3>
-                    <table className="tabla rayada">
-                      <thead>
-                        <tr>
-                          <th>{es ? 'Quién' : 'Who'}</th>
-                          <th>{t('documentadas')}</th>
-                          <th>{t('deMano')}</th>
-                          <th>{t('instrumentosDoc')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {equipaje.map((x) => (
-                          <tr key={x.nombre}>
-                            <td>{x.nombre}</td>
-                            <td className="num">{x.documentadas || '—'}</td>
-                            <td className="num">{x.mano || '—'}</td>
-                            <td>{x.instrumentos}</td>
+                    <div className="table-wrap">
+                      <table className="tabla rayada">
+                        <thead>
+                          <tr>
+                            <th>{es ? 'Quién' : 'Who'}</th>
+                            <th>{t('documentadas')}</th>
+                            <th>{t('deMano')}</th>
+                            <th>{t('instrumentosDoc')}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {equipaje.map((x) => (
+                            <tr key={x.nombre}>
+                              <td>{x.nombre}</td>
+                              <td className="num">{x.documentadas || '—'}</td>
+                              <td className="num">{x.mano || '—'}</td>
+                              <td>{x.instrumentos}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </>
@@ -451,26 +453,28 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
             <h2>
               {t('docSalidas')} <span className="termino">(output list)</span> · {salidas.filas.length}
             </h2>
-            <table className="tabla rayada salidas">
-              <thead>
-                <tr>
-                  <th className="c-num">#</th>
-                  <th className="c-salida">{t('docSalida')}</th>
-                  <th className="c-para">{es ? 'Para' : 'For'}</th>
-                  <th>{es ? 'Qué necesita oír / notas' : 'What they need to hear / notes'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {salidas.filas.map((f) => (
-                  <tr key={f.numero}>
-                    <td className="num">{f.numero}</td>
-                    <td>{f.salida}</td>
-                    <td>{f.para}</td>
-                    <td>{f.nota}</td>
+            <div className="table-wrap">
+              <table className="tabla rayada salidas">
+                <thead>
+                  <tr>
+                    <th className="c-num">#</th>
+                    <th className="c-salida">{t('docSalida')}</th>
+                    <th className="c-para">{es ? 'Para' : 'For'}</th>
+                    <th>{es ? 'Qué necesita oír / notas' : 'What they need to hear / notes'}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {salidas.filas.map((f) => (
+                    <tr key={f.numero}>
+                      <td className="num">{f.numero}</td>
+                      <td>{f.salida}</td>
+                      <td>{f.para}</td>
+                      <td>{f.nota}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {salidas.reserva > 0 && <p className="small">{t('docReserva', { n: String(salidas.reserva) })}</p>}
           </section>
         )}
@@ -478,26 +482,28 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
         {!consolaLugar && !ev.avanzado?.salidasTodas && mezclas.some((m) => !(m.tipo === 'inear' && !m.propio) && !(m.tipo === 'piso' && ev.quienPone.pa === 'lugar')) && (
           <section className={'doc-sec-lista' + junta(mezclas.length)}>
             <h2>{t('docMezclasNuestras')}</h2>
-            <table className="tabla rayada">
-              <thead>
-                <tr>
-                  <th>{es ? 'Para' : 'For'}</th>
-                  <th>{es ? 'Cómo se escucha' : 'How they hear'}</th>
-                  <th>{es ? 'Qué necesita oír' : 'What they need to hear'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mezclas
-                  .filter((m) => !(m.tipo === 'inear' && !m.propio) && !(m.tipo === 'piso' && ev.quienPone.pa === 'lugar'))
-                  .map((m) => (
-                    <tr key={m.numero}>
-                      <td>{m.persona}</td>
-                      <td>{m.tipo === 'inear' ? t('mon_inear_propio') : t('mon_piso')}</td>
-                      <td>{m.contenido}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+            <div className="table-wrap">
+              <table className="tabla rayada">
+                <thead>
+                  <tr>
+                    <th>{es ? 'Para' : 'For'}</th>
+                    <th>{es ? 'Cómo se escucha' : 'How they hear'}</th>
+                    <th>{es ? 'Qué necesita oír' : 'What they need to hear'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mezclas
+                    .filter((m) => !(m.tipo === 'inear' && !m.propio) && !(m.tipo === 'piso' && ev.quienPone.pa === 'lugar'))
+                    .map((m) => (
+                      <tr key={m.numero}>
+                        <td>{m.persona}</td>
+                        <td>{m.tipo === 'inear' ? t('mon_inear_propio') : t('mon_piso')}</td>
+                        <td>{m.contenido}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         )}
 
@@ -512,17 +518,19 @@ export function Documento({ min, ev, cambios }: { min: Ministerio; ev: Evento; c
                   <h3>
                     {b.instrumento} · {b.quien}
                   </h3>
-                  <table className="tabla rayada">
-                    <tbody>
-                      {b.piezas.map((p, k) => (
-                        <tr key={k}>
-                          <td className="num">{p.cantidad}</td>
-                          <td>{p.nombre}</td>
-                          <td className="muted">{p.detalle}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="table-wrap">
+                    <table className="tabla rayada">
+                      <tbody>
+                        {b.piezas.map((p, k) => (
+                          <tr key={k}>
+                            <td className="num">{p.cantidad}</td>
+                            <td>{p.nombre}</td>
+                            <td className="muted">{p.detalle}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                   {(b.marcas || b.condiciones || b.lleva.length > 0) && (
                     <ul className="small">
                       {b.marcas && (

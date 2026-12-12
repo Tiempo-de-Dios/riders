@@ -7,7 +7,7 @@ import { avisos, dePlanta } from './calc';
 import { Documento } from './Documento';
 import { EventoView } from './Evento';
 import { estadosEvento, SECCIONES, TABS, TITULO, type Estado, type Tab } from './secciones';
-import { fechasEvento } from './fecha';
+import { fechasEvento, hoyLocal } from './fecha';
 import { makeT } from './i18n';
 import type { AppData, Evento, Ministerio } from './model';
 import { uid } from './model';
@@ -394,19 +394,35 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
     );
 
   // La página que abre cada integrante con su link (D-085): sin barra lateral, solo sus preguntas.
-  const fichaDe = ruta.fichaId ? min.integrantes.find((i) => i.id === ruta.fichaId) : undefined;
-  if (fichaDe)
+  // Se busca en todos los ministerios: el link sirve aunque el abierto sea otro (D-149).
+  const minFicha = ruta.fichaId ? data.ministerios.find((m) => m.integrantes.some((i) => i.id === ruta.fichaId)) : undefined;
+  const fichaDe = minFicha?.integrantes.find((i) => i.id === ruta.fichaId);
+  const salirFicha = () => {
+    if (minFicha && minFicha.id !== min.id) update((d) => void (d.actualId = minFicha.id));
+    ir('roster');
+  };
+  if (ruta.fichaId)
     return (
       <AppCtx.Provider value={ctx}>
         <div className="pagina-ficha">
           <header className="wrap barra-publica">
             <span className="marca">
-              {t('app')} <span className="marca-sub">{`${t('fxFichaTecnica')} · ${min.nombre}`}</span>
+              {t('app')} <span className="marca-sub">{minFicha ? `${t('fxFichaTecnica')} · ${minFicha.nombre}` : t('fxFichaTecnica')}</span>
             </span>
             {idioma}
           </header>
           <main className="wrap contenido">
-            <LlenaTuFicha min={min} integrante={fichaDe} onSalir={() => ir('roster')} />
+            {minFicha && fichaDe ? (
+              <LlenaTuFicha min={minFicha} integrante={fichaDe} onSalir={salirFicha} />
+            ) : (
+              <div className="stack-sm">
+                <h1>{t('fichaNoEsta')}</h1>
+                <p className="muted">{t('fichaNoEstaTxt')}</p>
+                <button type="button" className="btn alinear-izq" onClick={salirFicha}>
+                  {t('roster')}
+                </button>
+              </div>
+            )}
           </main>
         </div>
       </AppCtx.Provider>
@@ -584,7 +600,11 @@ function AppUsuario({ usuario: inicial, onSalir, store, nube }: { usuario: Usuar
               usuario={usuario}
               data={data}
               cambiarNombre={(n) => {
-                if (nube) void nube.cambiarNombre(n).then(() => setUsuario({ ...usuario, nombre: n }));
+                if (nube)
+                  nube
+                    .cambiarNombre(n)
+                    .then(() => setUsuario({ ...usuario, nombre: n }))
+                    .catch((e: Error) => window.alert(t('nombreNoGuardado', { m: e.message })));
                 else {
                   const u = actualizarUsuario(usuario.id, { nombre: n });
                   if (u) setUsuario({ ...u });
@@ -708,7 +728,7 @@ function Inicio({ min, abrir }: { min: Ministerio; abrir: (id: string) => void }
   const [nombre, setNombre] = useState('');
   const [fecha, setFecha] = useState('');
   const [desde, setDesde] = useState<string>(min.eventos[0]?.id ?? '');
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyLocal();
   // Los archivados (D-111) no estorban: van aparte, al final y cerrados.
   const activos = min.eventos.filter((e) => !e.archivado);
   const archivados = min.eventos.filter((e) => e.archivado);

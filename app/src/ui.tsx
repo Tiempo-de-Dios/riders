@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppData, Lang } from './model';
 import type { AvisoRider } from './nube';
@@ -17,6 +17,26 @@ export interface Ctx {
 
 export const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
+
+/**
+ * Escape cierra lo que está abierto (una ventana o un menú); con `caja`, también un clic fuera de ella.
+ * Si una lista o sugerencia de adentro ya usó el Escape (lo frena), no se cierra todo.
+ */
+export function useCerrar(abierto: boolean, cerrar: () => void, caja?: RefObject<HTMLElement>) {
+  const fn = useRef(cerrar);
+  fn.current = cerrar;
+  useEffect(() => {
+    if (!abierto) return;
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && fn.current();
+    const fuera = (e: PointerEvent) => caja?.current && !caja.current.contains(e.target as Node) && fn.current();
+    window.addEventListener('keydown', tecla);
+    if (caja) document.addEventListener('pointerdown', fuera, true);
+    return () => {
+      window.removeEventListener('keydown', tecla);
+      document.removeEventListener('pointerdown', fuera, true);
+    };
+  }, [abierto, caja]);
+}
 
 export function Seg<V extends string>({ value, options, onChange, label }: { value: V | undefined; options: { v: V; label: string }[]; onChange: (v: V) => void; label: string }) {
   return (

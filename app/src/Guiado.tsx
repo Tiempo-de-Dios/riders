@@ -14,6 +14,9 @@ import { dimsPlot, escenarioPlot } from './plotAuto';
 import { BacklineEditor } from './Roster';
 import { Ico, useApp } from './ui';
 
+/** En qué paso va (D-149): se recuerda por su nombre, porque hay preguntas que aparecen y desaparecen. Si ya no está, el primero. */
+export const indicePaso = (ids: string[], id?: string) => Math.max(0, id ? ids.indexOf(id) : 0);
+
 interface PasoG {
   id: string;
   grupo: Clave;
@@ -34,7 +37,7 @@ export function Guiado({
   irRoster,
   ajustarEscenario,
   emitir,
-  inicio = 0,
+  inicio,
   onPaso,
 }: {
   min: Ministerio;
@@ -45,16 +48,16 @@ export function Guiado({
   ajustarEscenario: () => void;
   emitir: () => void;
   /** Dónde se quedó la última vez que se abrió el Asistente (D-090). */
-  inicio?: number;
-  onPaso?: (k: number) => void;
+  inicio?: string;
+  onPaso?: (id: string) => void;
 }) {
   const { t, lang, update } = useApp();
   // En la ventana del Asistente siempre se empieza por una pregunta: donde se quedó.
   const [modo, setModo] = useState<'pregunta' | 'resumen'>('pregunta');
-  const [k, setKInterno] = useState(inicio);
-  const setK = (x: number) => {
-    setKInterno(x);
-    onPaso?.(x);
+  const [pasoId, setPasoIdInterno] = useState(inicio);
+  const setPasoId = (id: string) => {
+    setPasoIdInterno(id);
+    onPaso?.(id);
   };
   const qp = ev.quienPone;
   const van = min.integrantes.filter((i) => ev.participaciones.some((p) => p.integranteId === i.id));
@@ -218,26 +221,30 @@ export function Guiado({
       hecho: true,
       resumen: conTalkback.length ? conTalkback.map((i) => i.nombre).join(', ') : t('gNadie'),
       cuerpo: (
-        <div className="chips">
-          {van.map((i) => {
-            const on = i.partes.some((p) => p.tipo === 'comunicacion');
-            return (
-              <button
-                type="button"
-                key={i.id}
-                className={'chip' + (on ? ' on' : '')}
-                aria-pressed={on}
-                onClick={() =>
-                  editI(i.id, (ii) => {
-                    alternarTalkback(ii, lang);
-                    ii.rol = { ...ii.rol, md: !on || undefined };
-                  })
-                }
-              >
-                {i.nombre || '—'}
-              </button>
-            );
-          })}
+        <div className="stack-sm">
+          <div className="chips">
+            {van.map((i) => {
+              const on = i.partes.some((p) => p.tipo === 'comunicacion');
+              return (
+                <button
+                  type="button"
+                  key={i.id}
+                  className={'chip' + (on ? ' on' : '')}
+                  aria-pressed={on}
+                  onClick={() =>
+                    editI(i.id, (ii) => {
+                      alternarTalkback(ii, lang);
+                      ii.rol = { ...ii.rol, md: !on || undefined };
+                    })
+                  }
+                >
+                  {i.nombre || '—'}
+                </button>
+              );
+            })}
+          </div>
+          {/* Se guarda en la ficha de la persona (D-149): vale para todos sus eventos, no solo este. */}
+          <span className="hint">{t('gTalkbackFicha')}</span>
         </div>
       ),
     },
@@ -342,7 +349,8 @@ export function Guiado({
   const av = avisos(min, ev, lang);
   const pasoDeAviso = (ir?: string) => (ir === 'plot' ? 'escenario' : ir === 'equipo' ? 'monitoreo' : ir === 'datos' ? 'contacto' : 'quien');
   const ir = (id: string) => {
-    setK(pasos.findIndex((p) => p.id === id));
+    if (!pasos.some((p) => p.id === id)) return;
+    setPasoId(id);
     setModo('pregunta');
     window.scrollTo(0, 0);
   };
@@ -373,15 +381,17 @@ export function Guiado({
     ),
   };
   const todos = [...pasos, revision];
-  const i = Math.min(k, todos.length - 1);
+  const i = indicePaso(
+    todos.map((p) => p.id),
+    pasoId,
+  );
   const paso = todos[i];
   const mover = (x: number) => {
-    setK(Math.max(0, Math.min(todos.length - 1, x)));
+    setPasoId(todos[Math.max(0, Math.min(todos.length - 1, x))].id);
     window.scrollTo(0, 0);
   };
   const seguir = () => {
-    const pendiente = pasos.findIndex((p) => p.indispensable && !p.hecho);
-    setK(pendiente >= 0 ? pendiente : todos.length - 1);
+    setPasoId((pasos.find((p) => p.indispensable && !p.hecho) ?? revision).id);
     setModo('pregunta');
   };
 

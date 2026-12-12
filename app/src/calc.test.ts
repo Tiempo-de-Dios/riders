@@ -2104,3 +2104,33 @@ describe('Escenario mínimo: crece si el plano no cabe (D-148)', () => {
     expect(chicoCon(m, e, 50, 2.5)).toBe(false);
   });
 });
+
+describe('Correcciones de la auditoría (D-149)', () => {
+  it('"hoy" es la fecha del calendario de quien usa la app, no la de Greenwich', async () => {
+    const { hoyLocal } = await import('./fecha');
+    const antes = process.env.TZ;
+    process.env.TZ = 'America/Mexico_City';
+    try {
+      // 19:30 del 12 de diciembre en México = 01:30 del 13 en UTC: el evento de hoy no debe desaparecer de Inicio.
+      const noche = new Date('2026-12-13T01:30:00Z');
+      expect(noche.toISOString().slice(0, 10)).toBe('2026-12-13');
+      expect(hoyLocal(noche)).toBe('2026-12-12');
+      expect(hoyLocal(new Date('2027-01-01T06:05:00Z'))).toBe('2027-01-01');
+    } finally {
+      if (antes === undefined) delete process.env.TZ;
+      else process.env.TZ = antes;
+    }
+  });
+
+  it('el Asistente recuerda la pregunta por su nombre, aunque aparezcan o desaparezcan otras', async () => {
+    const { indicePaso } = await import('./Guiado');
+    const conBackline = ['cuando', 'donde', 'quien', 'sonido', 'backline', 'monitoreo', 'talkback', 'revision'];
+    const sinBackline = conBackline.filter((id) => id !== 'backline');
+    // Por número, el 5 era "monitoreo" y luego "talkback": por nombre se queda en la misma pregunta.
+    expect(conBackline[indicePaso(conBackline, 'monitoreo')]).toBe('monitoreo');
+    expect(sinBackline[indicePaso(sinBackline, 'monitoreo')]).toBe('monitoreo');
+    // Si la pregunta ya no está (nadie lleva backline), vuelve a la primera en vez de romperse.
+    expect(indicePaso(sinBackline, 'backline')).toBe(0);
+    expect(indicePaso(sinBackline, undefined)).toBe(0);
+  });
+});

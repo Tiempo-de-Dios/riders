@@ -30,7 +30,7 @@ import {
   type Tab,
 } from './secciones';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
-import { ConSugerencias, Desplegable, Field, Ico, Pagina, Seg, useApp } from './ui';
+import { ConSugerencias, Desplegable, Field, Ico, Pagina, Seg, useApp, useCerrar } from './ui';
 import type { Clave } from './i18n';
 
 export function EventoView({
@@ -56,7 +56,17 @@ export function EventoView({
   // El Asistente se abre en su ventana (D-090); el rider es su propia sección (D-105).
   const [asistente, setAsistente] = useState(false);
   const [invitacion, setInvitacion] = useState(true);
-  const pasoAsistente = useRef(0);
+  const pasoAsistente = useRef<string>();
+  const cajaMenu = useRef<HTMLDivElement>(null);
+  useCerrar(
+    menu,
+    () => {
+      setMenu(false);
+      setBorrando(false);
+    },
+    cajaMenu,
+  );
+  useCerrar(asistente, () => setAsistente(false));
   const [viendo, setViendo] = useState<number | undefined>();
   const edit: EditFn = (fn) =>
     update((d) => {
@@ -152,7 +162,7 @@ export function EventoView({
           <ImprimirBoton titulo={[min.nombre, ev.nombre, 'Rider'].filter(Boolean).join(' · ')} />
         </>
       )}
-      <div className="menu-evento">
+      <div className="menu-evento" ref={cajaMenu}>
         <button type="button" className="btn ghost" aria-haspopup="menu" aria-expanded={menu} aria-label={t('masOpciones')} title={t('masOpciones')} onClick={() => setMenu(!menu)}>
           <Ico n="mas" />
         </button>
@@ -377,7 +387,7 @@ export function EventoView({
                 setTab('rider');
               }}
               inicio={pasoAsistente.current}
-              onPaso={(k) => (pasoAsistente.current = k)}
+              onPaso={(id) => (pasoAsistente.current = id)}
             />
           </div>
         </div>
@@ -1244,7 +1254,10 @@ export function Lugar({ ev, edit }: { ev: Ev; edit: EditFn }) {
                 } else if (e.key === 'Enter' && activa >= 0) {
                   e.preventDefault();
                   void elegir(sugs[activa]);
-                } else if (e.key === 'Escape') setSugs([]);
+                } else if (e.key === 'Escape') {
+                  e.preventDefault(); // cierra las sugerencias, no el Asistente
+                  setSugs([]);
+                }
               }}
               onBlur={() => setTimeout(() => setSugs([]), 150)}
             />

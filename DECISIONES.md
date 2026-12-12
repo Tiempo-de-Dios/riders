@@ -420,6 +420,7 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - en `prueba2.localhost` (almacenamiento vacío): la entrada solo pide el correo y muestra la línea nueva;
   - en `prueba.localhost` con la copia de Kayrós, a 375 px: las 22 tarjetas dicen "Editar todo" y "Asistente" sin salirse de la pantalla; "Pedir su ficha" de Manu muestra "vista previa" y el aviso primero; Escape lo cierra; sin errores en la consola.
 - **No se probó en el navegador:** la entrada con link al correo ni la pantalla de cuenta nueva. Las dos solo existen en modo servidor, y aquí no hay Supabase para correrlo; quedan revisadas por tipos.
+- **Publicado el 2026-12-12**, junto con D-149, D-150 y D-151 (Memo: "te apruebo los commits para que lo ejecutes todo" y "sube los commits a GitHub").
 
 ### D-150 · 2026-12-12 · El escenario en celular: barra de botones fija, medida sin encimarse y edición más ligera
 - **Pedido (Memo):** el brief "UX móvil del Stage Plot y fluidez al editar", y "te apruebo los commits para que lo ejecutes todo".
@@ -437,6 +438,7 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - una tecla en "El día" tardaba 11 ms y ahora 4 a 5 ms (en una Mac; en un celular la diferencia es mayor).
   - PDF real, sacado con el motor de impresión de Chrome a partir de una copia del respaldo del 27 de noviembre (Eleva tu Música — Mérida): desde "El día" y desde "Ver el rider", en carta y en A4, el rider completo, la Hoja 1 (anfitrión) y la Hoja 2 (técnica). Sale lo mismo desde las dos secciones: 9 hojas carta, o 8 en A4, con los 52 dibujos del escenario.
 - **No se probó:** el modo servidor. Aquí no hay Supabase para correr Riders contra la base; este cambio no toca el guardado. Tampoco se probó en un celular de verdad. Con un escenario muy plano y angosto en el celular (24 × 2.5 m), la franja de PÚBLICO mide 3 px y su texto se sale de ella; ya pasaba antes.
+- **Publicado el 2026-12-12**, junto con D-149, D-150 y D-151 (Memo: "te apruebo los commits para que lo ejecutes todo" y "sube los commits a GitHub").
 
 ### D-149 · 2026-12-12 · Correcciones de la auditoría: fecha de hoy, Asistente, link de la ficha, Escape y tablas en celular
 - **Pedido (Memo):** el brief "Corrección de bugs críticos y detalles de seguridad UX", sin cambiar el diseño general.
@@ -459,6 +461,7 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
   - a 375 px, en los 13 eventos ninguna tabla del rider se sale de la pantalla;
   - en el escenario de Charros, flecha, Cmd+Z y Escape funcionan como antes. Sin errores en la consola.
 - No se probó: el aviso de error al cambiar el nombre (necesita el modo servidor) ni la cancelación de un toque en un celular de verdad.
+- **Publicado el 2026-12-12**, junto con D-149, D-150 y D-151 (Memo: "te apruebo los commits para que lo ejecutes todo" y "sube los commits a GitHub").
 
 ### D-148 · 2026-12-11 · El escenario mínimo crece cuando el plano no cabe, con cualquier banda y cualquier acomodo
 - **Pedido (Memo):** "sí tiene que tener un fondo mínimo, pero no te estoy hablando de este evento en específico […] una regla de fondo y una programación excelente que haga que siempre el stage plot lo cree de manera correcta sin importar el acomodo personal de cada uno de los integrantes. […] el tamaño del escenario que se va a pedir […] tenemos nosotros que calcularlo de acuerdo al stage plot individual de cada uno de los integrantes. Es decir, puede haber más o menos dependiendo de qué tantas cosas traigan. Y lo mismo, tiene que funcionar siempre."

@@ -795,7 +795,7 @@ export function PlotEditor({
         )}
         {chico && minimo && (
           <p className="aviso small" role="status">
-            {t('escenarioChico')} {num(minimo.ancho, lang)} × {num(minimo.fondo, lang)} m ({num(minimo.m2, lang)} m²).
+            {t('escenarioChico')} {num(minimo.ancho, lang)} × {num(minimo.fondo, lang)} m.
           </p>
         )}
 

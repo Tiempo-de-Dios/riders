@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { quienesVan } from '../src/calc';
 import type { Evento, Ministerio } from '../src/model';
-import { dimsPlot, encimados, escenarioPlot, ladoNombre, perfil, sincronizarPlot } from '../src/plotAuto';
+import { dimsPlot, escenarioPlot, ladoNombre, malPuesto, perfil, sincronizarPlot } from '../src/plotAuto';
 import { BIB, specEl } from '../src/plotIconos';
 import { migrar } from '../src/store';
 
@@ -68,7 +68,7 @@ for (const min of d.ministerios)
     const e = escenarioPlot(min, ev);
     const resumen = `${van.length} personas · ${Object.entries(zonas)
       .map(([z, n]) => `${n} ${z}`)
-      .join(', ')} · encimados: ${encimados(min, ev).length}`;
+      .join(', ')} · mal puesto: ${malPuesto(min, ev).length}`;
     console.log(`${ev.nombre.padEnd(28)} ${e ? `${e.ancho}×${e.fondo}` : '—'}  ${resumen}`);
     partes.push(`<section><h2>${esc(ev.nombre)}</h2><p>${esc(resumen)}</p>${plano(min, ev)}</section>`);
   }

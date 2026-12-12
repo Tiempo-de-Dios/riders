@@ -25,7 +25,7 @@ import {
 import { cambiarGenerico, canalNuevo, canalesDePreset, crearParte, nombreParte, PARTES, piezasTipicas, presetsDe } from './catalog';
 import { ejemplos, eventoListo, ministerioDeEjemplo } from './seed';
 import { formatoFecha, linkMaps } from './fecha';
-import { anchoPlot, conservarVista, dimsPlot, encimados, escenarioChico, escenarioMinimo, escenarioPlot, migrarTamanos, piezasSugeridas, sincronizarPlot } from './plotAuto';
+import { anchoPlot, conservarVista, dimsPlot, encimados, escenarioChico, escenarioMinimo, escenarioPlot, escenarioBase, malPuesto, migrarTamanos, piezasSugeridas, sincronizarPlot } from './plotAuto';
 import { BIB, specDe, specEl } from './plotIconos';
 import { cambioDesdeEmision, comoSeEmitio, nuevaVersion } from './versiones';
 import { nombreImagen, normalizar, textoBusqueda } from './bibliotecaNombres';
@@ -1859,5 +1859,248 @@ describe('Plano parejo: cada quien con lo suyo junto (D-147)', () => {
     expect(ladoNombre('Manu', 2, 19, 10)).toBe('');
     expect(ladoNombre('Guitarra acústica 2', 0, 3, 10)).toBe(' a-la-izq');
     expect(ladoNombre('Guitarra acústica 2', 97, 3, 10)).toBe(' a-la-der');
+  });
+});
+
+describe('Escenario mínimo: crece si el plano no cabe (D-148)', () => {
+  /** Lo que está mal en el plano de un evento armado desde cero en su escenario mínimo. */
+  const fallas = (m: Ministerio, e: Evento): string[] => {
+    sincronizarPlot(m, e, true);
+    return malPuesto(m, e);
+  };
+  /** ¿Avisaría de escenario chico si el lugar midiera ancho × fondo? */
+  const chicoCon = (m: Ministerio, e: Evento, ancho: number, fondo: number): boolean => {
+    e.escenarioReal = { ancho, fondo };
+    const chico = escenarioChico(m, e);
+    delete e.escenarioReal;
+    return chico;
+  };
+
+  it('con cualquier banda y cualquier acomodo personal, el plano sale limpio en su escenario mínimo', async () => {
+    const { crearParte } = await import('./catalog');
+    const { ministerioVacio } = await import('./seed');
+    const { eventoDeFicha } = await import('./personas');
+    const { claveForma } = await import('./plotAuto');
+    // Azar repetible: siempre las mismas 120 bandas.
+    let s = 2026;
+    const azar = () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const uno = <T>(xs: T[]): T => xs[Math.floor(azar() * xs.length)];
+    const veces = (n: number, f: () => void) => {
+      for (let k = 0; k < n; k++) f();
+    };
+    const nombre = () => 'abcdefghij klmnñopqrstuvwxyz abcdefg'.slice(0, uno([3, 4, 5, 5, 6, 7, 9, 12, 16, 24, 34])).trim();
+    const veo = { igual: 0, fondo: 0, ancho: 0, otro: 0 };
+    for (let caso = 0; caso < 120; caso++) {
+      const m = ministerioVacio('Azar', 'es');
+      const p = (partes: TipoParte[]) => m.integrantes.push({ id: `i${m.integrantes.length}`, nombre: nombre(), partes: partes.map((t) => crearParte(t, 'es')) });
+      const conVoz = (t: TipoParte): TipoParte[] => (azar() < 0.3 ? [t, 'voz'] : [t]);
+      veces(uno([0, 1, 1, 1, 1, 2]), () => p(conVoz('bateria')));
+      veces(uno([0, 0, 1, 1, 2]), () => p(conVoz('percusion')));
+      veces(uno([0, 1, 1, 1, 2]), () => p(conVoz('bajo')));
+      veces(uno([0, 1, 1, 2, 3]), () => p(conVoz('teclado')));
+      veces(uno([0, 1, 2, 2, 3, 4]), () => p(conVoz('guitarra_electrica')));
+      veces(uno([0, 1, 1, 2, 3]), () => p(azar() < 0.7 ? ['voz', 'guitarra_acustica'] : ['guitarra_acustica']));
+      veces(uno([0, 1, 2, 3, 4, 6, 9, 12]), () => p(['voz']));
+      veces(uno([0, 0, 0, 1]), () => p(['otro']));
+      if (!m.integrantes.length) p(['voz']);
+      for (const i of m.integrantes) if (azar() < 0.15) i.partes.push(crearParte('pistas', 'es'));
+      const e = eventoListo(m, 'Azar');
+      m.eventos = [e];
+      for (const part of e.participaciones) {
+        const i = m.integrantes.find((x) => x.id === part.integranteId)!;
+        for (const parte of i.partes) part.variantes[parte.id] = uno(parte.variantes).id;
+        part.monitoreo = uno(['ninguno', 'piso', 'piso', 'inear_propio']);
+        if (azar() < 0.5) continue;
+        // Su acomodo personal: lo suyo movido, girado y agrandado, y cosas de más.
+        const clave = claveForma(i, part);
+        const f = eventoDeFicha(m, i, clave);
+        for (const el of f.e.plot) {
+          el.x = Math.max(0, Math.min(90, el.x + (azar() - 0.5) * 30));
+          el.y = Math.max(0, Math.min(80, el.y + (azar() - 0.5) * 30));
+          if (azar() < 0.2) el.rot = uno([14, 45, 90, 180, 270]);
+          if (azar() < 0.15) el.escala = uno([0.7, 1.5, 2]);
+        }
+        veces(uno([0, 0, 1, 2, 4]), () =>
+          f.e.plot.push({
+            id: `x${f.e.plot.length}`,
+            tipo: uno(['mesa_laptop', 'toma', 'monitor', 'amplificador', 'mic', 'atril', 'tarima']),
+            etiqueta: azar() < 0.3 ? nombre() : '',
+            x: azar() * 85,
+            y: azar() * 75,
+            ...(azar() < 0.4 ? { rot: uno([14, 45, 90, 270]) } : {}),
+            ...(azar() < 0.2 ? { escala: uno([1.5, 2]) } : {}),
+          }),
+        );
+        i.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+      }
+      const esc = escenarioMinimo(m, e)!;
+      const base = escenarioBase(m, e)!;
+      expect([...new Set(fallas(m, e))], `banda ${caso}, de ${m.integrantes.length} personas, en ${esc.ancho} × ${esc.fondo}`).toEqual([]);
+      // Nunca menos que lo que se pedía antes, de ancho ni de fondo.
+      expect(esc.ancho >= base.ancho && esc.fondo >= base.fondo, `banda ${caso}`).toBe(true);
+      // El aviso de escenario chico no salta en el mínimo ni en un lugar más grande.
+      expect([chicoCon(m, e, esc.ancho, esc.fondo), chicoCon(m, e, esc.ancho + 4, esc.fondo + 1)], `banda ${caso}`).toEqual([false, false]);
+      const solo = esc.ancho === base.ancho ? (esc.fondo === base.fondo ? 'igual' : 'fondo') : esc.fondo === base.fondo ? 'ancho' : 'otro';
+      veo[solo]++;
+      // Lo menos posible, mientras crezca hasta 4 m: con medio metro menos de lo que creció, el plano no cabe y el aviso salta.
+      if (esc.fondo - base.fondo > 4 || esc.ancho - base.ancho > 4) continue;
+      if (solo === 'fondo') expect(chicoCon(m, e, esc.ancho, esc.fondo - 0.5), `banda ${caso}: ${esc.ancho} × ${esc.fondo}`).toBe(true);
+      if (solo === 'ancho') expect(chicoCon(m, e, esc.ancho - 0.5, esc.fondo), `banda ${caso}: ${esc.ancho} × ${esc.fondo}`).toBe(true);
+    }
+    // Hay de todo: bandas que piden lo de antes, que crecen solo de fondo y solo de ancho.
+    expect(veo.igual > 0 && veo.fondo > 0 && veo.ancho > 0, JSON.stringify(veo)).toBe(true);
+  });
+
+  it('en los ejemplos, donde el plano ya sale limpio, el mínimo sigue siendo el del área (D-070)', async () => {
+    const { perfil } = await import('./plotAuto');
+    let revisados = 0;
+    for (const m of ejemplos('es'))
+      for (const e of m.eventos) {
+        const esc = escenarioMinimo(m, e);
+        if (!esc) continue;
+        const atras = e.participaciones.some((p) => ['bateria', 'percusion'].includes(perfil(m.integrantes.find((i) => i.id === p.integranteId)!, p).zona));
+        const fondo = esc.m2 <= 6 ? 2 : atras ? 4 : 2.5;
+        expect({ ancho: esc.ancho, fondo: esc.fondo }, `${m.nombre} · ${e.nombre}`).toEqual({ ancho: esc.m2 <= 6 ? 3 : Math.max(3, Math.ceil(esc.m2 / fondo)), fondo });
+        expect(fallas(m, e), `${m.nombre} · ${e.nombre}`).toEqual([]);
+        revisados++;
+      }
+    expect(revisados).toBeGreaterThan(4);
+  });
+
+  it('si el plano no cabe en lo que pide el área, el mínimo crece solo de fondo, y el aviso de escenario chico usa la misma medida', async () => {
+    const { crearParte } = await import('./catalog');
+    const { eventoDeFicha } = await import('./personas');
+    const { claveForma } = await import('./plotAuto');
+    // Una banda con dos guitarras eléctricas: una queda en el flanco de la batería, delante de ella.
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    m.integrantes.push({ id: 'g2', nombre: 'Segunda guitarra', partes: [crearParte('guitarra_electrica', 'es')] });
+    const e = eventoListo(m, 'Con dos guitarras');
+    m.eventos = [e];
+    expect(escenarioMinimo(m, e)).toMatchObject({ ancho: 8, fondo: 4 });
+    // Como Manu: la batería hacia el público y una mesa detrás de ella. Ya ocupa los 4 m de fondo.
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const clave = claveForma(bat, e.participaciones.find((p) => p.integranteId === bat.id)!);
+    const f = eventoDeFicha(m, bat, clave);
+    const kit = f.e.plot.find((x) => x.clave?.endsWith(':main'))!;
+    for (const x of f.e.plot) x.y += 45;
+    f.e.plot.push({ id: 'mesa', tipo: 'mesa_laptop', x: kit.x, y: 0, etiqueta: '' });
+    bat.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+    // Con su acomodo, lo de antes ya pedía 7 × 4.5 (D-113): no alcanza para que la guitarra quepa delante de la batería. Sube solo el fondo.
+    expect(escenarioBase(m, e)).toEqual({ ancho: 7, fondo: 4.5 });
+    expect(escenarioMinimo(m, e)).toMatchObject({ ancho: 7, fondo: 6.5 });
+    expect(fallas(m, e)).toEqual([]);
+    // Lo movido a mano en el evento no cambia lo que se pide.
+    e.plot[0].x += 20;
+    e.plot[0].movido = true;
+    expect(escenarioMinimo(m, e)).toMatchObject({ ancho: 7, fondo: 6.5 });
+    // El aviso: medio metro menos de fondo no alcanza; el mínimo y algo más grande, sí.
+    expect([chicoCon(m, e, 7, 6), chicoCon(m, e, 7, 6.5), chicoCon(m, e, 12, 7.5)]).toEqual([true, false, false]);
+    // Con m² de sobra también avisa si el plano no cabe: un lugar ancho pero corto, o uno hondo pero angosto.
+    expect([chicoCon(m, e, 20, 4), chicoCon(m, e, 4, 10)]).toEqual([true, true]);
+    // Y uno más angosto que el mínimo pero donde el plano sí cabe, no avisa.
+    expect(chicoCon(m, e, 6, 10)).toBe(false);
+  });
+
+  it('una versión emitida se sigue viendo con el escenario con que se emitió (D-075)', async () => {
+    const { crearParte } = await import('./catalog');
+    const { eventoDeFicha } = await import('./personas');
+    const { claveForma } = await import('./plotAuto');
+    const m = ministerioDeEjemplo('banda', 'Prueba', 'es');
+    m.integrantes.push({ id: 'g2', nombre: 'Segunda guitarra', partes: [crearParte('guitarra_electrica', 'es')] });
+    const e = eventoListo(m, 'Con dos guitarras');
+    m.eventos = [e];
+    const bat = m.integrantes.find((i) => i.partes.some((p) => p.tipo === 'bateria'))!;
+    const clave = claveForma(bat, e.participaciones.find((p) => p.integranteId === bat.id)!);
+    const f = eventoDeFicha(m, bat, clave);
+    const kit = f.e.plot.find((x) => x.clave?.endsWith(':main'))!;
+    for (const x of f.e.plot) x.y += 45;
+    f.e.plot.push({ id: 'mesa', tipo: 'mesa_laptop', x: kit.x, y: 0, etiqueta: '' });
+    bat.acomodos = { [clave]: { escenario: f.e.escenarioReal, elementos: f.e.plot } };
+    // Se emite pidiendo 7 × 6.5 m, y queda escrito en la versión.
+    e.versiones.push(nuevaVersion(m, e, 'es'));
+    expect(e.versiones[0].escenario).toEqual({ ancho: 7, fondo: 6.5 });
+    // Después el baterista quita su acomodo: el evento pide 8 × 4 m, la versión emitida se sigue viendo en 7 × 6.5.
+    delete bat.acomodos;
+    expect(escenarioMinimo(m, e)).toMatchObject({ ancho: 8, fondo: 4 });
+    const v1 = comoSeEmitio(m, e, 1)!;
+    expect(escenarioMinimo(v1.min, v1.ev)).toMatchObject({ ancho: 7, fondo: 6.5 });
+    expect(escenarioPlot(v1.min, v1.ev)).toMatchObject({ ancho: 7, fondo: 6.5, real: false });
+    // Una versión de antes de D-148 no lo trae escrito: se ve con lo que se pedía entonces, 7 × 4.5 (el área y el fondo de su acomodo).
+    delete e.versiones[0].escenario;
+    const vieja = comoSeEmitio(m, e, 1)!;
+    expect(escenarioMinimo(vieja.min, vieja.ev)).toMatchObject({ ancho: 7, fondo: 4.5 });
+    // Y lo emitido no cuenta como cambio.
+    expect(cambioDesdeEmision(m, e)).toBe(true); // el acomodo que se quitó
+    bat.acomodos = structuredClone(e.versiones[0].ministerio!.integrantes.find((i) => i.id === bat.id)!.acomodos);
+    expect(cambioDesdeEmision(m, e)).toBe(false);
+  });
+
+  it('un coro queda en líneas, como en gradas; y si sus nombres no caben, pide el fondo que hace falta', async () => {
+    const { crearParte } = await import('./catalog');
+    const { ministerioVacio } = await import('./seed');
+    const { cajasPuestas } = await import('./plotAuto');
+    const coro = (voces: number, nombre: (k: number) => string) => {
+      const m = ministerioVacio('Coro', 'es');
+      for (let k = 0; k < voces; k++) m.integrantes.push({ id: `v${k}`, nombre: nombre(k), partes: [crearParte('voz', 'es')] });
+      const e = eventoListo(m, 'Coro');
+      m.eventos = [e];
+      return { m, e };
+    };
+    const corista = (k: number) => `Corista ${String(k).padStart(2, '0')}`;
+    // 12 voces caben en una línea: se pide lo del área.
+    const doce = coro(12, corista);
+    expect(escenarioMinimo(doce.m, doce.e)).toMatchObject({ ancho: 12, fondo: 2.5 });
+    expect(fallas(doce.m, doce.e)).toEqual([]);
+    // 24 voces son 60 m², 24 × 2.5 m. No caben en una línea, pero sí en varias: se sigue pidiendo lo del área.
+    const { m, e } = coro(24, corista);
+    expect(escenarioBase(m, e)).toEqual({ ancho: 24, fondo: 2.5 });
+    expect(escenarioMinimo(m, e)).toMatchObject({ ancho: 24, fondo: 2.5 });
+    expect(fallas(m, e)).toEqual([]);
+    const lineas = new Set(
+      cajasPuestas(m, e)
+        .filter((c) => c.el.clave?.endsWith(':main'))
+        .map((c) => (c.img.y + c.img.h).toFixed(1)),
+    );
+    expect(lineas.size).toBeGreaterThan(1);
+    // Con nombres más largos, los nombres ya no caben en 2.5 m de fondo: el mínimo crece hasta que caben.
+    const largas = coro(24, () => 'María Guadalupe');
+    expect(escenarioBase(largas.m, largas.e)).toEqual({ ancho: 24, fondo: 2.5 });
+    expect(escenarioMinimo(largas.m, largas.e)).toMatchObject({ ancho: 24, fondo: 5.5 });
+    expect(fallas(largas.m, largas.e)).toEqual([]);
+    expect([chicoCon(largas.m, largas.e, 24, 5.5), chicoCon(largas.m, largas.e, 24, 5)]).toEqual([false, true]);
+  });
+
+  it('si ni con 4 m más de fondo o de ancho cabe, se parte de lo que mide el plano sobre el papel', async () => {
+    const { crearParte } = await import('./catalog');
+    const { ministerioVacio } = await import('./seed');
+    const m = ministerioVacio('Coro', 'es');
+    for (let k = 0; k < 24; k++) m.integrantes.push({ id: `v${k}`, nombre: `Corista ${String(k).padStart(2, '0')} de la Santísima Trinida`, partes: [crearParte('voz', 'es')] });
+    const e = eventoListo(m, 'Coro');
+    m.eventos = [e];
+    // Nombres de 34 letras: ni 6.5 m de fondo ni 28 m de ancho alcanzan. Se pide lo que mide el plano, 6 m más de fondo que el área.
+    expect(escenarioBase(m, e)).toEqual({ ancho: 24, fondo: 2.5 });
+    expect([chicoCon(m, e, 24, 6.5), chicoCon(m, e, 28, 2.5)]).toEqual([true, true]);
+    expect(escenarioMinimo(m, e)).toMatchObject({ ancho: 24, fondo: 8.5 });
+    expect(fallas(m, e)).toEqual([]);
+    expect(chicoCon(m, e, 24, 8.5)).toBe(false);
+  });
+
+  it('si el plano no cabe en ninguna medida que se prueba, se pide lo de antes y no más (límite conocido: coros de más de unas 40 voces)', async () => {
+    const { crearParte } = await import('./catalog');
+    const { ministerioVacio } = await import('./seed');
+    const m = ministerioVacio('Coro', 'es');
+    for (let k = 0; k < 50; k++) m.integrantes.push({ id: `v${k}`, nombre: `Corista ${String(k).padStart(2, '0')}`, partes: [crearParte('voz', 'es')] });
+    const e = eventoListo(m, 'Coro');
+    m.eventos = [e];
+    // En un plano de 50 m de ancho la letra es tan grande que los nombres no caben ni con más fondo. Pedir más no lo arregla.
+    expect(escenarioMinimo(m, e)).toMatchObject({ ancho: 50, fondo: 2.5 });
+    expect(fallas(m, e).length).toBeGreaterThan(0);
+    expect(chicoCon(m, e, 50, 2.5)).toBe(false);
   });
 });

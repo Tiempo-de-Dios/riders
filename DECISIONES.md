@@ -406,6 +406,81 @@ Cada decisión lleva número, fecha, qué se decidió y por qué. Si una decisi�
 - **Por qué:** a Memo no le gustaron las ilustraciones propias.
 - **Nombres (2026-11-26, a pedido de Memo):** cada imagen tiene nombre en español y en inglés (`app/src/bibliotecaNombres.ts`). Los micrófonos se nombran por modelo y pedestal (ej. "Micrófono SM58 en pedestal boom alto") y las tomas, por voltaje. La búsqueda acepta español o inglés, sin importar acentos.
 
+### D-148 · 2026-12-11 · El escenario mínimo crece cuando el plano no cabe, con cualquier banda y cualquier acomodo (en rama, sin publicar)
+- **Pedido (Memo):** "sí tiene que tener un fondo mínimo, pero no te estoy hablando de este evento en específico […] una regla de fondo y una programación excelente que haga que siempre el stage plot lo cree de manera correcta sin importar el acomodo personal de cada uno de los integrantes. […] el tamaño del escenario que se va a pedir […] tenemos nosotros que calcularlo de acuerdo al stage plot individual de cada uno de los integrantes. Es decir, puede haber más o menos dependiendo de qué tantas cosas traigan. Y lo mismo, tiene que funcionar siempre."
+- **Decisión (rama `plot-parejo`):**
+  - la base es lo que se pedía hasta hoy: el área de D-070 y el fondo y el ancho del acomodo que alguien guardó (D-113, D-120). Nunca se pide menos ancho ni menos fondo que eso;
+  - con esa medida la app arma el plano, desde cero, y revisa que quepa:
+    - ninguna imagen queda fuera del escenario;
+    - nada de una persona queda encima de algo de otra, imágenes y nombres (lo de una misma persona es su acomodo);
+    - nadie del frente o de los flancos queda detrás de alguien de la línea de atrás;
+  - si cabe, se pide la base, como hasta hoy. Si no, el mínimo crece lo menos posible, de medio en medio metro, probando de menor a mayor:
+    - solo más fondo, o solo más ancho, hasta 4 m; se queda lo que agregue menos m². Si empatan, el fondo;
+    - si ni así cabe, se parte de lo que mide el plano sobre el papel y se recorta mientras siga cabiendo;
+    - si ni así cabe, se pide la base: pedir más no arregla el plano;
+  - así, quien trae más cosas o las acomoda más hondo pide más escenario, y quien trae menos, menos;
+  - el aviso de "el escenario del lugar es más chico" usa la misma revisión:
+    - avisa si faltan m² o fondo de base (D-070, D-072), o si el plano no cabe en la medida del lugar;
+    - nunca avisa si el lugar mide lo mismo o más que el mínimo, de ancho y de fondo;
+    - ya no muestra los m²: muestra el mínimo en ancho × fondo;
+  - el frente se reparte en hasta 4 líneas (antes 2), como un coro en gradas. La primera nunca pierde a quien dirige ni a quien toca; lo que aún no quepa busca lugar libre detrás;
+  - cada versión que se emite guarda el escenario que pidió (`VersionEmitida.escenario`). Así un rider emitido se sigue viendo igual aunque después cambie el cálculo (D-075). Las versiones de antes se ven con la base, que era lo que se pedía;
+  - una regla, un lugar: `malPuesto`, `escenarioMinimo` y `escenarioChico` en `app/src/plotAuto.ts`. Las pruebas y `app/scripts/hoja-plots.ts` usan la misma revisión;
+  - para no tardar, la revisión de una medida se corta en cuanto algo queda más de 10 cm encima de lo de otra persona. No cambia lo que se pide: en 1,200 bandas al azar y 16 coros da lo mismo que sin el corte. Un coro de 80 voces tarda 1 s en vez de 25;
+  - se quitó el texto sin uso `escenarioMinimoTxt`.
+- **Cambia:**
+  - D-070: el mínimo puede ser mayor que el del área;
+  - D-072: cuándo sale el aviso y qué muestra;
+  - D-076: hasta 4 líneas al frente;
+  - D-075: la versión emitida guarda su escenario;
+  - D-147: cierra su decisión pendiente de dar más fondo.
+  - D-113 y D-120 siguen igual: son parte de la base.
+- **Qué se pide ahora en los eventos de Memo (respaldo del 2026-12-11):**
+  - igual que hoy, 8 eventos: Ameca 7 × 4, San Luis Potosí octubre 7 × 4, Rise Up 11 × 4, Retiro Colima 11 × 4, Tapalpa 8 × 4, San Luis Potosí 7 × 4, Irapuato 8 × 4, Evento Colima 7 × 4;
+  - un metro más de fondo, 5 eventos, los que llevan la batería acústica de Manu con su mesa atrás: Charros, Eleva, Congreso y Pentecostés 13 × 4 → 13 × 5; Hermosillo 11 × 4 → 11 × 5. En 4 m de fondo, una guitarra eléctrica quedaba detrás de la batería;
+  - respaldo del 2026-11-27, sin acomodos guardados: los 12 eventos quedan igual.
+- **Deducido, a revisar por Memo:**
+  - los pasos de medio metro, el tope de 4 m, que gane lo que agregue menos m² y, en empate, el fondo;
+  - que nunca se pida menos ancho que la base, aunque haya más fondo;
+  - las 4 líneas del frente;
+  - qué es "detrás": la línea de atrás son batería, percusión, bajo y teclados, y se compara el centro de la imagen principal de cada quien;
+  - las tolerancias: 2 cm fuera del escenario y 3 cm de encimado;
+  - **los nombres cuentan como parte del plano**, y la letra crece con el plano (D-140). Un nombre que no cabe hace crecer lo que se pide:
+    - en los eventos de Memo, medio metro: con "Guitarra acústica 2 (rotacional)" acortado a "Guitarra", Charros, Eleva, Congreso y Pentecostés pedirían 13 × 4.5;
+    - en coros es mucho más, y depende del largo de los nombres:
+      - nombres de 10 letras ("Corista 07"): 24 voces piden la base, 24 × 2.5; 40 voces, 40 × 5 (la base es 40 × 2.5);
+      - nombres comunes mezclados (de "Ana" a "Montserrat" y "María José"): 12 voces, 12 × 2.5; 24 voces, 24 × 4; 40 voces, 40 × 6.5, que son 260 m² (la base son 100);
+      - 24 "María Guadalupe": 24 × 5.5;
+      - muestra en `proyectos/riders-muestras/plots-auto/5-coros.png`;
+    - la otra opción, medida: que los nombres no cuenten para el mínimo. El coro de 24 con nombres comunes pediría 24 × 2.5, con 3 nombres encimados; con "María Guadalupe", los 24 encimados. En 91 de 300 bandas al azar queda algún nombre encimado. En los 13 eventos de Memo las dos opciones dan lo mismo.
+- **Límites:**
+  - coros de 50 voces o más (o menos, si los nombres son largos: 26 voces con nombres de 30 letras): el plano no cabe en ninguna medida que se prueba, porque en un plano tan ancho la letra es enorme. Se pide la base y el plano queda con nombres encimados.
+    - Hay un salto: 40 voces con nombres comunes piden 40 × 6.5 (260 m²) y 50 voces piden 50 × 2.5 (125 m²).
+    - Con hasta 8 líneas al frente sí cabrían, pidiendo 50 × 9.5 y, con 80 voces, 80 × 17.5;
+  - con la medida real de un lugar más ancho que el mínimo y con poco fondo, el plano puede salir con alguien detrás de la batería, y la app no avisa. Según el revisor: Charros en 18 × 5 a 20 × 5 (en 18 × 6 y en 22 × 5 sale bien). Pasa igual con lo publicado: a la misma medida, el plano es idéntico al de D-147;
+  - la salida sobre el papel puede pedir fondo de más: recorta partiendo a la mitad, y caber no crece parejo con la medida. En 300 bandas al azar salieron por ahí 22, y 10 de ellas pedían fondo de más (una pedía 22 × 7 y ya cabía en 22 × 6; otra, 25 × 20.5 y ya cabía en 25 × 16). Son bandas de 20 personas o más con acomodos regados al azar, con escenarios ya enormes;
+  - el mínimo se calcula con el plano armado por la app. Lo movido a mano en un evento no cambia lo que se pide, y no se vuelve a acomodar cuando cambia la medida;
+  - tiempo: el cálculo queda en memoria mientras no cambie quién va, su nombre, qué toca o su acomodo. La primera vez tarda:
+    - menos de 25 ms en los eventos de Memo;
+    - hasta 1.3 s en coros de hasta 80 voces;
+    - en 300 bandas al azar: la mitad, menos de 0.1 s; 9 de cada 10, menos de 0.8 s; la más lenta, 5 s (20 personas con acomodos regados, de las que salen por el papel);
+  - en esas bandas al azar el mínimo llega a crecer varias veces. Cabe, pero es un escenario enorme: el acomodo es el problema.
+- Probado: 150 pruebas, 7 nuevas.
+  - 120 bandas al azar dentro de las pruebas y 2,000 más aparte, con acomodos al azar: en todas el plano sale limpio en su mínimo, y el aviso no salta en el mínimo ni en un lugar más grande. En las 120 de las pruebas, cuando crece hasta 4 m, con medio metro menos el aviso sí salta. Con el código de D-147 fallaban 200 de 300.
+  - Respaldo del 2026-12-11, 13 eventos armados desde cero: todos limpios. Al abrirlos, también, salvo lo movido a mano en Ameca, que queda como estaba.
+  - En `prueba.localhost`, con Charros: el plano dice "Escenario mínimo: 13 × 5 m", 34 piezas, ninguna fuera, también en celular; el rider dice "un escenario de al menos 13 × 5 m"; con un lugar de 20 × 4 o de 13 × 4.5 avisa "Mínimo: 13 × 5 m" y con 18 × 6 no avisa; la versión 1 emitida se sigue viendo con "al menos 12 × 4 m".
+  - Pasó por `revisor-decisiones` dos veces, sin bloqueos.
+    - La primera encontró 8 puntos: pedía de más cuando caber no crece parejo con la medida, la salida por el papel sin comprobar, las versiones viejas con acomodo hondo, textos y pruebas que faltaban. Corregidos y con prueba; los nombres y el lugar más ancho quedan anotados arriba.
+    - La segunda encontró que un atajo de tiempo recién metido hacía pedir de más (85 de 300 bandas; el coro de 24 "Corista NN" pedía 24 × 4 en vez de 24 × 2.5), frases que no se sostenían y comentarios viejos. El atajo se cambió por el corte de arriba, y se comprobó contra el mismo código sin corte (la copia que dejó el revisor). Después de eso no hubo tercera pasada.
+  - Muestras en `proyectos/riders-muestras/plots-auto/`: `1-charros.png`, `3-tus-13-eventos.png`, `4-bandas-inventadas.png`, `5-coros.png`.
+  - No se probó: el PDF ni el modo servidor. Sin caso de prueba: `migrarTamanos` al restaurar un respaldo anterior a D-140 con versiones emitidas.
+- **Pendiente:** no está publicado. Al publicar:
+  - los 5 eventos de arriba piden un metro más de fondo y se reacomodan al abrirlos (lo movido a mano no; Charros tiene 1 pieza movida y Ameca 8);
+  - los riders ya emitidos de esos eventos pueden marcar "cambios desde la vN".
+- **Decisión de Memo pendiente:**
+  - si los nombres deben contar para lo que se pide al lugar (hoy cuentan);
+  - qué hacer con los coros de 50 voces o más (hoy se pide la base y el plano sale con nombres encimados).
+
 ### D-147 · 2026-12-11 · Stage plot automático: lo girado se mide como queda y cada quien con lo suyo junto (en rama, sin publicar)
 - **Pedido (Memo):** "dame el reporte de que paso con la creacion de stageplots, y sigue desarrollando una forma proporcional y amena de que se creen automaticamente". Después, con su respaldo del 2026-12-11: "fijate como me creo el stage de el evento de charros".
 - **Qué pasaba en Charros (medido con su respaldo):**

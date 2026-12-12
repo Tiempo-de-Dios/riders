@@ -1,5 +1,6 @@
 // Versiones emitidas del rider (D-075): qué se guarda al emitir y cómo saber si algo cambió después.
 import type { Evento, Lang, Ministerio, VersionEmitida } from './model';
+import { escenarioMinimo, escenarioBase } from './plotAuto';
 
 /** Lo del ministerio que entra en el documento: se guarda con cada versión para poder verla tal cual. */
 export type FotoMinisterio = Omit<Ministerio, 'id' | 'eventos'>;
@@ -14,12 +15,15 @@ export function fotoMinisterio(min: Ministerio): FotoMinisterio {
 
 /** Copia de lo que se emite: el evento (sin su historial) y el ministerio con su roster. */
 export function nuevaVersion(min: Ministerio, ev: Evento, lang: Lang): VersionEmitida {
+  const esc = escenarioMinimo(min, ev);
   return {
     numero: ev.versiones.length + 1,
     fecha: new Date().toISOString(),
     idioma: lang,
     evento: structuredClone({ ...ev, versiones: [] }),
     ministerio: fotoMinisterio(min),
+    // El escenario que se pide queda escrito: si después cambia cómo se calcula, esta versión se sigue viendo igual (D-148).
+    ...(esc && { escenario: { ancho: esc.ancho, fondo: esc.fondo } }),
   };
 }
 
@@ -40,9 +44,13 @@ export function cambioDesdeEmision(min: Ministerio, ev: Evento): boolean {
 export function comoSeEmitio(min: Ministerio, ev: Evento, numero: number): { min: Ministerio; ev: Evento; conRosterActual: boolean } | null {
   const v = ev.versiones.find((x) => x.numero === numero);
   if (!v) return null;
+  const suMin: Ministerio = v.ministerio ? { ...min, ...structuredClone(v.ministerio), marca: v.ministerio.marca && { ...v.ministerio.marca, logo: min.marca?.logo } } : min;
+  const suEv: Evento = { ...structuredClone(v.evento), versiones: ev.versiones.filter((x) => x.numero <= numero) };
+  // Su escenario mínimo: el que quedó escrito al emitir; en las de antes de D-148, el de base (área y acomodos), que era lo que se pedía.
+  suEv.minimoEmitido = v.escenario ?? escenarioBase(suMin, suEv) ?? undefined;
   return {
-    min: v.ministerio ? { ...min, ...structuredClone(v.ministerio), marca: v.ministerio.marca && { ...v.ministerio.marca, logo: min.marca?.logo } } : min,
-    ev: { ...structuredClone(v.evento), versiones: ev.versiones.filter((x) => x.numero <= numero) },
+    min: suMin,
+    ev: suEv,
     conRosterActual: !v.ministerio,
   };
 }

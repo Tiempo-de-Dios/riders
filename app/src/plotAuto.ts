@@ -133,10 +133,12 @@ export interface EscenarioMinimo {
   detalle: { nombre: string; m2: number }[];
 }
 
-/** Escenario mínimo para quien va a este evento, según lo que toca cada quien (D-070). */
-export function escenarioMinimo(min: Ministerio, ev: Evento): EscenarioMinimo | null {
+/** Lo que se pedía antes de D-148: lo del área (D-070), y nunca menos fondo ni menos ancho que el acomodo que alguien guardó (D-113, D-120). */
+function medidaBase(min: Ministerio, ev: Evento) {
   const van = quienesVan(min, ev);
   if (!van.length) return null;
+  // En el escenario de la ficha de una persona no cuenta su acomodo: ahí se está acomodando.
+  const deFicha = ev.id.startsWith('ficha_');
   let atras = false;
   let fondoAcomodo = 0;
   let anchoAcomodo = 0;
@@ -145,7 +147,7 @@ export function escenarioMinimo(min: Ministerio, ev: Evento): EscenarioMinimo | 
     if (pf.zona === 'bateria' || pf.zona === 'percusion') atras = true;
     let m2 = (ESPACIO_M2[pf.principal] ?? 2) + (pf.piso ? M2_MONITOR : 0) + (pf.laptop ? M2_LAPTOP : 0);
     // D-113: si la persona guardó su acomodo y ocupa más (cosas abiertas o agrandadas), cuenta lo que de verdad ocupa.
-    const ac = ev.id.startsWith('ficha_') ? null : partesDeAcomodo(integrante, pf.forma);
+    const ac = deFicha ? null : partesDeAcomodo(integrante, pf.forma);
     if (ac?.length) {
       const { x1: w, y1: h } = extremos(ac);
       m2 = Math.max(m2, Math.round(w * h * 100) / 100);
@@ -156,9 +158,179 @@ export function escenarioMinimo(min: Ministerio, ev: Evento): EscenarioMinimo | 
     return { nombre: integrante.nombre, m2 };
   });
   const m2 = Math.round(detalle.reduce((s, d) => s + d.m2, 0) * PASILLOS * 10) / 10;
-  if (m2 <= MINIMO.ancho * MINIMO.fondo && fondoAcomodo <= MINIMO.fondo && anchoAcomodo <= MINIMO.ancho) return { m2, ...MINIMO, detalle };
+  if (m2 <= MINIMO.ancho * MINIMO.fondo && fondoAcomodo <= MINIMO.fondo && anchoAcomodo <= MINIMO.ancho) return { m2, detalle, deFicha, ...MINIMO };
   const fondo = Math.max(atras ? 4 : 2.5, fondoAcomodo);
-  return { m2, ancho: Math.max(MINIMO.ancho, anchoAcomodo, Math.ceil(m2 / fondo)), fondo, detalle };
+  return { m2, detalle, deFicha, ancho: Math.max(MINIMO.ancho, anchoAcomodo, Math.ceil(m2 / fondo)), fondo };
+}
+
+/**
+ * Lo que mide el plano sobre el papel, como lo arma la app (D-148): de ancho, lo que no se puede acomodar de otra forma; de fondo,
+ * lo de atrás más lo que le queda delante. Cuenta los nombres, así que pide de más: solo es la salida de `escenarioMinimo`
+ * cuando en su búsqueda ningún escenario sale limpio.
+ */
+function segunElPlano(min: Ministerio, ev: Evento, base: { ancho: number; fondo: number }): { ancho: number; fondo: number } {
+  const medio = (v: number) => Math.ceil(v * 2 - 1e-6) / 2;
+  const planEn = (ancho: number, fondo: number) => {
+    const { W, H } = lienzo(ancho, fondo);
+    return planear(min, ev, W, H).necesita;
+  };
+  /** El fondo que hace falta con `ancho` m. Más fondo agranda el lienzo, y con él los nombres: se repite hasta que se asienta (solo crece). */
+  const medir = (ancho: number) => {
+    let fondo = base.fondo;
+    let n = planEn(ancho, fondo);
+    for (let k = 0; k < 6; k++) {
+      const f = Math.max(fondo, medio(n.fondoPara(ancho)));
+      if (f === fondo) break;
+      fondo = f;
+      n = planEn(ancho, fondo);
+    }
+    return { n, fondo };
+  };
+  let ancho = base.ancho;
+  let m = medir(ancho);
+  for (let k = 0; k < 4; k++) {
+    const a = Math.max(ancho, medio(m.n.ancho));
+    if (a === ancho) break;
+    ancho = a;
+    m = medir(ancho);
+  }
+  return { ancho, fondo: m.fondo };
+}
+
+/**
+ * Lo que está mal en un plot (D-148): una imagen fuera del escenario, algo de una persona encima de algo de otra
+ * (imágenes y nombres; lo de una misma persona es su acomodo), o alguien del frente detrás de alguien de la línea de atrás.
+ */
+export function malPuesto(min: Ministerio, ev: Evento): string[] {
+  const esc = escenarioPlot(min, ev);
+  if (!esc) return [];
+  const zona = new Map(quienesVan(min, ev).map(({ integrante, part }) => [integrante.id, perfil(integrante, part).zona]));
+  const de = (el: ElementoPlot) => `${zona.get(el.integranteId ?? '') ?? 'suelto'}/${el.tipo}`;
+  const cajas = cajasPuestas(min, ev);
+  const mal: string[] = [];
+  for (const { el, img } of cajas) if (img.x < -0.02 || img.y < -0.02 || img.x + img.w > esc.ancho + 0.02 || img.y + img.h > esc.fondo + 0.02) mal.push(`fuera: ${de(el)}`);
+  const todas = cajas.flatMap(({ el, img, nombre }) => [{ el, c: img }, ...(nombre ? [{ el, c: nombre }] : [])]);
+  for (let a = 0; a < todas.length; a++)
+    for (let b = a + 1; b < todas.length; b++)
+      if (todas[a].el.integranteId !== todas[b].el.integranteId && seEnciman(todas[a].c, todas[b].c, -0.03)) mal.push(`encimado: ${de(todas[a].el)} × ${de(todas[b].el)}`);
+  const atras = (el: ElementoPlot) => ['bateria', 'percusion', 'bajo', 'teclados'].includes(zona.get(el.integranteId ?? '') ?? '');
+  const principales = cajas.filter(({ el }) => el.clave?.endsWith(':main'));
+  for (const f of principales)
+    for (const a of principales)
+      if (!atras(f.el) && atras(a.el) && f.img.x < a.img.x + a.img.w && a.img.x < f.img.x + f.img.w && f.img.y + f.img.h / 2 < a.img.y + a.img.h / 2)
+        mal.push(`detrás: ${de(f.el)} detrás de ${de(a.el)}`);
+  return mal;
+}
+
+/**
+ * Lo ya revisado de cada plano, para no armarlo en cada dibujo. La llave es todo lo que el plano lee: el evento y quienes van,
+ * con lo que tocan y su acomodo. Así, si algo de eso cambia, se revisa de nuevo.
+ */
+const REVISADO = new Map<string, { minimo?: { ancho: number; fondo: number }; cabe: Map<string, boolean> }>();
+function revisado(min: Ministerio, ev: Evento) {
+  const llave = ev.id + JSON.stringify(quienesVan(min, ev));
+  let r = REVISADO.get(llave);
+  if (!r) {
+    if (REVISADO.size >= 40) REVISADO.clear();
+    REVISADO.set(llave, (r = { cabe: new Map() }));
+  }
+  return r;
+}
+
+/** Mientras `cabe` revisa una medida: el armado se corta en cuanto una pieza tiene que quedar muy encima de algo de otra persona. */
+let soloSiCabe = false;
+const NO_CUPO = new Error('no cupo');
+
+/**
+ * ¿Cabe el plano que arma la app, desde cero, en un escenario de ancho × fondo m? Nada de lo que la app acomoda tiene que
+ * quedar encima de otra cosa, y nada queda mal puesto (`malPuesto`).
+ */
+function cabe(min: Ministerio, ev: Evento, ancho: number, fondo: number): boolean {
+  const { cabe } = revisado(min, ev);
+  const k = `${ancho}×${fondo}`;
+  let ok = cabe.get(k);
+  if (ok === undefined) {
+    const copia: Evento = { ...ev, escenarioReal: { ancho, fondo }, plot: [], plotOmitidos: [] };
+    soloSiCabe = true;
+    try {
+      sincronizarPlot(min, copia, true);
+      ok = !malPuesto(min, copia).length;
+    } catch (e) {
+      if (e !== NO_CUPO) throw e;
+      ok = false;
+    } finally {
+      soloSiCabe = false;
+    }
+    cabe.set(k, ok);
+  }
+  return ok;
+}
+
+/** Hasta cuántos medios metros se prueba agregar de fondo, o de ancho, antes de medir el plano sobre el papel. */
+const PASOS_MAS = 8;
+
+/** El menor valor, de medio en medio metro, de `desde` a `hasta`, con el que `sirve`. Parte a la mitad: `hasta` tiene que servir. */
+// shortcut: partir a la mitad puede dejar una medida mayor que la menor que sirve (caber no crece parejo con la medida); solo se usa
+// en la salida sobre el papel, con escenarios ya enormes. Si ahí se ve que pide de más, recorrer de menor a mayor como en la búsqueda.
+function recortar(desde: number, hasta: number, sirve: (v: number) => boolean): number {
+  let no = Math.round(desde * 2) - 1;
+  let si = Math.round(hasta * 2);
+  while (si - no > 1) {
+    const mitad = (no + si) >> 1;
+    if (sirve(mitad / 2)) si = mitad;
+    else no = mitad;
+  }
+  return si / 2;
+}
+
+/**
+ * Escenario mínimo para quien va a este evento: lo que se pide al lugar.
+ * - De base, lo del área según lo que toca cada quien (D-070) y el acomodo que guardó (D-113, D-120).
+ * - Si ahí el plano que arma la app no cabe (`cabe`), crece lo menos posible (D-148): se prueba solo más fondo,
+ *   de medio en medio metro, y solo más ancho; se queda lo que agregue menos m², y si empatan, el fondo.
+ * - Si ni con 4 m más cabe, se parte de lo que mide el plano sobre el papel; y si ni así, se pide lo de base.
+ */
+export function escenarioMinimo(min: Ministerio, ev: Evento): EscenarioMinimo | null {
+  const area = medidaBase(min, ev);
+  if (!area) return null;
+  const { m2, detalle } = area;
+  const base = { ancho: area.ancho, fondo: area.fondo };
+  if (area.deFicha) return { m2, ...base, detalle };
+  // Una versión emitida se ve con el escenario con que se emitió (D-075).
+  if (ev.minimoEmitido) return { m2, ...ev.minimoEmitido, detalle };
+  const r = revisado(min, ev);
+  if (!r.minimo) {
+    let mejor = cabe(min, ev, base.ancho, base.fondo) ? base : null;
+    // De menor a mayor, y se queda el primero limpio: que quepa en una medida no asegura que quepa en una mayor.
+    for (let k = 1; k <= PASOS_MAS && !mejor; k++) if (cabe(min, ev, base.ancho, base.fondo + k / 2)) mejor = { ancho: base.ancho, fondo: base.fondo + k / 2 };
+    // Solo más ancho, si así se agregan menos m² que con el fondo.
+    const conFondo = mejor;
+    for (let k = 1; k <= PASOS_MAS && mejor !== base; k++) {
+      const ancho = base.ancho + k / 2;
+      if (conFondo && ancho * base.fondo >= conFondo.ancho * conFondo.fondo) break;
+      if (cabe(min, ev, ancho, base.fondo)) {
+        mejor = { ancho, fondo: base.fondo };
+        break;
+      }
+    }
+    if (!mejor) {
+      // Ni con 4 m más a un lado: se parte de lo que mide el plano sobre el papel y, si ahí sale limpio, se recorta mientras siga limpio.
+      const tope = segunElPlano(min, ev, base);
+      if (cabe(min, ev, tope.ancho, tope.fondo)) {
+        const fondo = recortar(base.fondo, tope.fondo, (v) => cabe(min, ev, tope.ancho, v));
+        mejor = { ancho: recortar(base.ancho, tope.ancho, (v) => cabe(min, ev, v, fondo)), fondo };
+      }
+    }
+    // Si ni así sale limpio, se pide lo de base: pedir más no arregla el plano.
+    r.minimo = mejor ?? base;
+  }
+  return { m2, ...r.minimo, detalle };
+}
+
+/** Lo que se pedía antes de D-148, sin revisar el plano. */
+export function escenarioBase(min: Ministerio, ev: Evento): { ancho: number; fondo: number } | null {
+  const area = medidaBase(min, ev);
+  return area && { ancho: area.ancho, fondo: area.fondo };
 }
 
 /** El escenario que se dibuja: el real del lugar si se sabe, si no el mínimo (D-072). */
@@ -169,11 +341,19 @@ export function escenarioPlot(min: Ministerio, ev: Evento): { ancho: number; fon
   return e ? { ancho: e.ancho, fondo: e.fondo, real: false } : null;
 }
 
-/** ¿El escenario del lugar es más chico que el mínimo que necesita este roster? */
+/**
+ * ¿El escenario del lugar es más chico de lo que necesita este roster? Por área o por fondo de base (D-070, D-072);
+ * o, si no le cabe el mínimo entero, porque el plano que arma la app no sale limpio en él (D-148).
+ */
 export function escenarioChico(min: Ministerio, ev: Evento): boolean {
   const r = ev.escenarioReal;
-  const e = escenarioMinimo(min, ev);
-  return !!(r && e && (r.ancho * r.fondo < e.m2 || r.fondo < e.fondo));
+  const area = medidaBase(min, ev);
+  if (!(r && r.ancho > 0 && r.fondo > 0 && area)) return false;
+  if (r.ancho * r.fondo < area.m2 || r.fondo < area.fondo) return true;
+  if (area.deFicha) return false;
+  const e = escenarioMinimo(min, ev)!;
+  if (r.ancho >= e.ancho && r.fondo >= e.fondo) return false;
+  return !cabe(min, ev, r.ancho, r.fondo);
 }
 
 /**
@@ -216,6 +396,8 @@ interface Parte extends Caja {
   imagen?: string;
   voltear?: boolean;
   escala?: number;
+  /** Ancho de lo que se ve, si es menos que su caja: el nombre, bajo una imagen más ancha que él. */
+  visto?: number;
   firma?: string;
 }
 
@@ -283,6 +465,16 @@ interface Grupo {
 type Lado = 'izq' | 'der' | 'centro';
 const MARGEN = 0.12; // m libres junto a las orillas del escenario
 const PASO = 0.2; // m por intento al buscar un lugar libre
+const ESQUINA = 0.3; // m entre la orilla del escenario y lo que va en las esquinas de atrás
+const ENTRE = 0.3; // m entre un grupo y el de junto, en la línea de atrás y en los flancos
+const HUECO_MIN = 0.25; // m entre los del frente: de 25 a 70 cm (D-076)
+const HUECO_MAX = 0.7;
+const ATRAS_BAJO = 0.25; // el bajo y los teclados van un poco más adelante que la batería y la percusión
+const ATRAS_TECLADOS = 0.1;
+const FLANCO_ATRAS = 0.35; // las guitarras de los flancos, un poco atrás de las voces
+const SEGUNDA_LINEA = 0.15; // m entre una línea del frente y la de atrás de ella, si no caben en una
+const PASILLO = 0.1; // m libres entre lo de atrás y lo del frente
+const LINEAS_MAX = 4; // líneas al frente, como un coro en gradas; en la última quedan todas las que falten
 
 /** Letras por renglón del nombre bajo una imagen; uno más largo se parte en renglones (D-140). Va con .plot-etiqueta en styles.css. */
 const LETRAS_RENGLON = 16;
@@ -342,20 +534,11 @@ function extremos(partes: (Caja & { rot?: number })[]): { x0: number; y0: number
 const seEnciman = (a: Caja, b: Caja, aire = 0.04) => a.x < b.x + b.w + aire && b.x < a.x + a.w + aire && a.y < b.y + b.h + aire && b.y < a.y + a.h + aire;
 
 /**
- * Posiciones sugeridas como Memo arma un escenario (D-076, D-077), con el público abajo:
- * - atrás a la izquierda, la batería, con el bajo junto a ella; atrás a la derecha, la percusión, con los teclados junto a ella;
- * - al frente y al centro, quien dirige (voz con guitarra, o la primera voz); a sus lados, las voces y luego las guitarras,
- *   repartidas parejo: la misma cantidad a cada lado;
- * - a los flancos, las guitarras eléctricas, una a cada lado, con su amplificador detrás;
- * - el monitor de piso, frente a cada quien (el de la batería, a un lado del kit);
- * - nada se encima: si un lugar está ocupado, se busca el libre más cercano.
- * Todo va a escala real (D-069). La persona puede mover lo que quiera después.
+ * Los grupos de cada quien, ya armados, y el escenario que necesitan para caber como los acomoda la app (D-148):
+ * de fondo, lo más hondo de atrás más lo más hondo del frente; de ancho, la línea más ancha (la de atrás o la del frente con sus flancos).
+ * Lo usan el acomodo (`piezasSugeridas`) y el escenario mínimo, para que lo que se pide al lugar sea lo que el plano ocupa.
  */
-export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
-  const esc = escenarioPlot(min, ev);
-  if (!esc) return [];
-  const { ancho, fondo } = esc;
-  const { W, H } = dimsPlot(min, ev);
+function planear(min: Ministerio, ev: Evento, W: number, H: number) {
   const van = quienesVan(min, ev).map(({ integrante, part }) => ({ integrante, pf: perfil(integrante, part) }));
   const porZona = (z: Zona) => van.filter((x) => x.pf.zona === z);
   /** Tamaño real de una imagen, en metros. */
@@ -418,7 +601,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     if (pf.canta) alLado('mic', 'mic', true, 0.04, enLaBase);
     const nombre = cajaNombre(integrante.nombre, W);
     const wn = Math.max(pm.w, nombre.w);
-    partes.push({ k: 'nombre', tipo: '', x: pm.w / 2 - wn / 2, y: 0, w: wn, h: nombre.h });
+    partes.push({ k: 'nombre', tipo: '', x: pm.w / 2 - wn / 2, y: 0, w: wn, h: nombre.h, visto: nombre.w });
     // El monitor de la batería va a un lado del kit; el de los demás, frente a ellos.
     if (pf.piso && pf.zona === 'bateria') alLado('mon', 'monitor', false, 0.1, enLaBase);
     else if (pf.piso) partes.push({ k: 'mon', tipo: 'monitor', x: pm.w / 2 - mon.w / 2, y: dh + nombre.h, w: mon.w, h: mon.h });
@@ -449,6 +632,148 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
     return { integrante, pf, partes, w: x1, h: y1, base: -y0, main: { x: mainP.x, y: mainP.y, w: mainP.w, h: mainP.h } };
   };
 
+  const deZona = (z: Zona, lado: Lado) => porZona(z).map(({ integrante, pf }) => armar(integrante, pf, lado));
+  const bateria = deZona('bateria', 'izq');
+  const percusion = deZona('percusion', 'der');
+  const bajo = deZona('bajo', 'izq');
+  const teclados = deZona('teclados', 'der');
+  // Al frente: quien dirige al centro y las demás voces a sus lados, juntas.
+  const frente = porZona('frente');
+  const lider = frente.find((f) => f.pf.voz && f.pf.principal === 'guitarra_acustica') ?? frente.find((f) => f.pf.principal === 'mic') ?? frente[0];
+  // Reparto parejo: primero las voces y luego quienes tocan, alternando derecha e izquierda con una sola cuenta,
+  // para que cada lado quede con la misma cantidad de voces y de guitarras (o una de diferencia).
+  const fila = lider ? [lider] : [];
+  const demas = frente.filter((f) => f !== lider);
+  [...demas.filter((f) => f.pf.principal === 'mic'), ...demas.filter((f) => f.pf.principal !== 'mic')].forEach((f, k) => {
+    if (k % 2 === 0) fila.push(f);
+    else fila.unshift(f);
+  });
+  const grupoDe = new Map(fila.map((f) => [f, armar(f.integrante, f.pf, 'centro')]));
+  // Las guitarras eléctricas van a los flancos (paso 5): la fila del frente les deja su lugar, para que no caigan entre los micrófonos (D-140).
+  const electricas = porZona('electricas').map(({ integrante, pf }, k) => {
+    const lado: 'izq' | 'der' = k % 2 === 0 ? 'der' : 'izq';
+    return { lado, g: armar(integrante, pf, lado) };
+  });
+  const flanco = { izq: 0, der: 0 };
+  for (const { lado, g } of electricas) flanco[lado] += g.w + ENTRE;
+  // Bajo la línea del frente caben el nombre más alto (uno largo ocupa dos renglones) y, si hay, el monitor de piso.
+  const debajo = Math.max(ETQ, ...[...fila.map((f) => grupoDe.get(f)!), ...electricas.map((e) => e.g)].map((g) => g.h - g.base));
+  const anchoFila = (f: typeof fila) => f.reduce((a, x) => a + grupoDe.get(x)!.w, 0) + HUECO_MIN * Math.max(0, f.length - 1);
+
+  /** Lo que queda para la fila del frente en un escenario de `ancho` m: se aparta lo mismo de los dos lados, para que siga al centro (D-076, D-077). */
+  const libreDe = (ancho: number) => Math.max(0, ancho - 2 * MARGEN - 2 * Math.max(flanco.izq, flanco.der));
+  /** Dónde va cada quien de una fila del frente: centrada y juntos, de 25 a 70 cm entre uno y otro (D-076). */
+  const xDeFila = (f: typeof fila, ancho: number) => {
+    const suma = f.reduce((a, q) => a + grupoDe.get(q)!.w, 0);
+    const hueco = f.length > 1 ? Math.max(HUECO_MIN, Math.min(HUECO_MAX, (libreDe(ancho) - suma) / (f.length - 1))) : 0;
+    let x = Math.max(MARGEN, ancho / 2 - (suma + hueco * (f.length - 1)) / 2);
+    return f.map((q) => {
+      const g = grupoDe.get(q)!;
+      const suX = x;
+      x += g.w + hueco;
+      return { g, x: suX };
+    });
+  };
+  /**
+   * Las líneas del frente en un escenario de `ancho` m, de adelante hacia atrás.
+   * Si no caben en una línea, las voces de las orillas pasan a otra, detrás (D-076); y si esa tampoco alcanza, a otra más, como un coro (hasta 4).
+   */
+  const lineasDe = (ancho: number) => {
+    const libre = libreDe(ancho);
+    const lineas = [fila];
+    for (let k = 0; k < lineas.length && k < LINEAS_MAX - 1; k++) {
+      // De la primera línea salen las voces, nunca quien dirige ni quien toca; de las demás, todas menos una.
+      const sale = (f: (typeof fila)[number]) => (k === 0 ? f !== lider && f.pf.principal === 'mic' : lineas[k].length > 1);
+      const otra: typeof fila = [];
+      let porDerecha = true;
+      while (anchoFila(lineas[k]) > libre && lineas[k].some(sale)) {
+        const quien = (porDerecha ? [...lineas[k]].reverse() : lineas[k]).find(sale)!;
+        lineas[k] = lineas[k].filter((f) => f !== quien);
+        if (porDerecha) otra.push(quien);
+        else otra.unshift(quien);
+        porDerecha = !porDerecha;
+      }
+      if (otra.length) lineas.push(otra);
+    }
+    return lineas.filter((l) => l.length);
+  };
+  /** Dónde va cada guitarra de los flancos: pegadas a su orilla, una junto a otra. */
+  const xDeFlancos = (ancho: number) => {
+    const carga = { izq: 0, der: 0 };
+    return electricas.map(({ lado, g }) => {
+      const x = lado === 'izq' ? MARGEN + carga.izq : ancho - MARGEN - carga.der - g.w;
+      carga[lado] += g.w + ENTRE;
+      return { g, lado, x };
+    });
+  };
+
+  // --- El escenario que este plano necesita (D-148) ---
+  const deAtras = [...bateria, ...bajo, ...percusion, ...teclados];
+  const flancos = 2 * MARGEN + 2 * Math.max(flanco.izq, flanco.der);
+  const pie = debajo + MARGEN; // de la línea del frente a la orilla del público
+  const necesita = {
+    /**
+     * De ancho, lo que no se puede acomodar de otra forma: la línea de atrás completa; y al frente, entre los flancos,
+     * quien dirige con quienes tocan, o la voz más ancha. Las demás voces, si no caben, pasan a otra línea.
+     */
+    ancho: Math.max(
+      deAtras.length ? 2 * ESQUINA + deAtras.reduce((a, g) => a + g.w, 0) + ENTRE * (deAtras.length - 1) : 0,
+      fila.length + electricas.length ? flancos + Math.max(0, anchoFila(lineasDe(0)[0] ?? []), ...fila.map((f) => grupoDe.get(f)!.w)) : 0,
+    ),
+    /** De fondo, en un escenario de `ancho` m: donde algo del frente queda delante de algo de atrás, caben los dos y un paso entre ellos. */
+    fondoPara(ancho: number): number {
+      const atras: { x0: number; x1: number; alto: number }[] = [];
+      let x = ESQUINA;
+      for (const [gs, dy] of [
+        [bateria, 0],
+        [bajo, ATRAS_BAJO],
+      ] as const)
+        for (const g of gs) {
+          atras.push({ x0: x, x1: x + g.w, alto: MARGEN + dy + g.h });
+          x += g.w + ENTRE;
+        }
+      x = ancho - ESQUINA;
+      for (const [gs, dy] of [
+        [percusion, 0],
+        [teclados, ATRAS_TECLADOS],
+      ] as const)
+        for (const g of gs) {
+          atras.push({ x0: x - g.w, x1: x, alto: MARGEN + dy + g.h });
+          x -= g.w + ENTRE;
+        }
+      const frente = xDeFlancos(ancho).map(({ g, x }) => ({ x0: x, x1: x + g.w, alto: g.base + FLANCO_ATRAS + pie }));
+      let sube = pie; // de la orilla del público a la línea que se está midiendo
+      for (const linea of lineasDe(ancho)) {
+        const puestos = xDeFila(linea, ancho);
+        for (const { g, x } of puestos) frente.push({ x0: x, x1: x + g.w, alto: g.base + sube });
+        sube += Math.max(...puestos.map(({ g }) => g.base)) + SEGUNDA_LINEA + debajo;
+      }
+      let fondo = Math.max(2 * MARGEN, ...atras.map((a) => a.alto + MARGEN), ...frente.map((f) => MARGEN + f.alto));
+      for (const a of atras) for (const f of frente) if (a.x0 < f.x1 + PASILLO && f.x0 < a.x1 + PASILLO) fondo = Math.max(fondo, a.alto + PASILLO + f.alto);
+      return fondo;
+    },
+  };
+  return { bateria, percusion, bajo, teclados, debajo, lineasDe, xDeFila, xDeFlancos, necesita };
+}
+
+/**
+ * Posiciones sugeridas como Memo arma un escenario (D-076, D-077), con el público abajo:
+ * - atrás a la izquierda, la batería, con el bajo junto a ella; atrás a la derecha, la percusión, con los teclados junto a ella;
+ * - al frente y al centro, quien dirige (voz con guitarra, o la primera voz); a sus lados, las voces y luego las guitarras,
+ *   repartidas parejo: la misma cantidad a cada lado;
+ * - a los flancos, las guitarras eléctricas, una a cada lado, con su amplificador detrás;
+ * - el monitor de piso, frente a cada quien (el de la batería, a un lado del kit);
+ * - nada se encima: si un lugar está ocupado, se busca el libre más cercano.
+ * Todo va a escala real (D-069). La persona puede mover lo que quiera después.
+ */
+export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
+  const esc = escenarioPlot(min, ev);
+  if (!esc) return [];
+  const { ancho, fondo } = esc;
+  const { W, H } = dimsPlot(min, ev);
+  const plan = planear(min, ev, W, H);
+  const { debajo } = plan;
+
   const piezas: Pieza[] = [];
   const L = ((W - ancho) / W) * 50;
   const T = Math.max(0, 92 - (fondo / H) * 100);
@@ -458,7 +783,7 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
    * su grupo busca lugar alrededor de eso en vez de quedar encima. `clave`: qué pieza es; una pieza no se esquiva a sí misma,
    * pero sí a las demás cosas fijas de la misma persona (D-129: su toma movida a mano ya no le tapa el nombre).
    */
-  const ocupado: (Caja & { clave?: string; fijo?: boolean })[] = cajasPuestas(min, ev)
+  const ocupado: (Caja & { clave?: string; fijo?: boolean; de?: string; vista?: Caja })[] = cajasPuestas(min, ev)
     .filter(({ el }) => el.movido || !el.clave)
     // Con su nombre debajo, para que nada lo tape.
     .flatMap(({ el, img, nombre }) => [
@@ -483,6 +808,12 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
       for (let b = a + 1; b < dirs.length; b++)
         for (let n = 1; n <= 12; n++) for (let k = 1; k <= 12; k++) candidatos.push([(dirs[a][0] * n + dirs[b][0] * k) * PASO, (dirs[a][1] * n + dirs[b][1] * k) * PASO]);
     candidatos.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - (Math.abs(q[0]) + Math.abs(q[1])));
+    /** Lo que se ve de cada parte puesta en (x, y): del lugar apartado para el nombre, solo el nombre. */
+    const vistasDe = (x: number, y: number): Caja[] =>
+      cajasDe(partes, x, y).map((c, i) => {
+        const v = partes[i].visto;
+        return v && v < c.w ? { ...c, x: c.x + (c.w - v) / 2, w: v } : c;
+      });
     const { x1: wG, y1: hG } = extremos(partes);
     let fx = Math.max(0, Math.min(ancho - wG, x));
     let fy = Math.max(0, Math.min(fondo - hG, y));
@@ -520,9 +851,13 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
             [fx, fy] = [gx, gy];
           }
         }
+        // Al revisar una medida (D-148): si queda muy encima de algo de otra persona (10 cm; `malPuesto` marca desde 3), ahí no cabe,
+        // y ya no se arma lo demás. Es solo para no tardar: lo dudoso lo decide `malPuesto` al final, con el plano entero.
+        if (soloSiCabe && vistasDe(fx, fy).some((c) => ocupado.some((o) => o.de !== integrante.id && seEnciman(c, o.vista ?? o, -0.1)))) throw NO_CUPO;
       }
     }
-    ocupado.push(...cajasDe(partes, fx, fy));
+    const vistas = vistasDe(fx, fy);
+    ocupado.push(...cajasDe(partes, fx, fy).map((c, i) => ({ ...c, de: integrante.id, vista: vistas[i] })));
     for (const p of partes)
       if (p.tipo) {
         const sp0 = specDe(p.tipo, p.imagen, W, H);
@@ -555,90 +890,39 @@ export function piezasSugeridas(min: Ministerio, ev: Evento): Pieza[] {
   const poner = (g: Grupo, x: number, y: number, dirs: [number, number][]) => colocar(g.integrante, g.partes, x, y, dirs);
 
   // 1. Atrás a la izquierda: la batería. Atrás a la derecha: la percusión.
-  const ESQUINA = 0.3; // m entre la orilla del escenario y lo que va en las esquinas de atrás
   let atrasIzq = ESQUINA; // hasta dónde está ocupada la línea de atrás, viniendo desde la izquierda
   let atrasDer = ancho - ESQUINA; // y viniendo desde la derecha
-  for (const { integrante, pf } of porZona('bateria')) {
-    const g = armar(integrante, pf, 'izq');
-    atrasIzq = poner(g, atrasIzq, MARGEN, [DER, FRENTE]).x + g.w + 0.3;
+  for (const g of plan.bateria) {
+    atrasIzq = poner(g, atrasIzq, MARGEN, [DER, FRENTE]).x + g.w + ENTRE;
   }
-  for (const { integrante, pf } of porZona('percusion')) {
-    const g = armar(integrante, pf, 'der');
-    atrasDer = poner(g, atrasDer - g.w, MARGEN, [IZQ, FRENTE]).x - 0.3;
+  for (const g of plan.percusion) {
+    atrasDer = poner(g, atrasDer - g.w, MARGEN, [IZQ, FRENTE]).x - ENTRE;
   }
 
-  // 2. Al frente: quien dirige al centro y las demás voces a sus lados, juntas.
-  const frente = porZona('frente');
-  const lider = frente.find((f) => f.pf.voz && f.pf.principal === 'guitarra_acustica') ?? frente.find((f) => f.pf.principal === 'mic') ?? frente[0];
-  // Reparto parejo: primero las voces y luego quienes tocan, alternando derecha e izquierda con una sola cuenta,
-  // para que cada lado quede con la misma cantidad de voces y de guitarras (o una de diferencia).
-  let fila = lider ? [lider] : [];
-  const demas = frente.filter((f) => f !== lider);
-  [...demas.filter((f) => f.pf.principal === 'mic'), ...demas.filter((f) => f.pf.principal !== 'mic')].forEach((f, k) => {
-    if (k % 2 === 0) fila.push(f);
-    else fila.unshift(f);
-  });
-  const grupoDe = new Map(fila.map((f) => [f, armar(f.integrante, f.pf, 'centro')]));
-  // Las guitarras eléctricas van a los flancos (paso 5): la fila del frente les deja su lugar, para que no caigan entre los micrófonos (D-140).
-  const electricas = porZona('electricas').map(({ integrante, pf }, k) => {
-    const lado: 'izq' | 'der' = k % 2 === 0 ? 'der' : 'izq';
-    return { lado, g: armar(integrante, pf, lado) };
-  });
-  const flanco = { izq: 0, der: 0 };
-  for (const { lado, g } of electricas) flanco[lado] += g.w + 0.3;
-  // Bajo la línea del frente caben el nombre más alto (uno largo ocupa dos renglones) y, si hay, el monitor de piso.
-  const debajo = Math.max(ETQ, ...[...fila.map((f) => grupoDe.get(f)!), ...electricas.map((e) => e.g)].map((g) => g.h - g.base));
+  // 2. Al frente: quien dirige al centro y las demás voces a sus lados, juntas (los grupos ya vienen armados).
   const lineaFrente = fondo - MARGEN - debajo; // donde quedan las bases de los micrófonos del frente
-  // Se aparta lo mismo de los dos lados, para que la fila siga al centro del escenario (D-076, D-077).
-  const libre = Math.max(0, ancho - 2 * MARGEN - 2 * Math.max(flanco.izq, flanco.der));
-  const centroFila = ancho / 2;
-  const HUECO_MIN = 0.25;
-  const HUECO_MAX = 0.7;
-  const anchoFila = (f: typeof fila) => f.reduce((a, x) => a + grupoDe.get(x)!.w, 0) + HUECO_MIN * Math.max(0, f.length - 1);
-  // Si no caben en una línea, las voces de las orillas pasan a una segunda línea, detrás.
-  const segunda: typeof fila = [];
-  let porDerecha = true;
-  while (anchoFila(fila) > libre && fila.some((f) => f !== lider && f.pf.principal === 'mic')) {
-    const orden = porDerecha ? [...fila].reverse() : fila;
-    const sale = orden.find((f) => f !== lider && f.pf.principal === 'mic')!;
-    fila = fila.filter((f) => f !== sale);
-    if (porDerecha) segunda.push(sale);
-    else segunda.unshift(sale);
-    porDerecha = !porDerecha;
-  }
-  const ponerFila = (f: typeof fila, linea: number) => {
-    const suma = f.reduce((a, x) => a + grupoDe.get(x)!.w, 0);
-    const hueco = f.length > 1 ? Math.max(HUECO_MIN, Math.min(HUECO_MAX, (libre - suma) / (f.length - 1))) : 0;
-    let x = Math.max(MARGEN, centroFila - (suma + hueco * (f.length - 1)) / 2);
-    let arriba = linea;
-    for (const quien of f) {
-      const g = grupoDe.get(quien)!;
+  let linea = lineaFrente;
+  for (const f of plan.lineasDe(ancho)) {
+    let tope = linea;
+    for (const { g, x } of plan.xDeFila(f, ancho)) {
       poner(g, x, linea - g.base, [FONDO, IZQ, DER]);
-      arriba = Math.min(arriba, linea - g.base);
-      x += g.w + hueco;
+      tope = Math.min(tope, linea - g.base);
     }
-    return arriba;
-  };
-  const topeFrente = ponerFila(fila, lineaFrente);
-  if (segunda.length) ponerFila(segunda, topeFrente - 0.15 - debajo);
+    linea = tope - SEGUNDA_LINEA - debajo;
+  }
 
   // 3. El bajo, atrás junto a la batería (la sección rítmica junta), hacia el centro.
-  for (const { integrante, pf } of porZona('bajo')) {
-    const g = armar(integrante, pf, 'izq');
-    atrasIzq = poner(g, atrasIzq, MARGEN + 0.25, [DER, FRENTE]).x + g.w + 0.3;
+  for (const g of plan.bajo) {
+    atrasIzq = poner(g, atrasIzq, MARGEN + ATRAS_BAJO, [DER, FRENTE]).x + g.w + ENTRE;
   }
   // 4. Los teclados, atrás junto a la percusión, girados hacia el centro.
-  for (const { integrante, pf } of porZona('teclados')) {
-    const g = armar(integrante, pf, 'der');
-    atrasDer = poner(g, atrasDer - g.w, MARGEN + 0.1, [IZQ, FRENTE]).x - 0.3;
+  for (const g of plan.teclados) {
+    atrasDer = poner(g, atrasDer - g.w, MARGEN + ATRAS_TECLADOS, [IZQ, FRENTE]).x - ENTRE;
   }
   // 5. Las guitarras eléctricas, a los flancos y un poco atrás de las voces: una a la derecha, una a la izquierda…
-  const carga = { izq: 0, der: 0 };
-  for (const { lado, g } of electricas) {
-    const x = lado === 'izq' ? MARGEN + carga.izq : ancho - MARGEN - carga.der - g.w;
+  for (const { g, lado, x } of plan.xDeFlancos(ancho)) {
     // Si su lugar está ocupado, primero un poco hacia el público: irse hacia atrás la dejaría detrás de la batería.
-    poner(g, x, lineaFrente - 0.35 - g.base, [FRENTE, FONDO, lado === 'izq' ? DER : IZQ]);
-    carga[lado] += g.w + 0.3;
+    poner(g, x, lineaFrente - FLANCO_ATRAS - g.base, [FRENTE, FONDO, lado === 'izq' ? DER : IZQ]);
   }
 
   return piezas;

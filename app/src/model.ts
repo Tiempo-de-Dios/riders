@@ -237,6 +237,8 @@ export interface VersionEmitida {
   evento: Evento;
   /** El ministerio y su roster tal como estaban al emitir (D-075). Las versiones de antes no lo traen. */
   ministerio?: Omit<Ministerio, 'id' | 'eventos'>;
+  /** El escenario mínimo que se pidió al emitir (D-148). Las versiones de antes no lo traen: en esas vale el de base, lo que se pedía entonces (D-070, D-113, D-120). */
+  escenario?: { ancho: number; fondo: number };
 }
 
 export interface Evento {
@@ -287,6 +289,8 @@ export interface Evento {
   plotOmitidos?: string[];
   /** Medidas reales del escenario del lugar, si se saben (D-072). Si no, se usa el escenario mínimo. */
   escenarioReal?: { ancho: number; fondo: number };
+  /** Solo en la copia con que se ve una versión emitida, nunca guardado: el escenario mínimo con que se emitió (D-148). */
+  minimoEmitido?: { ancho: number; fondo: number };
   versiones: VersionEmitida[];
   /** Opciones avanzadas (D-063). Todo opcional. */
   avanzado?: {
